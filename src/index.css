@@ -1,0 +1,390 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Manrope", "Noto Sans Telugu", "Gautami", "Nirmala UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Manrope", "Inter", "Noto Sans Telugu", "Gautami", "Nirmala UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-admin-sans: "Inter", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-telugu: "Noto Sans Telugu", "Gautami", "Nirmala UI", "Kohinoor Telugu", sans-serif;
+
+  --color-brand-blue: #1264A0;
+  --color-brand-deep: #164B78;
+  --color-brand-cyan: #20B7D5;
+  --color-brand-lime: #A6CA45;
+  --color-brand-charcoal: #55565A;
+  --color-brand-ink: #1C2733;
+  --color-brand-surface: #F7F9FB;
+  --color-brand-border: #E2E8EF;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-brand-charcoal);
+    background-color: #ffffff;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, .font-display, .font-heading {
+    font-family: var(--font-heading);
+    color: var(--color-brand-ink);
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-cyan);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .font-telugu {
+    font-family: var(--font-telugu);
+    letter-spacing: 0;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  .hero-section {
+    background-color: #f7f9fb;
+    background-image:
+      linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.84) 0%,
+        rgba(255, 255, 255, 0.75) 58%,
+        rgba(255, 255, 255, 0.72) 100%
+      ),
+      url('/assets/hero-coastal-valley.png');
+    background-size: cover;
+    background-position: 60% 62%;
+    background-repeat: no-repeat;
+  }
+
+  @media (min-width: 1024px) {
+    .hero-section {
+      background-image:
+        linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.86) 0%,
+          rgba(255, 255, 255, 0.72) 45%,
+          rgba(255, 255, 255, 0.24) 100%
+        ),
+        url('/assets/hero-coastal-valley.png');
+      background-position: center 58%;
+    }
+  }
+}
+
+/* =========================================================
+   ARCHITECTURAL SCROLL & HERO MOTION SYSTEM
+   ========================================================= */
+@keyframes heroCinematicZoom {
+  0% {
+    transform: scale(1.06);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes heroAmbientDrift {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.032);
+  }
+}
+
+.hero-bg-animate {
+  animation:
+    heroCinematicZoom 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    heroAmbientDrift 22s ease-in-out 1.4s infinite;
+  will-change: transform, opacity;
+}
+
+.reveal-base {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-base.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal-clip {
+  opacity: 0.15;
+  clip-path: inset(8% 0% 0% 0%);
+  transform: translate3d(0, 14px, 0) scale(1.025);
+  transition:
+    opacity 820ms cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 860ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 860ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, clip-path, transform;
+}
+
+.reveal-clip.is-visible {
+  opacity: 1;
+  clip-path: inset(0% 0% 0% 0%);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (max-width: 767px) {
+  .hero-bg-animate {
+    animation: heroCinematicZoom 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .reveal-base {
+    transform: translate3d(0, 14px, 0);
+    transition-duration: 580ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg-animate {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .reveal-base,
+  .reveal-clip {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    transition: none;
+  }
+}
+
+/* Signature dual hairline inspired by the official Grace SRK logo underline */
+.brand-rule-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.brand-rule-pair > span:first-child {
+  height: 2px;
+  background-color: #20B7D5;
+}
+.brand-rule-pair > span:last-child {
+  height: 2px;
+  background-color: #A6CA45;
+}
+
+/* Subtle architectural transition for editorial photography */
+.editorial-image {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .editorial-image {
+  transform: scale(1.025);
+}
+
+/* =========================================================
+   GRACE SRK INITIAL CURVED CURTAIN & 64-STRIP 3D LOGO REVEAL
+   ========================================================= */
+.gsrk-curve-bottom {
+  --curve-height: clamp(46px, 9.8vw, 150px);
+  -webkit-mask-image: linear-gradient(#000 0 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1456 150.5' preserveAspectRatio='none'%3E%3Cpath d='M1456 0C801.9 272 212.833 113.333 0 0Z'/%3E%3C/svg%3E");
+  mask-image: linear-gradient(#000 0 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1456 150.5' preserveAspectRatio='none'%3E%3Cpath d='M1456 0C801.9 272 212.833 113.333 0 0Z'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% calc(100% - var(--curve-height) + 1px), 100% var(--curve-height);
+  mask-size: 100% calc(100% - var(--curve-height) + 1px), 100% var(--curve-height);
+  -webkit-mask-position: 0 0, 0 100%;
+  mask-position: 0 0, 0 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.gsrk-sheet-grid {
+  background-color: #F7F9FB;
+  background-image:
+    linear-gradient(to right, rgba(18, 100, 160, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 100, 160, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.gsrk-ribbon-box {
+  --ribbon-width: clamp(205px, 24vw, 340px);
+  --ribbon-height: calc(var(--ribbon-width) * 781 / 900);
+  position: relative;
+  width: var(--ribbon-width);
+  aspect-ratio: 900 / 781;
+  perspective: 95vw;
+}
+
+.gsrk-ribbon {
+  --shine: 0;
+  --strip: calc(var(--ribbon-width) / 64);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  perspective: inherit;
+  transform-style: flat;
+}
+
+.gsrk-strip {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) * var(--strip));
+  width: calc(var(--strip) + 3px);
+  height: 100%;
+  transform-origin: calc(var(--ribbon-width) / 2 - var(--i) * var(--strip)) 25%;
+}
+
+.gsrk-strip > div {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: var(--ribbon-width) var(--ribbon-height);
+  background-position: calc(var(--i) * var(--strip) * -1) 0;
+  -webkit-mask-image: url('/brand/logo-stacked-cutout.png');
+  mask-image: url('/brand/logo-stacked-cutout.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: var(--ribbon-width) var(--ribbon-height);
+  mask-size: var(--ribbon-width) var(--ribbon-height);
+  -webkit-mask-position: calc(var(--i) * var(--strip) * -1) 0;
+  mask-position: calc(var(--i) * var(--strip) * -1) 0;
+}
+
+.gsrk-strip .gsrk-ink {
+  background-image: url('/brand/logo-stacked-cutout.png');
+  filter: brightness(var(--light, 1));
+}
+
+.gsrk-strip .gsrk-shine {
+  background-image: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0) 80%
+  );
+  background-position: calc(
+      var(--i) * var(--strip) * -1 + (var(--shine) * 2 - 1) * var(--ribbon-width)
+    )
+    0;
+  mix-blend-mode: screen;
+}
+
+.gsrk-strip .gsrk-back {
+  background: #164B78;
+  filter: brightness(var(--light, 1));
+  opacity: 0;
+}
+
+.gsrk-strip.is-flipped .gsrk-ink,
+.gsrk-strip.is-flipped .gsrk-shine {
+  opacity: 0;
+}
+
+.gsrk-strip.is-flipped .gsrk-back {
+  opacity: 1;
+}
+
+@media (max-width: 743px) {
+  .gsrk-ribbon-box {
+    --ribbon-width: clamp(185px, 52vw, 260px);
+    perspective: 240vw;
+  }
+}
+
+/* =========================================================
+   ADMIN DASHBOARD TYPOGRAPHY SYSTEM
+   Headings: Manrope | Body & Tabular KPIs: Inter
+   ========================================================= */
+.admin-shell {
+  font-family: var(--font-admin-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.admin-shell input,
+.admin-shell select,
+.admin-shell textarea,
+.admin-shell button,
+.admin-shell table {
+  font-family: var(--font-admin-sans);
+}
+
+.admin-page-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.admin-section-heading {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.28;
+}
+
+.admin-ui-subheading {
+  font-family: var(--font-admin-sans);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.admin-kpi-value {
+  font-family: var(--font-admin-sans);
+  font-size: clamp(1.875rem, 2.2vw, 2.125rem); /* 30px – 34px */
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1, "cv05" 1;
+}
+
+.admin-summary-value {
+  font-family: var(--font-admin-sans);
+  font-size: 1.75rem; /* 28px */
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1, "cv05" 1;
+}
+
+.admin-num {
+  font-family: var(--font-admin-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* =========================================================
+   CESIUM 3D GLOBE FULL-VIEWPORT SIZING & UI POLISH
+   ========================================================= */
+.cesium-viewer,
+.cesium-viewer-cesiumWidgetContainer,
+.cesium-widget,
+.cesium-widget canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.maplibregl-map,
+.maplibregl-popup-content,
+.maplibregl-ctrl,
+.cesium-viewer {
+  font-family: var(--font-sans) !important;
+}
+
+.cesium-viewer-bottom,
+.cesium-credit-logoContainer,
+.cesium-credit-expand-link {
+  display: none !important;
+}

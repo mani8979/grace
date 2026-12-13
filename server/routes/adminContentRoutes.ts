@@ -1,0 +1,489 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import { Testimonial } from '../models/Testimonial.js';
+import { WebsiteSettings } from '../models/WebsiteSettings.js';
+import { AdminUser, AdminRole } from '../models/AdminUser.js';
+import { Property } from '../models/Property.js';
+import {
+  AuthenticatedRequest,
+  asyncHandler,
+  requireAuth,
+  requireRole,
+  validateObjectId,
+} from '../middleware/auth.js';
+import { recordActivity } from '../utils/activityLogger.js';
+
+const router = Router();
+router.use(requireAuth);
+
+// ================= TESTIMONIALS =================
+
+router.get(
+  '/testimonials',
+  asyncHandler(async (_req, res) => {
+    const items = await Testimonial.find().sort({ sortOrder: 1, createdAt: -1 }).lean();
+    res.json({ testimonials: items });
+  })
+);
+
+router.post(
+  '/testimonials',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const customerName = String(body.customerName || '').trim();
+    const quote = String(body.quote || '').trim();
+
+    if (customerName.length < 2) {
+      res.status(400).json({ error: 'Customer name is required.' });
+      return;
+    }
+    if (quote.length < 10) {
+      res.status(400).json({ error: 'Testimonial text must be at least 10 characters.' });
+      return;
+    }
+
+    const created = await Testimonial.create({
+      customerName,
+      location: String(body.location || 'Visakhapatnam').trim(),
+      projectTitle: String(body.projectTitle || '').trim(),
+      quote,
+      imageUrl: body.imageUrl ? String(body.imageUrl).trim() : null,
+      isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+      sortOrder: Number(body.sortOrder || 0),
+    });
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'CREATE',
+      collectionName: 'Testimonials',
+      recordId: created._id,
+      recordLabel: created.customerName,
+      summary: `Added testimonial from ${created.customerName}`,
+    });
+
+    res.status(201).json({ testimonial: created, message: 'Testimonial saved.' });
+  })
+);
+
+router.put(
+  '/testimonials/:id',
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const item = await Testimonial.findById(req.params.id);
+    if (!item) {
+      res.status(404).json({ error: 'Testimonial not found.' });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    if (body.customerName !== undefined) {
+      const name = String(body.customerName).trim();
+      if (name.length < 2) {
+        res.status(400).json({ error: 'Customer name is required.' });
+        return;
+      }
+      item.customerName = name;
+    }
+    if (body.quote !== undefined) {
+      const q = String(body.quote).trim();
+      if (q.length < 10) {
+        res.status(400).json({ error: 'Quote must be at least 10 characters.' });
+        return;
+      }
+      item.quote = q;
+    }
+    if (body.location !== undefined) item.location = String(body.location).trim();
+    if (body.projectTitle !== undefined) item.projectTitle = String(body.projectTitle).trim();
+    if (body.imageUrl !== undefined) {
+      item.imageUrl = body.imageUrl ? String(body.imageUrl).trim() : null;
+    }
+    if (body.isActive !== undefined) item.isActive = Boolean(body.isActive);
+    if (body.sortOrder !== undefined) item.sortOrder = Number(body.sortOrder || 0);
+
+    await item.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'Testimonials',
+      recordId: item._id,
+      recordLabel: item.customerName,
+      summary: `Updated testimonial for ${item.customerName} (${item.isActive ? 'Active' : 'Hidden'})`,
+    });
+
+    res.json({ testimonial: item, message: 'Testimonial updated.' });
+  })
+);
+
+router.delete(
+  '/testimonials/:id',
+  requireRole('Super Admin', 'Admin'),
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const item = await Testimonial.findById(req.params.id);
+    if (!item) {
+      res.status(404).json({ error: 'Testimonial not found.' });
+      return;
+    }
+    const label = item.customerName;
+    await item.deleteOne();
+    await recordActivity({
+      admin: req.admin,
+      action: 'DELETE',
+      collectionName: 'Testimonials',
+      recordLabel: label,
+      summary: `Deleted testimonial from ${label}`,
+    });
+    res.json({ ok: true, message: 'Testimonial deleted.' });
+  })
+);
+
+// ================= WEBSITE SETTINGS / CMS =================
+
+router.get(
+  '/settings',
+  asyncHandler(async (_req, res) => {
+    let settings = await WebsiteSettings.findOne({ key: 'main' }).lean();
+    if (!settings) {
+      settings = (await WebsiteSettings.create({ key: 'main' })).toObject();
+    }
+    res.json({ settings });
+  })
+);
+
+router.put(
+  '/settings',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    let settings = await WebsiteSettings.findOne({ key: 'main' });
+    if (!settings) {
+      settings = new WebsiteSettings({ key: 'main' });
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+
+    if (body.home && typeof body.home === 'object') {
+      const h = body.home as Record<string, unknown>;
+      settings.home = {
+        ...settings.home,
+        heroLocationLabel:
+          h.heroLocationLabel !== undefined
+            ? String(h.heroLocationLabel).trim()
+            : settings.home.heroLocationLabel,
+        heroHeadlineTe:
+          h.heroHeadlineTe !== undefined
+            ? String(h.heroHeadlineTe).trim()
+            : settings.home.heroHeadlineTe,
+        heroHeadlineEn:
+          h.heroHeadlineEn !== undefined
+            ? String(h.heroHeadlineEn).trim()
+            : settings.home.heroHeadlineEn,
+        heroSupportingText:
+          h.heroSupportingText !== undefined
+            ? String(h.heroSupportingText).trim()
+            : settings.home.heroSupportingText,
+        heroBgImage:
+          h.heroBgImage !== undefined
+            ? String(h.heroBgImage).trim() || '/assets/hero-coastal-valley.png'
+            : settings.home.heroBgImage,
+        heroPrimaryCtaLabel:
+          h.heroPrimaryCtaLabel !== undefined
+            ? String(h.heroPrimaryCtaLabel).trim()
+            : settings.home.heroPrimaryCtaLabel,
+        heroPrimaryCtaLink:
+          h.heroPrimaryCtaLink !== undefined
+            ? String(h.heroPrimaryCtaLink).trim()
+            : settings.home.heroPrimaryCtaLink,
+        heroSecondaryCtaLabel:
+          h.heroSecondaryCtaLabel !== undefined
+            ? String(h.heroSecondaryCtaLabel).trim()
+            : settings.home.heroSecondaryCtaLabel,
+        heroSecondaryCtaLink:
+          h.heroSecondaryCtaLink !== undefined
+            ? String(h.heroSecondaryCtaLink).trim()
+            : settings.home.heroSecondaryCtaLink,
+        heroGallery: Array.isArray(h.heroGallery)
+          ? h.heroGallery
+          : settings.home.heroGallery,
+        featuredPropertyIds: Array.isArray(h.featuredPropertyIds)
+          ? h.featuredPropertyIds
+          : settings.home.featuredPropertyIds,
+        companyIntroEyebrow:
+          h.companyIntroEyebrow !== undefined
+            ? String(h.companyIntroEyebrow).trim()
+            : settings.home.companyIntroEyebrow,
+        companyIntroHeading:
+          h.companyIntroHeading !== undefined
+            ? String(h.companyIntroHeading).trim()
+            : settings.home.companyIntroHeading,
+        companyIntroText:
+          h.companyIntroText !== undefined
+            ? String(h.companyIntroText).trim()
+            : settings.home.companyIntroText,
+      };
+
+      // Sync Property.featured flags cleanly if featuredPropertyIds updated
+      if (Array.isArray(h.featuredPropertyIds)) {
+        const ids = h.featuredPropertyIds.map(String);
+        await Property.updateMany({ isArchived: false }, { $set: { featured: false } });
+        if (ids.length > 0) {
+          await Property.updateMany(
+            { _id: { $in: ids }, isArchived: false },
+            { $set: { featured: true } }
+          );
+        }
+      }
+    }
+
+    if (body.about && typeof body.about === 'object') {
+      const a = body.about as Record<string, unknown>;
+      settings.about = {
+        ...settings.about,
+        eyebrow: a.eyebrow !== undefined ? String(a.eyebrow).trim() : settings.about.eyebrow,
+        headline: a.headline !== undefined ? String(a.headline).trim() : settings.about.headline,
+        introParagraph:
+          a.introParagraph !== undefined
+            ? String(a.introParagraph).trim()
+            : settings.about.introParagraph,
+        secondaryParagraph:
+          a.secondaryParagraph !== undefined
+            ? String(a.secondaryParagraph).trim()
+            : settings.about.secondaryParagraph,
+        heroImage:
+          a.heroImage !== undefined
+            ? String(a.heroImage).trim() || '/images/layout-entrance-portal.jpg'
+            : settings.about.heroImage,
+        heroImageCaption:
+          a.heroImageCaption !== undefined
+            ? String(a.heroImageCaption).trim()
+            : settings.about.heroImageCaption,
+        visionTitle:
+          a.visionTitle !== undefined ? String(a.visionTitle).trim() : settings.about.visionTitle,
+        visionText:
+          a.visionText !== undefined ? String(a.visionText).trim() : settings.about.visionText,
+        missionTitle:
+          a.missionTitle !== undefined
+            ? String(a.missionTitle).trim()
+            : settings.about.missionTitle,
+        missionText:
+          a.missionText !== undefined ? String(a.missionText).trim() : settings.about.missionText,
+      };
+    }
+
+    if (body.contact && typeof body.contact === 'object') {
+      const c = body.contact as Record<string, unknown>;
+      const cleanEmail = c.email ? String(c.email).trim() : null;
+      if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        res.status(400).json({ error: 'Contact email format is invalid.' });
+        return;
+      }
+
+      settings.contact = {
+        ...settings.contact,
+        phone: c.phone ? String(c.phone).trim() : null,
+        alternatePhone: c.alternatePhone ? String(c.alternatePhone).trim() : null,
+        email: cleanEmail,
+        officeAddress: c.officeAddress ? String(c.officeAddress).trim() : null,
+        officeHours:
+          c.officeHours !== undefined ? String(c.officeHours).trim() : settings.contact.officeHours,
+        whatsappNumber: c.whatsappNumber ? String(c.whatsappNumber).replace(/\D/g, '') : null,
+        whatsappDefaultMessage:
+          c.whatsappDefaultMessage !== undefined
+            ? String(c.whatsappDefaultMessage).trim()
+            : settings.contact.whatsappDefaultMessage,
+        googleMapsEmbedUrl: c.googleMapsEmbedUrl ? String(c.googleMapsEmbedUrl).trim() : null,
+        googleMapsDirectionsUrl: c.googleMapsDirectionsUrl
+          ? String(c.googleMapsDirectionsUrl).trim()
+          : null,
+        socialLinks: Array.isArray(c.socialLinks) ? c.socialLinks : settings.contact.socialLinks,
+      };
+    }
+
+    if (body.join && typeof body.join === 'object') {
+      const j = body.join as Record<string, unknown>;
+      settings.join = {
+        ...settings.join,
+        eyebrow: j.eyebrow !== undefined ? String(j.eyebrow).trim() : settings.join.eyebrow,
+        headline: j.headline !== undefined ? String(j.headline).trim() : settings.join.headline,
+        supportingText:
+          j.supportingText !== undefined
+            ? String(j.supportingText).trim()
+            : settings.join.supportingText,
+        isApplicationsOpen:
+          j.isApplicationsOpen !== undefined
+            ? Boolean(j.isApplicationsOpen)
+            : settings.join.isApplicationsOpen,
+        tracks: Array.isArray(j.tracks) ? j.tracks : settings.join.tracks,
+      };
+    }
+
+    if (body.brand && typeof body.brand === 'object') {
+      if (req.admin!.role !== 'Super Admin' && req.admin!.role !== 'Admin') {
+        res.status(403).json({ error: 'Only Admin or Super Admin may modify brand settings.' });
+        return;
+      }
+      const b = body.brand as Record<string, unknown>;
+      settings.brand = {
+        ...settings.brand,
+        legalName: b.legalName !== undefined ? String(b.legalName).trim() : settings.brand.legalName,
+        shortName: b.shortName !== undefined ? String(b.shortName).trim() : settings.brand.shortName,
+        tagline: b.tagline !== undefined ? String(b.tagline).trim() : settings.brand.tagline,
+        primaryMarket:
+          b.primaryMarket !== undefined ? String(b.primaryMarket).trim() : settings.brand.primaryMarket,
+        state: b.state !== undefined ? String(b.state).trim() : settings.brand.state,
+        foundedYearNote:
+          b.foundedYearNote !== undefined
+            ? String(b.foundedYearNote).trim()
+            : settings.brand.foundedYearNote,
+      };
+    }
+
+    settings.updatedBy = req.admin!.id as unknown as typeof settings.updatedBy;
+    await settings.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'WebsiteSettings',
+      recordId: settings._id,
+      recordLabel: 'Global Website Settings',
+      summary: `${req.admin!.name} updated Website CMS Settings`,
+    });
+
+    res.json({ settings, message: 'Website content and settings updated.' });
+  })
+);
+
+// ================= ADMIN USERS (SUPER ADMIN ONLY FOR MUTATIONS) =================
+
+router.get(
+  '/users',
+  requireRole('Super Admin', 'Admin'),
+  asyncHandler(async (_req, res) => {
+    const users = await AdminUser.find().sort({ createdAt: 1 }).lean();
+    res.json({ users });
+  })
+);
+
+router.post(
+  '/users',
+  requireRole('Super Admin'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const role = (String(req.body?.role || 'Editor') as AdminRole);
+
+    if (name.length < 2) {
+      res.status(400).json({ error: 'Name is required.' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Valid email address required.' });
+      return;
+    }
+    if (password.length < 8) {
+      res.status(400).json({ error: 'Initial password must be at least 8 characters.' });
+      return;
+    }
+    if (!['Super Admin', 'Admin', 'Editor'].includes(role)) {
+      res.status(400).json({ error: 'Invalid role.' });
+      return;
+    }
+
+    const exists = await AdminUser.exists({ email });
+    if (exists) {
+      res.status(409).json({ error: `Admin user with email "${email}" already exists.` });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const created = await AdminUser.create({
+      name,
+      email,
+      passwordHash,
+      role,
+      isActive: true,
+    });
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'CREATE',
+      collectionName: 'AdminUsers',
+      recordId: created._id,
+      recordLabel: created.email,
+      summary: `Created ${created.role} account for ${created.email}`,
+    });
+
+    res.status(201).json({
+      user: {
+        _id: created._id,
+        name: created.name,
+        email: created.email,
+        role: created.role,
+        isActive: created.isActive,
+        createdAt: created.createdAt,
+      },
+      message: `${created.role} account created cleanly.`,
+    });
+  })
+);
+
+router.put(
+  '/users/:id',
+  requireRole('Super Admin'),
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const user = await AdminUser.findById(req.params.id);
+    if (!user) {
+      res.status(404).json({ error: 'Admin user not found.' });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    if (String(user._id) === req.admin!.id) {
+      if (body.isActive === false) {
+        res.status(400).json({ error: 'You cannot deactivate your own active session account.' });
+        return;
+      }
+      if (body.role && body.role !== 'Super Admin') {
+        res.status(400).json({ error: 'You cannot demote your own Super Admin role.' });
+        return;
+      }
+    }
+
+    if (body.name !== undefined) user.name = String(body.name).trim();
+    if (body.role !== undefined && ['Super Admin', 'Admin', 'Editor'].includes(String(body.role))) {
+      user.role = body.role as AdminRole;
+    }
+    if (body.isActive !== undefined) user.isActive = Boolean(body.isActive);
+    if (body.newPassword && String(body.newPassword).length >= 8) {
+      user.passwordHash = await bcrypt.hash(String(body.newPassword), 12);
+      user.passwordChangedAt = new Date();
+    }
+
+    await user.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'AdminUsers',
+      recordId: user._id,
+      recordLabel: user.email,
+      summary: `Updated admin user ${user.email} (${user.role}, active=${user.isActive})`,
+    });
+
+    res.json({
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: user.isActive,
+        lastLoginAt: user.lastLoginAt,
+      },
+      message: 'Admin user updated.',
+    });
+  })
+);
+
+export default router;

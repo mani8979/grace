@@ -1,0 +1,1014 @@
+import { Router } from 'express';
+import { Property } from '../models/Property.js';
+import { Plot, PlotAvailability } from '../models/Plot.js';
+import {
+  AuthenticatedRequest,
+  asyncHandler,
+  requireAuth,
+  requireRole,
+  validateObjectId,
+} from '../middleware/auth.js';
+import {
+  ensureUniqueSlug,
+  recomputePropertyPlotStats,
+  slugifyText,
+} from '../utils/propertySync.js';
+import {
+  computeRingBounds,
+  computeRingCentroidLocal,
+  createGridCellPolygon,
+} from '../utils/plotGeometry.js';
+import { recordActivity } from '../utils/activityLogger.js';
+
+const router = Router();
+router.use(requireAuth);
+
+function parseStringArray(val: unknown): string[] {
+  if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+  if (typeof val === 'string') {
+    return val
+      .split(/\r?\n|,/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function sanitizePropertyInput(
+  body: Record<string, unknown>,
+  role: string,
+  existingVerification?: string
+) {
+  const title = body.title !== undefined ? String(body.title).trim() : undefined;
+  const location = body.location !== undefined ? String(body.location).trim() : undefined;
+  const locality = body.locality !== undefined ? String(body.locality).trim() : undefined;
+  const city = body.city !== undefined ? String(body.city).trim() : undefined;
+  const state = body.state !== undefined ? String(body.state).trim() : undefined;
+  const pincode = body.pincode !== undefined ? String(body.pincode).trim() : undefined;
+
+  const totalPlots =
+    body.totalPlots !== undefined && body.totalPlots !== '' ? Number(body.totalPlots) : undefined;
+  if (totalPlots !== undefined && (Number.isNaN(totalPlots) || totalPlots < 0)) {
+    throw new Error('Total Number of Plots cannot be negative.');
+  }
+
+  const priceMin =
+    body.priceMin !== undefined && body.priceMin !== '' && body.priceMin !== null
+      ? Number(body.priceMin)
+      : null;
+  const priceMax =
+    body.priceMax !== undefined && body.priceMax !== '' && body.priceMax !== null
+      ? Number(body.priceMax)
+      : null;
+  if ((priceMin !== null && priceMin < 0) || (priceMax !== null && priceMax < 0)) {
+    throw new Error('Price values cannot be negative.');
+  }
+
+  // Enforce approval rule: never auto-verify, and only Admin/Super Admin may confirm Verified
+  const incomingApproval = (body.approvalDetails || {}) as Record<string, unknown>;
+  const requestedStatus = incomingApproval.verificationStatus
+    ? String(incomingApproval.verificationStatus)
+    : existingVerification || 'Details Coming Soon';
+
+  if (requestedStatus === 'Verified' && role !== 'Super Admin' && role !== 'Admin') {
+    throw new Error('Only Admin or Super Admin may mark regulatory approval details as Verified.');
+  }
+  if (requestedStatus === 'Verified' && !String(incomingApproval.approvalNumber || '').trim()) {
+    throw new Error('Verified approval requires an official approval / permit reference number.');
+  }
+
+  const out: Record<string, unknown> = {};
+  if (title !== undefined) out.title = title;
+  if (location !== undefined) out.location = location;
+  if (locality !== undefined) out.locality = locality;
+  if (city !== undefined) out.city = city;
+  if (state !== undefined) out.state = state;
+  if (pincode !== undefined) out.pincode = pincode;
+  if (body.corridorFilter !== undefined) {
+    out.corridorFilter = String(body.corridorFilter).trim() || locality || city || 'Visakhapatnam';
+  } else if (locality) {
+    out.corridorFilter = locality;
+  }
+  if (body.category !== undefined) out.category = body.category;
+  if (body.shortIntro !== undefined) out.shortIntro = String(body.shortIntro).trim();
+  if (body.description !== undefined) {
+    out.description = String(body.description).trim();
+    if (!body.overview) {
+      out.overview = String(body.description)
+        .split(/\r?\n\r?\n|\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+  if (Array.isArray(body.overview)) {
+    out.overview = body.overview.map((s) => String(s).trim()).filter(Boolean);
+  }
+  if (body.mapIntegration !== undefined) {
+    const mp = body.mapIntegration as Record<string, unknown>;
+    const rawLat =
+      mp.latitude !== '' && mp.latitude !== null && mp.latitude !== undefined
+        ? Number(mp.latitude)
+        : null;
+    const rawLng =
+      mp.longitude !== '' && mp.longitude !== null && mp.longitude !== undefined
+        ? Number(mp.longitude)
+        : null;
+    if (
+      (rawLat !== null && (!Number.isFinite(rawLat) || rawLat < -85 || rawLat > 85)) ||
+      (rawLng !== null && (!Number.isFinite(rawLng) || rawLng < -180 || rawLng > 180))
+    ) {
+      throw new Error('Latitude (-85..85) and Longitude (-180..180) must be valid coordinates.');
+    }
+    out.mapIntegration = {
+      latitude: rawLat !== null ? Number(rawLat.toFixed(7)) : null,
+      longitude: rawLng !== null ? Number(rawLng.toFixed(7)) : null,
+      googleMapsEmbedUrl: mp.googleMapsEmbedUrl ? String(mp.googleMapsEmbedUrl).trim() : null,
+      googleMapsLink: mp.googleMapsLink ? String(mp.googleMapsLink).trim() : null,
+      regionSummary: String(mp.regionSummary || location || '').trim(),
+    };
+  }
+  if (body.totalLandArea !== undefined) {
+    out.totalLandArea = String(body.totalLandArea).trim() || 'Details Coming Soon';
+    out.totalExtentNote = out.totalLandArea;
+  }
+  if (totalPlots !== undefined) out.totalPlots = totalPlots;
+  if (body.plotSizeOptions !== undefined) {
+    out.plotSizeOptions = String(body.plotSizeOptions).trim() || 'Details Coming Soon';
+    out.plotDimensionsSummary = out.plotSizeOptions;
+    out.availablePlotSizes = out.plotSizeOptions;
+  }
+  if (body.plotDimensionsSummary !== undefined) {
+    out.plotDimensionsSummary = String(body.plotDimensionsSummary).trim() || 'Details Coming Soon';
+  }
+  if (body.availablePlotSizes !== undefined) {
+    out.availablePlotSizes = String(body.availablePlotSizes).trim() || 'Details Coming Soon';
+  }
+  if (body.plotSizeTier !== undefined) out.plotSizeTier = body.plotSizeTier;
+  if (body.priceDisplay !== undefined) {
+    out.priceDisplay = String(body.priceDisplay).trim() || 'Details Coming Soon';
+  }
+  if (body.priceMin !== undefined) out.priceMin = priceMin;
+  if (body.priceMax !== undefined) out.priceMax = priceMax;
+  if (body.developmentStatus !== undefined) out.developmentStatus = body.developmentStatus;
+  if (body.availabilityStatus !== undefined) out.availabilityStatus = body.availabilityStatus;
+  if (body.featured !== undefined) out.featured = Boolean(body.featured);
+  if (body.isPublished !== undefined) out.isPublished = Boolean(body.isPublished);
+  if (body.isSampleConcept !== undefined) out.isSampleConcept = Boolean(body.isSampleConcept);
+  if (body.sampleNotice !== undefined) out.sampleNotice = String(body.sampleNotice).trim();
+  if (body.heroImage !== undefined) {
+    out.heroImage = String(body.heroImage).trim() || '/images/hero-plotted-layout.jpg';
+  }
+  if (body.heroImageCaption !== undefined) out.heroImageCaption = String(body.heroImageCaption).trim();
+  if (body.isIllustrativeMedia !== undefined) {
+    out.isIllustrativeMedia = Boolean(body.isIllustrativeMedia);
+  }
+  if (body.layoutPlan !== undefined) {
+    const lp = body.layoutPlan as Record<string, unknown>;
+    out.layoutPlan = {
+      status: lp.imageUrl ? 'Available' : lp.status || 'Details Coming Soon',
+      imageUrl: lp.imageUrl ? String(lp.imageUrl).trim() : null,
+      caption: String(lp.caption || 'Master layout plan details').trim(),
+      dimensionsNote: String(lp.dimensionsNote || '').trim(),
+    };
+  }
+  if (Array.isArray(body.gallery)) {
+    out.gallery = body.gallery
+      .map((item, idx) => {
+        const g = item as Record<string, unknown>;
+        return {
+          url: String(g.url || g.src || '').trim(),
+          alt: String(g.alt || '').trim(),
+          caption: String(g.caption || '').trim(),
+          isIllustrative: Boolean(g.isIllustrative),
+          order: Number(g.order ?? idx),
+        };
+      })
+      .filter((g) => g.url);
+  }
+  if (body.amenities !== undefined) {
+    out.amenities = parseStringArray(body.amenities);
+  }
+  if (Array.isArray(body.infrastructureDetails)) {
+    out.infrastructureDetails = body.infrastructureDetails
+      .map((i) => {
+        const row = i as Record<string, unknown>;
+        return {
+          title: String(row.title || '').trim(),
+          specification: String(row.specification || '').trim(),
+        };
+      })
+      .filter((i) => i.title && i.specification);
+  }
+  if (body.approvalDetails !== undefined) {
+    out.approvalDetails = {
+      authority: String(incomingApproval.authority || 'Details Coming Soon').trim(),
+      verificationStatus: requestedStatus === 'Verified' ? 'Verified' : 'Details Coming Soon',
+      approvalNumber:
+        requestedStatus === 'Verified'
+          ? String(incomingApproval.approvalNumber || '').trim()
+          : null,
+      note: String(
+        incomingApproval.note ||
+          'Grace SRK publishes official approvals only after administrative verification.'
+      ).trim(),
+      verifiedAt: requestedStatus === 'Verified' ? new Date() : null,
+    };
+  }
+  if (Array.isArray(body.locationConnectivity)) {
+    out.locationConnectivity = body.locationConnectivity
+      .map((c) => {
+        const item = c as Record<string, unknown>;
+        return {
+          label: String(item.label || '').trim(),
+          detail: String(item.detail || '').trim(),
+          verified: Boolean(item.verified),
+        };
+      })
+      .filter((c) => c.label && c.detail);
+  }
+  if (body.seoTitle !== undefined) out.seoTitle = String(body.seoTitle).trim();
+  if (body.seoDescription !== undefined) out.seoDescription = String(body.seoDescription).trim();
+  if (body.whatsappInquiryText !== undefined) {
+    out.whatsappInquiryText = String(body.whatsappInquiryText).trim();
+  }
+
+  return out;
+}
+
+// GET /api/admin/properties
+router.get(
+  '/',
+  asyncHandler(async (req, res) => {
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit || 10)));
+    const search = String(req.query.search || '').trim();
+    const location = String(req.query.location || '').trim();
+    const category = String(req.query.category || '').trim();
+    const developmentStatus = String(req.query.developmentStatus || '').trim();
+    const availabilityStatus = String(req.query.availabilityStatus || '').trim();
+    const archivedParam = String(req.query.archived || 'false').trim();
+    const sortParam = String(req.query.sort || 'newest').trim();
+
+    const query: Record<string, unknown> = {};
+    if (archivedParam === 'false') query.isArchived = false;
+    else if (archivedParam === 'true') query.isArchived = true;
+
+    if (category && category !== 'All') query.category = category;
+    if (developmentStatus && developmentStatus !== 'All') {
+      query.developmentStatus = developmentStatus;
+    }
+    if (availabilityStatus && availabilityStatus !== 'All') {
+      query.availabilityStatus = availabilityStatus;
+    }
+    if (location && location !== 'All') {
+      const rx = new RegExp(location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      query.$and = [
+        ...(Array.isArray(query.$and) ? query.$and : []),
+        { $or: [{ location: rx }, { locality: rx }, { city: rx }, { corridorFilter: rx }] },
+      ];
+    }
+    if (search) {
+      const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      query.$and = [
+        ...(Array.isArray(query.$and) ? query.$and : []),
+        { $or: [{ title: rx }, { slug: rx }, { location: rx }, { locality: rx }] },
+      ];
+    }
+
+    const sortSpec: Record<string, 1 | -1> =
+      sortParam === 'oldest'
+        ? { createdAt: 1 }
+        : sortParam === 'updated'
+          ? { updatedAt: -1 }
+          : { createdAt: -1 };
+
+    const [items, total, locationsList] = await Promise.all([
+      Property.find(query)
+        .sort(sortSpec)
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Property.countDocuments(query),
+      Property.distinct('location', { isArchived: false }),
+    ]);
+
+    res.json({
+      properties: items,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit) || 1,
+      locations: locationsList.filter(Boolean).sort(),
+    });
+  })
+);
+
+// GET /api/admin/properties/:id
+router.get(
+  '/:id',
+  validateObjectId('id'),
+  asyncHandler(async (req, res) => {
+    const property = await Property.findById(req.params.id).lean();
+    if (!property) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+    const plotCount = await Plot.countDocuments({ propertyId: property._id, isArchived: false });
+    res.json({ property, plotCount });
+  })
+);
+
+// POST /api/admin/properties
+router.post(
+  '/',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const title = String(body.title || '').trim();
+    const location = String(body.location || '').trim();
+
+    if (!title || title.length < 2) {
+      res.status(400).json({ error: 'Project Name is required (minimum 2 characters).' });
+      return;
+    }
+    if (!location) {
+      res.status(400).json({ error: 'Project Location is required.' });
+      return;
+    }
+    if (!String(body.shortIntro || '').trim()) {
+      res.status(400).json({ error: 'Short Description is required.' });
+      return;
+    }
+
+    let fields: Record<string, unknown>;
+    try {
+      fields = sanitizePropertyInput(body, req.admin!.role);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Validation failed.' });
+      return;
+    }
+
+    const requestedSlug = String(body.slug || '').trim() || slugifyText(title);
+    const uniqueSlug = await ensureUniqueSlug(requestedSlug);
+
+    if (
+      fields.approvalDetails &&
+      (fields.approvalDetails as Record<string, unknown>).verificationStatus === 'Verified'
+    ) {
+      (fields.approvalDetails as Record<string, unknown>).verifiedBy = req.admin!.id;
+    }
+
+    const mpFields = fields.mapIntegration as
+      | { latitude?: number | null; longitude?: number | null }
+      | undefined;
+    if (
+      mpFields &&
+      typeof mpFields.latitude === 'number' &&
+      typeof mpFields.longitude === 'number' &&
+      Number.isFinite(mpFields.latitude) &&
+      Number.isFinite(mpFields.longitude)
+    ) {
+      fields.ventureGeo = {
+        enabled: true,
+        anchor: {
+          lat: Number(mpFields.latitude.toFixed(7)),
+          lng: Number(mpFields.longitude.toFixed(7)),
+          bearingDeg: 0,
+          label: title,
+        },
+        roads: [],
+        parks: [],
+        amenities: [],
+        ventureBounds: null,
+        sourceType: 'manual',
+        sourceName: '',
+      };
+    }
+
+    const created = await Property.create({
+      ...fields,
+      slug: uniqueSlug,
+      createdBy: req.admin!.id,
+      updatedBy: req.admin!.id,
+    });
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'CREATE',
+      collectionName: 'Properties',
+      recordId: created._id,
+      recordLabel: created.title,
+      summary: `Created property "${created.title}" (${created.developmentStatus}, ${created.availabilityStatus})`,
+    });
+
+    res.status(201).json({ property: created, message: 'Property created cleanly.' });
+  })
+);
+
+// PUT /api/admin/properties/:id
+router.put(
+  '/:id',
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const existing = await Property.findById(req.params.id);
+    if (!existing) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    let fields: Record<string, unknown>;
+    try {
+      fields = sanitizePropertyInput(
+        body,
+        req.admin!.role,
+        existing.approvalDetails?.verificationStatus
+      );
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Validation failed.' });
+      return;
+    }
+
+    if (body.title !== undefined && !String(body.title).trim()) {
+      res.status(400).json({ error: 'Project Name cannot be empty.' });
+      return;
+    }
+    if (body.location !== undefined && !String(body.location).trim()) {
+      res.status(400).json({ error: 'Location cannot be empty.' });
+      return;
+    }
+
+    if (body.slug && String(body.slug).trim().toLowerCase() !== existing.slug) {
+      fields.slug = await ensureUniqueSlug(String(body.slug), String(existing._id));
+    }
+
+    if (
+      fields.approvalDetails &&
+      (fields.approvalDetails as Record<string, unknown>).verificationStatus === 'Verified'
+    ) {
+      (fields.approvalDetails as Record<string, unknown>).verifiedBy = req.admin!.id;
+    }
+
+    Object.assign(existing, fields);
+    const mpUpdated = fields.mapIntegration as
+      | { latitude?: number | null; longitude?: number | null }
+      | undefined;
+    let relocatedPlots = false;
+    if (
+      mpUpdated &&
+      typeof mpUpdated.latitude === 'number' &&
+      typeof mpUpdated.longitude === 'number' &&
+      Number.isFinite(mpUpdated.latitude) &&
+      Number.isFinite(mpUpdated.longitude)
+    ) {
+      const nextLat = Number(mpUpdated.latitude.toFixed(7));
+      const nextLng = Number(mpUpdated.longitude.toFixed(7));
+      const prevLat = existing.ventureGeo?.anchor?.lat;
+      const prevLng = existing.ventureGeo?.anchor?.lng;
+      relocatedPlots =
+        prevLat === undefined ||
+        prevLng === undefined ||
+        Math.abs(prevLat - nextLat) > 1e-6 ||
+        Math.abs(prevLng - nextLng) > 1e-6;
+
+      if (!existing.ventureGeo) {
+        existing.ventureGeo = {
+          enabled: true,
+          anchor: {
+            lat: nextLat,
+            lng: nextLng,
+            bearingDeg: 0,
+            label: existing.title,
+          },
+          roads: [],
+          parks: [],
+          amenities: [],
+          ventureBounds: null,
+          sourceType: 'manual',
+          sourceName: '',
+        };
+      } else {
+        existing.ventureGeo.anchor = {
+          lat: nextLat,
+          lng: nextLng,
+          bearingDeg: 0,
+          label: existing.title,
+        };
+        if (relocatedPlots) {
+          existing.ventureGeo.roads = (existing.ventureGeo.roads || []).map((r: any) => ({
+            ...r,
+            isRealGeoCRS: false,
+          }));
+          existing.ventureGeo.parks = (existing.ventureGeo.parks || []).map((pk: any) => ({
+            ...pk,
+            isRealGeoCRS: false,
+          }));
+          existing.ventureGeo.amenities = (existing.ventureGeo.amenities || []).map((a: any) => ({
+            ...a,
+            isRealGeoCRS: false,
+          }));
+        }
+      }
+      existing.markModified('ventureGeo');
+    }
+    existing.updatedBy = req.admin!.id as unknown as typeof existing.updatedBy;
+    await existing.save();
+
+    if (relocatedPlots) {
+      await Plot.updateMany({ propertyId: existing._id }, { $set: { isRealGeoCRS: false } });
+    }
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'Properties',
+      recordId: existing._id,
+      recordLabel: existing.title,
+      summary: `Updated property "${existing.title}"`,
+    });
+
+    res.json({ property: existing, message: 'Property updated cleanly.' });
+  })
+);
+
+// POST /api/admin/properties/:id/duplicate
+router.post(
+  '/:id/duplicate',
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const src = await Property.findById(req.params.id).lean();
+    if (!src) {
+      res.status(404).json({ error: 'Source property not found.' });
+      return;
+    }
+
+    const uniqueSlug = await ensureUniqueSlug(`${src.slug}-copy`);
+    const {
+      _id,
+      createdAt,
+      updatedAt,
+      archivedAt,
+      plotStats,
+      ...rest
+    } = src;
+    void _id;
+    void createdAt;
+    void updatedAt;
+    void archivedAt;
+    void plotStats;
+
+    const duplicated = await Property.create({
+      ...rest,
+      title: `${src.title} (Copy)`,
+      slug: uniqueSlug,
+      featured: false,
+      isPublished: false,
+      isArchived: false,
+      archivedAt: null,
+      approvalDetails: {
+        authority: 'Details Coming Soon',
+        verificationStatus: 'Details Coming Soon',
+        approvalNumber: null,
+        note: 'Approval status reset on duplicate; requires explicit verification before publishing.',
+        verifiedBy: null,
+        verifiedAt: null,
+      },
+      plotStats: {
+        totalCount: 0,
+        availableCount: 0,
+        reservedCount: 0,
+        soldCount: 0,
+        blockedCount: 0,
+      },
+      createdBy: req.admin!.id,
+      updatedBy: req.admin!.id,
+    });
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'DUPLICATE',
+      collectionName: 'Properties',
+      recordId: duplicated._id,
+      recordLabel: duplicated.title,
+      summary: `Duplicated "${src.title}" into draft "${duplicated.title}"`,
+    });
+
+    res.status(201).json({ property: duplicated, message: 'Property duplicated as draft.' });
+  })
+);
+
+// PATCH /api/admin/properties/:id/archive
+router.patch(
+  '/:id/archive',
+  requireRole('Super Admin', 'Admin'),
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const prop = await Property.findById(req.params.id);
+    if (!prop) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+    prop.isArchived = true;
+    prop.archivedAt = new Date();
+    prop.updatedBy = req.admin!.id as unknown as typeof prop.updatedBy;
+    await prop.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'ARCHIVE',
+      collectionName: 'Properties',
+      recordId: prop._id,
+      recordLabel: prop.title,
+      summary: `Archived property "${prop.title}" (removed from public listings while preserving plot/enquiry records)`,
+    });
+
+    res.json({ property: prop, message: 'Property archived safely.' });
+  })
+);
+
+// PATCH /api/admin/properties/:id/restore
+router.patch(
+  '/:id/restore',
+  requireRole('Super Admin', 'Admin'),
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const prop = await Property.findById(req.params.id);
+    if (!prop) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+    prop.isArchived = false;
+    prop.archivedAt = null;
+    prop.updatedBy = req.admin!.id as unknown as typeof prop.updatedBy;
+    await prop.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'RESTORE',
+      collectionName: 'Properties',
+      recordId: prop._id,
+      recordLabel: prop.title,
+      summary: `Restored archived property "${prop.title}"`,
+    });
+
+    res.json({ property: prop, message: 'Property restored.' });
+  })
+);
+
+// DELETE /api/admin/properties/:id — soft archive by default to protect plot & enquiry integrity
+router.delete(
+  '/:id',
+  requireRole('Super Admin', 'Admin'),
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const prop = await Property.findById(req.params.id);
+    if (!prop) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+
+    const permanent = req.query.permanent === 'true';
+    if (permanent) {
+      if (req.admin!.role !== 'Super Admin') {
+        res.status(403).json({ error: 'Only Super Admin can permanently delete records.' });
+        return;
+      }
+      const linkedPlots = await Plot.countDocuments({ propertyId: prop._id });
+      if (linkedPlots > 0) {
+        res.status(409).json({
+          error: `Cannot permanently delete "${prop.title}" while ${linkedPlots} linked plot records exist. Use Archive instead to preserve integrity.`,
+        });
+        return;
+      }
+      await prop.deleteOne();
+      await recordActivity({
+        admin: req.admin,
+        action: 'DELETE',
+        collectionName: 'Properties',
+        recordId: prop._id,
+        recordLabel: prop.title,
+        summary: `Permanently deleted unlinked property "${prop.title}"`,
+      });
+      res.json({ ok: true, deletedPermanent: true, message: 'Property deleted permanently.' });
+      return;
+    }
+
+    prop.isArchived = true;
+    prop.archivedAt = new Date();
+    await prop.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'ARCHIVE',
+      collectionName: 'Properties',
+      recordId: prop._id,
+      recordLabel: prop.title,
+      summary: `Archived property "${prop.title}"`,
+    });
+
+    res.json({ property: prop, message: 'Property archived safely.' });
+  })
+);
+
+// PUT /api/admin/properties/:id/venture-anchor — update geographic origin/rotation on 2D & 3D GIS maps
+router.put(
+  '/:id/venture-anchor',
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const prop = await Property.findById(req.params.id);
+    if (!prop) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+
+    const lat = Number(req.body?.lat);
+    const lng = Number(req.body?.lng);
+    const bearingDeg = Number(req.body?.bearingDeg ?? 0);
+    const label =
+      req.body?.label !== undefined
+        ? String(req.body.label).trim()
+        : prop.ventureGeo?.anchor?.label || prop.title;
+
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -85 ||
+      lat > 85 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      res.status(400).json({ error: 'Valid geographic latitude (-85..85) and longitude (-180..180) required.' });
+      return;
+    }
+
+    const currentVenture = prop.ventureGeo || {
+      enabled: true,
+      anchor: { lat, lng, bearingDeg: 0, label: prop.title },
+      roads: [],
+      parks: [],
+      amenities: [],
+      ventureBounds: null,
+      sourceType: 'manual',
+      sourceName: '',
+    };
+
+    prop.ventureGeo = {
+      ...currentVenture,
+      enabled: true,
+      roads: (currentVenture.roads || []).map((r: any) => ({ ...r, isRealGeoCRS: false })),
+      parks: (currentVenture.parks || []).map((pk: any) => ({ ...pk, isRealGeoCRS: false })),
+      amenities: (currentVenture.amenities || []).map((a: any) => ({ ...a, isRealGeoCRS: false })),
+      anchor: {
+        lat: Number(lat.toFixed(7)),
+        lng: Number(lng.toFixed(7)),
+        bearingDeg: 0,
+        label,
+      },
+    };
+    prop.markModified('ventureGeo');
+
+    if (!prop.mapIntegration) {
+      prop.mapIntegration = {
+        latitude: Number(lat.toFixed(7)),
+        longitude: Number(lng.toFixed(7)),
+        googleMapsEmbedUrl: null,
+        googleMapsLink: null,
+        regionSummary: prop.location,
+      };
+    } else {
+      prop.mapIntegration.latitude = Number(lat.toFixed(7));
+      prop.mapIntegration.longitude = Number(lng.toFixed(7));
+    }
+    prop.updatedBy = req.admin!.id as unknown as typeof prop.updatedBy;
+    await prop.save();
+    await Plot.updateMany({ propertyId: prop._id }, { $set: { isRealGeoCRS: false } });
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'Properties',
+      recordId: prop._id,
+      recordLabel: prop.title,
+      summary: `Updated GIS anchor for "${prop.title}" (${lat.toFixed(5)}°N, ${lng.toFixed(5)}°E, ${bearingDeg}°)`,
+    });
+
+    res.json({ property: prop, message: 'Venture GIS anchor location updated.' });
+  })
+);
+
+// POST /api/admin/properties/:id/venture-layout — import GeoJSON layout OR generate grid geometry for existing plots
+router.post(
+  '/:id/venture-layout',
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const prop = await Property.findById(req.params.id);
+    if (!prop) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    const generateGridForExisting = Boolean(body.generateGridForExisting);
+    const replaceExisting = Boolean(body.replaceExisting);
+
+    if (generateGridForExisting) {
+      const existingPlots = await Plot.find({ propertyId: prop._id, isArchived: false }).sort({
+        plotNumber: 1,
+        createdAt: 1,
+      });
+
+      if (existingPlots.length === 0) {
+        res.status(400).json({ error: 'No active plot records exist yet to auto-place on the layout grid.' });
+        return;
+      }
+
+      let updatedCount = 0;
+      for (let idx = 0; idx < existingPlots.length; idx += 1) {
+        const pl = existingPlots[idx];
+        const hasPoly = Array.isArray(pl.polygons) && (pl.polygons as unknown[]).length > 0;
+        if (!hasPoly || replaceExisting) {
+          const cell = createGridCellPolygon(idx);
+          pl.polygons = cell.polygons;
+          pl.bounds = cell.bounds;
+          pl.centroid = cell.centroid;
+          pl.geometryType = 'Polygon';
+          pl.isRealGeoCRS = false;
+          await pl.save();
+          updatedCount += 1;
+        }
+      }
+
+      if (!prop.ventureGeo) {
+        prop.ventureGeo = {
+          enabled: true,
+          anchor: {
+            lat: prop.mapIntegration?.latitude ?? 17.781,
+            lng: prop.mapIntegration?.longitude ?? 83.344,
+            bearingDeg: 0,
+            label: prop.title,
+          },
+          roads: [],
+          parks: [],
+          amenities: [],
+          ventureBounds: null,
+          sourceType: 'manual',
+          sourceName: 'Auto-Generated Grid Layout',
+        };
+      } else {
+        prop.ventureGeo.enabled = true;
+      }
+      prop.markModified('ventureGeo');
+      await prop.save();
+      await recomputePropertyPlotStats(prop._id);
+
+      const refreshedProp = await Property.findById(prop._id).lean();
+      const refreshedPlots = await Plot.find({ propertyId: prop._id, isArchived: false })
+        .sort({ plotNumber: 1 })
+        .lean();
+
+      res.json({
+        property: refreshedProp,
+        plots: refreshedPlots,
+        message: `Assigned GIS layout geometry to ${updatedCount} plot(s).`,
+      });
+      return;
+    }
+
+    const incomingGeo = (body.ventureGeo || {}) as Record<string, unknown>;
+    const incomingAnchor = (incomingGeo.anchor || {}) as Record<string, unknown>;
+    const lat = Number(incomingAnchor.lat ?? prop.mapIntegration?.latitude ?? 17.781);
+    const lng = Number(incomingAnchor.lng ?? prop.mapIntegration?.longitude ?? 83.344);
+    const bearingDeg = Number(incomingAnchor.bearingDeg ?? prop.ventureGeo?.anchor?.bearingDeg ?? 0);
+    const incomingPlots = Array.isArray(body.plots)
+      ? (body.plots as Record<string, unknown>[])
+      : [];
+
+    const validStatuses: PlotAvailability[] = [
+      'Available',
+      'Booked',
+      'Reserved',
+      'Sold',
+      'Registered',
+      'Blocked',
+    ];
+
+    if (replaceExisting && incomingPlots.length > 0) {
+      await Plot.deleteMany({ propertyId: prop._id, isArchived: false });
+    }
+
+    let upserted = 0;
+    for (const raw of incomingPlots) {
+      const plotNumber = String(raw.plotNumber || raw.plotNo || '').trim();
+      if (!plotNumber) continue;
+
+      const statusRaw = String(raw.status || raw.availabilityStatus || 'Available').trim();
+      const matchedStatus =
+        validStatuses.find((s) => s.toLowerCase() === statusRaw.toLowerCase()) || 'Available';
+
+      const plotSize = Math.max(1, Number(raw.plotSize ?? raw.areaSqYards ?? 200) || 200);
+      const unit = raw.unit === 'sq. ft.' ? 'sq. ft.' : 'sq. yd.';
+      const priceVal =
+        raw.price !== undefined && raw.price !== null && raw.price !== ''
+          ? Math.max(0, Number(raw.price))
+          : raw.priceINR !== undefined && raw.priceINR !== null && raw.priceINR !== ''
+            ? Math.max(0, Number(raw.priceINR))
+            : null;
+
+      const polygons = Array.isArray(raw.polygons)
+        ? (raw.polygons as number[][][][])
+        : [];
+      const outerRings = polygons.map((poly) => poly[0]).filter(Boolean);
+      const bounds = raw.bounds || (outerRings.length ? computeRingBounds(outerRings) : null);
+      const centroid =
+        Array.isArray(raw.centroid) && raw.centroid.length === 2
+          ? (raw.centroid as number[])
+          : outerRings[0]
+            ? computeRingCentroidLocal(outerRings[0])
+            : null;
+
+      await Plot.findOneAndUpdate(
+        { propertyId: prop._id, plotNumber },
+        {
+          $set: {
+            propertyId: prop._id,
+            plotNumber,
+            plotSize,
+            unit,
+            facing: String(raw.facing || 'East').trim() || 'East',
+            dimensions: String(raw.dimensions || '40 x 45 ft').trim() || '40 x 45 ft',
+            roadWidthFt: Number(raw.roadWidthFt ?? 20) || 20,
+            frontageFt: raw.frontageFt !== undefined ? Number(raw.frontageFt) : null,
+            depthFt: raw.depthFt !== undefined ? Number(raw.depthFt) : null,
+            price: priceVal,
+            priceDisplay:
+              String(raw.priceDisplay || '').trim() ||
+              (priceVal !== null ? `₹${priceVal.toLocaleString('en-IN')}` : 'Price on Request'),
+            pricePublic: raw.pricePublic !== undefined ? Boolean(raw.pricePublic) : true,
+            availabilityStatus: matchedStatus,
+            geometryType: raw.geometryType === 'MultiPolygon' ? 'MultiPolygon' : 'Polygon',
+            polygons,
+            bounds,
+            centroid,
+            isRealGeoCRS: Boolean(raw.isRealGeoCRS),
+            rawCoordinates: Array.isArray(raw.rawCoordinates) ? raw.rawCoordinates : [],
+            anchorCentroid: Array.isArray(raw.anchorCentroid) ? raw.anchorCentroid : null,
+            render3D: raw.render3D || undefined,
+            description: String(raw.description || '').trim(),
+            isArchived: false,
+            archivedAt: null,
+          },
+        },
+        { upsert: true, returnDocument: 'after' }
+      );
+      upserted += 1;
+    }
+
+    prop.ventureGeo = {
+      enabled: true,
+      anchor: {
+        lat: Number.isFinite(lat) ? Number(lat.toFixed(7)) : 17.781,
+        lng: Number.isFinite(lng) ? Number(lng.toFixed(7)) : 83.344,
+        bearingDeg: 0,
+        label: String(incomingAnchor.label || prop.title).trim(),
+      },
+      roads: Array.isArray(incomingGeo.roads) ? incomingGeo.roads : [],
+      parks: Array.isArray(incomingGeo.parks) ? incomingGeo.parks : [],
+      amenities: Array.isArray(incomingGeo.amenities) ? incomingGeo.amenities : [],
+      ventureBounds: incomingGeo.ventureBounds || prop.ventureGeo?.ventureBounds || null,
+      sourceType: String(incomingGeo.sourceType || 'geojson'),
+      sourceName: String(incomingGeo.sourceName || 'Uploaded GeoJSON Layout'),
+    };
+    prop.markModified('ventureGeo');
+    if (prop.mapIntegration) {
+      prop.mapIntegration.latitude = prop.ventureGeo.anchor.lat;
+      prop.mapIntegration.longitude = prop.ventureGeo.anchor.lng;
+    }
+    if (upserted > 0 && prop.totalPlots < upserted) {
+      prop.totalPlots = upserted;
+    }
+    prop.updatedBy = req.admin!.id as unknown as typeof prop.updatedBy;
+    await prop.save();
+    await recomputePropertyPlotStats(prop._id);
+
+    const refreshedProp = await Property.findById(prop._id).lean();
+    const refreshedPlots = await Plot.find({ propertyId: prop._id, isArchived: false })
+      .sort({ plotNumber: 1 })
+      .lean();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'Properties',
+      recordId: prop._id,
+      recordLabel: prop.title,
+      summary: `Imported GeoJSON GIS venture layout (${upserted} plots) into "${prop.title}"`,
+    });
+
+    res.json({
+      property: refreshedProp,
+      plots: refreshedPlots,
+      upsertedCount: upserted,
+      message: `Venture GeoJSON layout saved with ${upserted} interactive plot(s).`,
+    });
+  })
+);
+
+export default router;

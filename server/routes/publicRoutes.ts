@@ -1,0 +1,333 @@
+import { Router } from 'express';
+import { isDbConnected } from '../config/db.js';
+import { Property } from '../models/Property.js';
+import { Plot } from '../models/Plot.js';
+import { Enquiry } from '../models/Enquiry.js';
+import { SiteVisitRequest } from '../models/SiteVisitRequest.js';
+import { Testimonial } from '../models/Testimonial.js';
+import { WebsiteSettings } from '../models/WebsiteSettings.js';
+import { asyncHandler, publicFormRateLimiter } from '../middleware/auth.js';
+import { serializePublicProperty } from '../utils/propertySync.js';
+
+const router = Router();
+
+function isValidEmail(val: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+}
+
+function isValidPhone(val: string): boolean {
+  const clean = val.replace(/[\s\-()]/g, '');
+  return /^\+?\d{10,15}$/.test(clean);
+}
+
+// GET /api/health
+router.get('/health', (_req, res) => {
+  res.json({
+    ok: true,
+    dbConnected: isDbConnected(),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// GET /api/public/bootstrap — live public properties, CMS settings, and verified active testimonials
+router.get(
+  '/public/bootstrap',
+  asyncHandler(async (_req, res) => {
+    const [properties, plots, settings, testimonials] = await Promise.all([
+      Property.find({ isPublished: true, isArchived: false })
+        .sort({ featured: -1, createdAt: 1 })
+        .lean(),
+      Plot.find({ isArchived: false, availabilityStatus: { $ne: 'Blocked' } })
+        .select('-polygons -rawCoordinates -notes')
+        .sort({ plotNumber: 1 })
+        .lean(),
+      WebsiteSettings.findOne({ key: 'main' }).lean(),
+      Testimonial.find({ isActive: true }).sort({ sortOrder: 1, createdAt: -1 }).lean(),
+    ]);
+
+    const plotsByProperty = new Map<string, typeof plots>();
+    for (const plot of plots) {
+      const pid = String(plot.propertyId);
+      if (!plotsByProperty.has(pid)) plotsByProperty.set(pid, []);
+      plotsByProperty.get(pid)!.push(plot);
+    }
+
+    const serializedProperties = properties.map((p) =>
+      serializePublicProperty(p, plotsByProperty.get(String(p._id)) || [], {
+        includeGisGeometry: false,
+      })
+    );
+
+    res.json({
+      properties: serializedProperties,
+      settings: settings || null,
+      testimonials: testimonials.map((t) => ({
+        id: String(t._id),
+        customerName: t.customerName,
+        location: t.location,
+        projectTitle: t.projectTitle,
+        quote: t.quote,
+        imageUrl: t.imageUrl,
+      })),
+    });
+  })
+);
+
+// GET /api/properties — filterable published non-archived properties
+router.get(
+  '/properties',
+  asyncHandler(async (req, res) => {
+    const query: Record<string, unknown> = { isPublished: true, isArchived: false };
+    const status = String(req.query.status || '').trim();
+    const category = String(req.query.category || '').trim();
+    const location = String(req.query.location || '').trim();
+    const plotSize = String(req.query.plotSize || '').trim();
+    const featured = String(req.query.featured || '').trim();
+    const search = String(req.query.search || '').trim();
+
+    if (status && status !== 'All') {
+      if (status === 'Sold Out') {
+        query.availabilityStatus = 'Sold Out';
+      } else {
+        query.developmentStatus = status;
+      }
+    }
+    if (category && category !== 'All') query.category = category;
+    if (location && location !== 'All') query.corridorFilter = location;
+    if (plotSize && plotSize !== 'All') query.plotSizeTier = plotSize;
+    if (featured === 'true') query.featured = true;
+    if (search) {
+      const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      query.$or = [
+        { title: rx },
+        { location: rx },
+        { corridorFilter: rx },
+        { shortIntro: rx },
+      ];
+    }
+
+    const props = await Property.find(query).sort({ featured: -1, createdAt: 1 }).lean();
+    const propIds = props.map((p) => p._id);
+    const plots = await Plot.find({
+      propertyId: { $in: propIds },
+      isArchived: false,
+      availabilityStatus: { $ne: 'Blocked' },
+    })
+      .select('-polygons -rawCoordinates -notes')
+      .sort({ plotNumber: 1 })
+      .lean();
+
+    const byProp = new Map<string, typeof plots>();
+    for (const pl of plots) {
+      const pid = String(pl.propertyId);
+      if (!byProp.has(pid)) byProp.set(pid, []);
+      byProp.get(pid)!.push(pl);
+    }
+
+    res.json({
+      properties: props.map((p) =>
+        serializePublicProperty(p, byProp.get(String(p._id)) || [], {
+          includeGisGeometry: false,
+        })
+      ),
+    });
+  })
+);
+
+// GET /api/properties/:slug — individual published project detail with lightweight plot summary
+router.get(
+  '/properties/:slug',
+  asyncHandler(async (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const prop = await Property.findOne({ slug, isPublished: true, isArchived: false }).lean();
+    if (!prop) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+
+    const plots = await Plot.find({
+      propertyId: prop._id,
+      isArchived: false,
+      availabilityStatus: { $ne: 'Blocked' },
+    })
+      .select('-polygons -rawCoordinates -notes')
+      .sort({ plotNumber: 1 })
+      .lean();
+
+    res.json({
+      property: serializePublicProperty(prop, plots, { includeGisGeometry: false }),
+    });
+  })
+);
+
+// GET /api/properties/:slug/gis — lazy-loaded read-only 2D/3D GIS payload for a single property
+router.get(
+  '/properties/:slug/gis',
+  asyncHandler(async (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const prop = await Property.findOne({ slug, isPublished: true, isArchived: false }).lean();
+    if (!prop) {
+      res.status(404).json({ error: 'Property GIS layout not found.' });
+      return;
+    }
+
+    const plots = await Plot.find({
+      propertyId: prop._id,
+      isArchived: false,
+      availabilityStatus: { $ne: 'Blocked' },
+    })
+      .select('-notes')
+      .sort({ plotNumber: 1 })
+      .lean();
+
+    const serialized = serializePublicProperty(prop, plots, { includeGisGeometry: true });
+
+    res.json({
+      gis: {
+        propertyId: serialized.id,
+        slug: serialized.slug,
+        title: serialized.title,
+        location: serialized.location,
+        category: serialized.category,
+        status: serialized.status,
+        availabilityStatus: serialized.availabilityStatus,
+        hasInteractiveLayout: serialized.hasInteractiveLayout,
+        plotStats: serialized.plotStats,
+        ventureGeo: serialized.ventureGeo || null,
+        plots: serialized.plots,
+      },
+    });
+  })
+);
+
+// POST /api/enquiries — public enquiry & join form submission
+router.post(
+  '/enquiries',
+  publicFormRateLimiter,
+  asyncHandler(async (req, res) => {
+    const body = req.body || {};
+    const customerName = String(body.customerName || body.fullName || body.name || '').trim();
+    const phone = String(body.phone || body.mobile || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const message = String(body.message || '').trim();
+
+    if (customerName.length < 2) {
+      res.status(400).json({ error: 'Please provide your full name.' });
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      res.status(400).json({ error: 'Please enter a valid 10-15 digit phone number.' });
+      return;
+    }
+    if (!isValidEmail(email)) {
+      res.status(400).json({ error: 'Please provide a valid email address.' });
+      return;
+    }
+    if (message.length < 4) {
+      res.status(400).json({ error: 'Please add a short enquiry message.' });
+      return;
+    }
+
+    const projectSlugOrVal = String(body.interestedProperty || body.interestedProject || '').trim();
+    let matchedProp = null;
+    if (projectSlugOrVal && projectSlugOrVal !== 'general') {
+      matchedProp = await Property.findOne({
+        slug: projectSlugOrVal.toLowerCase(),
+        isArchived: false,
+      }).select('_id slug title');
+    }
+
+    const created = await Enquiry.create({
+      customerName,
+      phone,
+      email,
+      interestedPropertyId: matchedProp?._id || null,
+      interestedPropertySlug: matchedProp?.slug || (projectSlugOrVal === 'general' ? '' : projectSlugOrVal),
+      interestedPropertyTitle:
+        matchedProp?.title ||
+        String(body.interestedPropertyTitle || '').trim() ||
+        'General / All Visakhapatnam Projects',
+      interestedPlotNumber: String(body.interestedPlot || '').trim(),
+      enquiryType:
+        body.formType === 'join-network'
+          ? 'Join Network'
+          : body.enquiryType || 'Plot Enquiry',
+      preferredPlotSize: String(body.preferredPlotSize || '').trim(),
+      areaOfInterest: String(body.areaOfInterest || '').trim(),
+      experience: String(body.experience || '').trim(),
+      message,
+      enquiryDate: new Date(),
+      status: 'New',
+    });
+
+    res.status(201).json({
+      ok: true,
+      id: String(created._id),
+      message: 'Your enquiry has been received by Grace SRK Builders & Developers.',
+    });
+  })
+);
+
+// POST /api/site-visits — public Schedule a Site Visit submission
+router.post(
+  '/site-visits',
+  publicFormRateLimiter,
+  asyncHandler(async (req, res) => {
+    const body = req.body || {};
+    const customerName = String(body.customerName || body.fullName || body.name || '').trim();
+    const phone = String(body.phone || body.mobile || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const preferredVisitDate = String(body.preferredVisitDate || '').trim();
+    const preferredTime = String(body.preferredTime || 'Morning (10:00 AM – 12:30 PM)').trim();
+    const message = String(body.message || '').trim();
+
+    if (customerName.length < 2) {
+      res.status(400).json({ error: 'Please provide your full name.' });
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      res.status(400).json({ error: 'Please enter a valid 10-15 digit phone number.' });
+      return;
+    }
+    if (!isValidEmail(email)) {
+      res.status(400).json({ error: 'Please provide a valid email address.' });
+      return;
+    }
+
+    const projectSlugOrVal = String(
+      body.propertySlug || body.interestedProject || ''
+    ).trim();
+    let matchedProp = null;
+    if (projectSlugOrVal && projectSlugOrVal !== 'general') {
+      matchedProp = await Property.findOne({
+        slug: projectSlugOrVal.toLowerCase(),
+        isArchived: false,
+      }).select('_id slug title');
+    }
+
+    const created = await SiteVisitRequest.create({
+      customerName,
+      phone,
+      email,
+      propertyId: matchedProp?._id || null,
+      propertySlug: matchedProp?.slug || '',
+      propertyTitle:
+        matchedProp?.title ||
+        String(body.propertyTitle || '').trim() ||
+        'General Visakhapatnam Site Visit',
+      interestedPlotNumber: String(body.interestedPlot || '').trim(),
+      preferredVisitDate,
+      preferredTime,
+      message,
+      status: 'Pending',
+    });
+
+    res.status(201).json({
+      ok: true,
+      id: String(created._id),
+      message: 'Your site visit request has been registered with Grace SRK.',
+    });
+  })
+);
+
+export default router;

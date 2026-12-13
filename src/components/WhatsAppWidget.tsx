@@ -1,0 +1,168 @@
+import React, { createContext, useContext, useState } from 'react';
+import { MessageCircle, X, Copy, Check, ArrowRight, AlertCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { buildWhatsAppHref, siteConfig } from '../config/siteConfig';
+import { useSiteData } from '../context/SiteDataContext';
+
+interface WhatsAppContextValue {
+  openWhatsApp: (customMessage?: string, contextLabel?: string) => void;
+}
+
+const WhatsAppContext = createContext<WhatsAppContextValue | null>(null);
+
+export function useWhatsApp() {
+  const ctx = useContext(WhatsAppContext);
+  if (!ctx) {
+    throw new Error('useWhatsApp must be used inside WhatsAppProvider');
+  }
+  return ctx;
+}
+
+export function WhatsAppProvider({ children }: { children: React.ReactNode }) {
+  const { settings } = useSiteData();
+  const [modalMessage, setModalMessage] = useState<string | null>(null);
+  const [contextLabel, setContextLabel] = useState<string>('General Land Development Enquiry');
+  const [copied, setCopied] = useState(false);
+
+  const activeWhatsappNumber = settings?.contact?.whatsappNumber || siteConfig.whatsapp.number;
+  const activeDefaultMessage =
+    settings?.contact?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
+
+  const openWhatsApp = (customMessage?: string, label?: string) => {
+    const msg = customMessage || activeDefaultMessage;
+    const cleanDigits = activeWhatsappNumber ? activeWhatsappNumber.replace(/\D/g, '') : '';
+    const directHref = cleanDigits
+      ? `https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`
+      : buildWhatsAppHref(msg);
+    if (directHref) {
+      window.open(directHref, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setContextLabel(label || 'Visakhapatnam Plotted Developments');
+    setModalMessage(msg);
+    setCopied(false);
+  };
+
+  const handleCopy = async () => {
+    if (!modalMessage) return;
+    try {
+      await navigator.clipboard.writeText(modalMessage);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  return (
+    <WhatsAppContext.Provider value={{ openWhatsApp }}>
+      {children}
+
+      {/* Floating WhatsApp Action with Tooltip & Micro-Interaction */}
+      <div className="fixed bottom-5 right-4 sm:right-6 z-40 group">
+        <div
+          role="tooltip"
+          className="pointer-events-none hidden sm:block absolute bottom-full right-0 mb-2.5 whitespace-nowrap bg-[#1C2733] text-white text-[12px] font-medium px-3 py-1.5 rounded-[2px] shadow-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"
+        >
+          {activeWhatsappNumber
+            ? 'Start WhatsApp chat with Grace SRK'
+            : 'Prepare WhatsApp plot enquiry'}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => openWhatsApp(activeDefaultMessage, 'Quick WhatsApp Enquiry')}
+          aria-label="Contact Grace SRK on WhatsApp"
+          className="flex items-center gap-2.5 bg-[#164B78] hover:bg-[#1264A0] active:scale-[0.97] text-white px-4 py-3 rounded-[2px] border border-[#20B7D5]/45 hover:border-[#20B7D5] shadow-[0_8px_24px_rgba(22,75,120,0.22)] transition-all duration-200 cursor-pointer"
+        >
+          <MessageCircle className="w-4 h-4 text-[#20B7D5] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+          <span className="text-[13px] font-semibold tracking-wide hidden sm:inline">
+            WhatsApp Enquiry
+          </span>
+        </button>
+      </div>
+
+      {/* Configuration-Aware WhatsApp Modal (when official number is pending configuration) */}
+      {modalMessage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="whatsapp-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C2733]/65 p-4"
+        >
+          <div className="w-full max-w-lg bg-white border border-[#E2E8EF] shadow-2xl">
+            <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4 border-b border-[#E2E8EF]">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                  WhatsApp Lead Channel
+                </p>
+                <h3
+                  id="whatsapp-modal-title"
+                  className="font-heading text-xl font-semibold text-[#1C2733] mt-1"
+                >
+                  {contextLabel}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalMessage(null)}
+                aria-label="Close WhatsApp dialog"
+                className="p-1.5 text-[#55565A] hover:text-[#1C2733] transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="flex items-start gap-3 bg-[#F7F9FB] border border-[#E2E8EF] p-4">
+                <AlertCircle className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
+                <div className="text-[13px] leading-relaxed text-[#55565A]">
+                  <p className="font-semibold text-[#1C2733]">
+                    Official WhatsApp number pending configuration
+                  </p>
+                  <p className="mt-1">
+                    No placeholder phone number is hardcoded on this site. Configure your official
+                    WhatsApp number in{' '}
+                    <code className="text-[12px] bg-white px-1.5 py-0.5 border border-[#E2E8EF]">
+                      Admin Dashboard → Website Content
+                    </code>{' '}
+                    so this button launches WhatsApp directly with the prefilled message below.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold uppercase tracking-[0.1em] text-[#55565A] mb-2">
+                  Prepared Enquiry Message
+                </label>
+                <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-4 text-[14px] leading-relaxed text-[#1C2733]">
+                  {modalMessage}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#1264A0] hover:text-white active:scale-[0.98] text-[13px] font-semibold rounded-[2px] transition-all cursor-pointer"
+                >
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  {copied ? 'Message Copied' : 'Copy Message'}
+                </button>
+
+                <Link
+                  to="/contact"
+                  onClick={() => setModalMessage(null)}
+                  className="group inline-flex items-center gap-2 px-5 py-2.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] text-white text-[13px] font-semibold rounded-[2px] transition-all"
+                >
+                  <span>Open Contact Form</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </WhatsAppContext.Provider>
+  );
+}
