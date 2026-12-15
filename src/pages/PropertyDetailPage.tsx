@@ -60,7 +60,7 @@ export function PropertyDetailPage() {
   const [formType, setFormType] = useState<EnquiryType>('Plot Enquiry');
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>('');
   const [plotFilter, setPlotFilter] = useState<string>('All');
-  const [gisExpanded, setGisExpanded] = useState<boolean>(shouldAutoOpenGis);
+  const [gisExpanded, setGisExpanded] = useState<boolean>(true);
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
   const [gisLoading, setGisLoading] = useState<boolean>(false);
   const [gisError, setGisError] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export function PropertyDetailPage() {
   const layoutSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    setGisExpanded(shouldAutoOpenGis);
+    setGisExpanded(true);
     setGisPayload(null);
     setGisError(null);
     setGisLoading(false);
@@ -114,8 +114,8 @@ export function PropertyDetailPage() {
   );
 
   useEffect(() => {
-    if (!project || !shouldAutoOpenGis) return;
-    void loadInteractiveGis(true);
+    if (!project) return;
+    void loadInteractiveGis(shouldAutoOpenGis);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.slug, shouldAutoOpenGis, requestedMapMode]);
 
@@ -463,17 +463,6 @@ export function PropertyDetailPage() {
                 Retry Loading Map
               </button>
             </div>
-          ) : publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && requestedMapMode !== '3d' ? (
-            <div className="border border-dashed border-[#CBD6E2] bg-[#F7F9FB] p-10 text-center space-y-3">
-              <Compass className="w-8 h-8 text-[#1264A0] mx-auto" />
-              <h3 className="font-heading text-xl font-semibold text-[#1C2733]">
-                Interactive Plot Layout Pending Release
-              </h3>
-              <p className="text-[14px] text-[#55565A] max-w-xl mx-auto">
-                Plot-level digital boundaries for {project.title} are not yet published. Request
-                a site visit or contact Grace SRK for the latest layout brief.
-              </p>
-            </div>
           ) : (
             <Suspense
               fallback={
@@ -486,8 +475,8 @@ export function PropertyDetailPage() {
               {publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && (
                 <div className="bg-[#164B78] text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 border border-[#E2E8EF] border-b-0">
                   <span>
-                    <strong>3D Global Corridor View:</strong> Individual plot polygons for{' '}
-                    {project.title} are pending release; showing regional 3D globe context.
+                    <strong>Live Corridor GIS View:</strong> Individual plot polygons for{' '}
+                    {project.title} are pending release; showing synchronized 2D &amp; 3D regional location map.
                   </span>
                 </div>
               )}
