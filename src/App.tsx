@@ -15,9 +15,6 @@ import { AdminLayout } from './admin/AdminLayout';
 const PropertiesPage = lazy(() =>
   import('./pages/PropertiesPage').then((m) => ({ default: m.PropertiesPage }))
 );
-const LocationsPage = lazy(() =>
-  import('./pages/LocationsPage').then((m) => ({ default: m.LocationsPage }))
-);
 const PropertyDetailPage = lazy(() =>
   import('./pages/PropertyDetailPage').then((m) => ({ default: m.PropertyDetailPage }))
 );
@@ -175,7 +172,6 @@ export function App() {
                 <Route path="/projects" element={<PropertiesPage />} />
                 <Route path="/properties" element={<PropertiesPage />} />
                 <Route path="/properties/:slug" element={<PropertyDetailPage />} />
-                <Route path="/locations" element={<LocationsPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/join" element={<JoinPage />} />

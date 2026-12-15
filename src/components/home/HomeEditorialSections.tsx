@@ -6,7 +6,7 @@ import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
  * Home lower band:
  * - Preserved Visakhapatnam Land Showcase ("Six Planned Land Horizons Across Vizag")
  * - Minimal Dark Footer linking cleanly to the dedicated separate pages
- *   (/about, /projects, /locations, /contact)
+ *   (/about, /projects, /join, /contact)
  */
 export function HomeEditorialSections() {
   const { settings } = useSiteData();
@@ -47,8 +47,8 @@ export function HomeEditorialSections() {
             <Link to="/projects" className="hover:text-[#31C6E8]">
               Projects
             </Link>
-            <Link to="/locations" className="hover:text-[#31C6E8]">
-              Locations
+            <Link to="/join" className="hover:text-[#31C6E8]">
+              Join With Us
             </Link>
             <Link to="/contact" className="hover:text-[#31C6E8]">
               Contact
@@ -58,9 +58,6 @@ export function HomeEditorialSections() {
             </Link>
             <Link to="/gallery" className="hover:text-[#31C6E8]">
               Gallery
-            </Link>
-            <Link to="/join" className="hover:text-[#31C6E8]">
-              Join Us
             </Link>
           </div>
         </div>

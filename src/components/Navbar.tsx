@@ -9,6 +9,7 @@ export type HomeNavTarget =
   | 'showcase'
   | 'projects'
   | 'locations'
+  | 'join'
   | 'contact';
 
 export interface HomeNavState {
@@ -52,14 +53,14 @@ export function useNavbarBridge() {
 }
 
 const NAV_ITEMS: Array<{
-  id: 'home' | 'about' | 'projects' | 'locations' | 'contact';
+  id: 'home' | 'about' | 'projects' | 'join' | 'contact';
   label: string;
   to: string;
 }> = [
   { id: 'home', label: 'Home', to: '/' },
   { id: 'about', label: 'About', to: '/about' },
   { id: 'projects', label: 'Projects', to: '/projects' },
-  { id: 'locations', label: 'Locations', to: '/locations' },
+  { id: 'join', label: 'Join With Us', to: '/join' },
   { id: 'contact', label: 'Contact', to: '/contact' },
 ];
 
@@ -77,8 +78,8 @@ export function Navbar() {
     const p = location.pathname;
     if (p === '/') return 'home';
     if (p.startsWith('/projects') || p.startsWith('/properties')) return 'projects';
-    if (p.startsWith('/locations')) return 'locations';
-    if (p === '/about' || p === '/land-development' || p === '/gallery' || p === '/join') {
+    if (p.startsWith('/join')) return 'join';
+    if (p === '/about' || p === '/land-development' || p === '/gallery') {
       return 'about';
     }
     if (p === '/contact') return 'contact';
@@ -105,12 +106,20 @@ export function Navbar() {
       navigate('/projects');
       return;
     }
-    if (target === 'locations' || target === 'venture') {
-      navigate('/locations');
+    if (target === 'join') {
+      navigate('/join');
       return;
     }
     if (target === 'contact') {
       navigate('/contact');
+      return;
+    }
+    if (target === 'locations' || target === 'venture') {
+      if (isHomeRoute && homeNav.onNavigate) {
+        homeNav.onNavigate('locations');
+      } else {
+        navigate('/?section=locations');
+      }
       return;
     }
   };

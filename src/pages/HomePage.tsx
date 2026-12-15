@@ -320,14 +320,20 @@ export function HomePage() {
 
   useEffect(() => {
     if (sectionParam === 'locations') {
-      navigate('/locations', { replace: true });
-      return;
+      introPlayedInSession = true;
+      setIntroActive(false);
+      setHeroRevealed(true);
+      const timer = window.setTimeout(() => {
+        scrollToProgress(1);
+        setSearchParams({}, { replace: true });
+      }, 80);
+      return () => window.clearTimeout(timer);
     }
     if (replayParam === '1') {
       handleReplayIntro();
       setSearchParams({}, { replace: true });
     }
-  }, [sectionParam, replayParam, navigate, handleReplayIntro, setSearchParams]);
+  }, [sectionParam, replayParam, scrollToProgress, handleReplayIntro, setSearchParams]);
 
   const showHUD =
     !introActive &&
