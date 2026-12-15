@@ -443,9 +443,45 @@ html.lenis body {
   animation: heroBrandReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
 }
 
+@keyframes heroCloudDriftLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes heroCloudDriftRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-cloud-upper {
+  background-image: url('/images/hero-clouds-upper.png');
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+  animation: heroCloudDriftLeft 64s linear infinite;
+  will-change: transform;
+}
+
+.hero-cloud-valley {
+  background-image: url('/images/hero-clouds-valley.png');
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+  animation: heroCloudDriftRight 46s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-sunrise-scale,
-  .hero-brand-reveal {
+  .hero-brand-reveal,
+  .hero-cloud-upper,
+  .hero-cloud-valley {
     animation: none !important;
   }
 }

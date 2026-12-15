@@ -38,7 +38,7 @@ export function HomeHeroOverlay({
           <div className="hero-sunrise-scale h-full w-full will-change-transform">
             <img
               src={heroImageUrl}
-              alt="Aerial view of lush green mountains and winding river at golden sunrise"
+              alt="Aerial view of golden sunrise over misty coastal mountains and valleys"
               className="h-full w-full object-cover object-center will-change-transform"
               style={{
                 transform: `scale(${photoScale.toFixed(4)})`,
@@ -46,11 +46,25 @@ export function HomeHeroOverlay({
             />
           </div>
 
+          {/* Seamless drifting clouds strictly clipped to the Hero background image */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[52%] overflow-hidden opacity-55"
+            aria-hidden="true"
+          >
+            <div className="hero-cloud-upper absolute inset-y-0 left-0 w-[200%]" />
+          </div>
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] overflow-hidden opacity-65 mix-blend-screen"
+            aria-hidden="true"
+          >
+            <div className="hero-cloud-valley absolute inset-y-0 left-0 w-[200%]" />
+          </div>
+
           <div
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(5,5,5,0.28) 0%, rgba(5,5,5,0.0) 24%, rgba(5,5,5,0.0) 64%, rgba(5,5,5,0.58) 100%)',
+                'linear-gradient(180deg, rgba(5,10,20,0.34) 0%, rgba(5,10,20,0.08) 28%, rgba(5,10,20,0.08) 62%, rgba(5,10,20,0.52) 100%)',
             }}
           />
 
@@ -83,7 +97,7 @@ export function HomeHeroOverlay({
               className="pointer-events-none absolute -inset-x-10 -inset-y-6 -z-10 rounded-full"
               style={{
                 background:
-                  'radial-gradient(ellipse 56% 52% at 50% 50%, rgba(5,10,20,0.42) 0%, rgba(5,10,20,0.16) 52%, rgba(5,10,20,0) 82%)',
+                  'radial-gradient(ellipse 56% 52% at 50% 50%, rgba(5,10,20,0.48) 0%, rgba(5,10,20,0.2) 52%, rgba(5,10,20,0) 82%)',
               }}
               aria-hidden="true"
             />
