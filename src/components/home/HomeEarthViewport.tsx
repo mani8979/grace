@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
 import type { GeoAnchor, GisPlot, LocalBounds, VenturePark, VentureRoad } from '../../gis/types';
 import { hasWebGLSupport, readCesiumCenterMetrics } from '../../gis/utils/cesiumHelpers';
 import {
@@ -244,6 +244,55 @@ export function HomeEarthViewport({
   const [retrySeq, setRetrySeq] = useState(0);
   const [liveGisPayload, setLiveGisPayload] = useState<PublicGisPayload | null>(null);
 
+  type LocLoaderPhase = 'idle' | 'flying' | 'plots' | 'tiles' | 'done';
+  const [locLoaderVisible, setLocLoaderVisible] = useState(false);
+  const [locLoaderPhase, setLocLoaderPhase] = useState<LocLoaderPhase>('idle');
+  const [locLoaderProgress, setLocLoaderProgress] = useState(0);
+  const [locLoaderTarget, setLocLoaderTarget] = useState<HomeCorridorPin | null>(null);
+  const flightDoneRef = useRef(false);
+  const plotsDoneRef = useRef(false);
+  const tilePendingRef = useRef(0);
+  const locLoaderFinishTimerRef = useRef<number | undefined>(undefined);
+  const locLoaderFadeTimerRef = useRef<number | undefined>(undefined);
+  const locLoaderSafetyTimerRef = useRef<number | undefined>(undefined);
+  const locLoaderTilesTimerRef = useRef<number | undefined>(undefined);
+  const locLoaderCompletedRef = useRef(false);
+
+  const clearLocLoaderTimers = useCallback(() => {
+    window.clearTimeout(locLoaderFinishTimerRef.current);
+    window.clearTimeout(locLoaderFadeTimerRef.current);
+    window.clearTimeout(locLoaderSafetyTimerRef.current);
+    window.clearTimeout(locLoaderTilesTimerRef.current);
+  }, []);
+
+  const finishLocationLoader = useCallback(() => {
+    if (locLoaderCompletedRef.current) return;
+    locLoaderCompletedRef.current = true;
+    clearLocLoaderTimers();
+    setLocLoaderPhase('done');
+    setLocLoaderProgress(100);
+    locLoaderFinishTimerRef.current = window.setTimeout(() => {
+      setLocLoaderVisible(false);
+      locLoaderFadeTimerRef.current = window.setTimeout(() => {
+        setLocLoaderPhase('idle');
+        setLocLoaderProgress(0);
+      }, 480);
+    }, 260);
+  }, [clearLocLoaderTimers]);
+
+  const maybeCompleteLocationLoader = useCallback(() => {
+    if (locLoaderCompletedRef.current) return;
+    if (!flightDoneRef.current || !plotsDoneRef.current) return;
+    setLocLoaderPhase('tiles');
+    setLocLoaderProgress((p) => Math.max(p, 90));
+    window.clearTimeout(locLoaderTilesTimerRef.current);
+    locLoaderTilesTimerRef.current = window.setTimeout(() => {
+      finishLocationLoader();
+    }, tilePendingRef.current > 0 ? 1800 : 750);
+  }, [finishLocationLoader]);
+
+  useEffect(() => () => clearLocLoaderTimers(), [clearLocLoaderTimers]);
+
   const onTelemetryRef = useRef(onTelemetryChange);
   onTelemetryRef.current = onTelemetryChange;
   const onSelectLocationRef = useRef(onSelectLocation);
@@ -265,10 +314,16 @@ export function HomeEarthViewport({
       plotsMapRef.current = new Map();
       onPlotsLoaded([]);
       onPlotsLoadingChange(false);
+      clearLocLoaderTimers();
+      locLoaderCompletedRef.current = true;
+      setLocLoaderVisible(false);
+      setLocLoaderPhase('idle');
+      setLocLoaderProgress(0);
       return;
     }
 
     let cancelled = false;
+    plotsDoneRef.current = false;
     onPlotsLoadingChange(true);
     fetchPropertyGisLayout(selectedLocation.slug)
       .then((payload) => {
@@ -284,13 +339,16 @@ export function HomeEarthViewport({
       .finally(() => {
         if (!cancelled) {
           onPlotsLoadingChange(false);
+          plotsDoneRef.current = true;
+          setLocLoaderProgress((p) => Math.max(p, 80));
+          maybeCompleteLocationLoader();
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [selectedLocation?.slug, onPlotsLoaded, onPlotsLoadingChange]);
+  }, [selectedLocation?.slug, onPlotsLoaded, onPlotsLoadingChange, clearLocLoaderTimers, maybeCompleteLocationLoader]);
 
   const activePropertyAnchor: GeoAnchor | null = useMemo(() => {
     if (!selectedLocation) return null;
@@ -583,6 +641,13 @@ export function HomeEarthViewport({
     };
 
     const removeTileListener = scene.globe.tileLoadProgressEvent.addEventListener((pending: number) => {
+      tilePendingRef.current = pending;
+      if (pending === 0 && flightDoneRef.current && plotsDoneRef.current && !locLoaderCompletedRef.current) {
+        window.clearTimeout(locLoaderTilesTimerRef.current);
+        locLoaderTilesTimerRef.current = window.setTimeout(() => {
+          finishLocationLoader();
+        }, 450);
+      }
       const now = performance.now();
       if (now - lastTelemetryEmitRef.current > 120 || pending === 0) {
         lastTelemetryEmitRef.current = now;
@@ -802,6 +867,24 @@ export function HomeEarthViewport({
 
     if (selectedLocation && prevLocId !== nextLocId) {
       if (selectedPlotRef.current) return;
+      clearLocLoaderTimers();
+      locLoaderCompletedRef.current = false;
+      flightDoneRef.current = false;
+      setLocLoaderTarget(selectedLocation);
+      setLocLoaderPhase('flying');
+      setLocLoaderProgress(22);
+      setLocLoaderVisible(true);
+      locLoaderSafetyTimerRef.current = window.setTimeout(() => {
+        finishLocationLoader();
+      }, 3800);
+
+      const handleFlightSettled = () => {
+        flightDoneRef.current = true;
+        setLocLoaderProgress((p) => Math.max(p, 58));
+        setLocLoaderPhase((ph) => (ph === 'flying' ? (plotsDoneRef.current ? 'tiles' : 'plots') : ph));
+        maybeCompleteLocationLoader();
+      };
+
       if (mapMode === '2d') {
         viewer.camera.flyTo({
           destination: Cesium.Cartesian3.fromDegrees(
@@ -811,6 +894,8 @@ export function HomeEarthViewport({
           ),
           orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
           duration: reducedMotion ? 0.25 : 1.35,
+          complete: handleFlightSettled,
+          cancel: handleFlightSettled,
         });
       } else {
         const targetCart = Cesium.Cartesian3.fromDegrees(
@@ -825,6 +910,8 @@ export function HomeEarthViewport({
             selectedLocation.cameraAltitudeM
           ),
           duration: reducedMotion ? 0.25 : 1.45,
+          complete: handleFlightSettled,
+          cancel: handleFlightSettled,
         });
       }
     } else if (!selectedLocation && prevLocId !== null && scrollProgressRef.current >= 0.89) {
@@ -1094,6 +1181,69 @@ export function HomeEarthViewport({
           detailTier="near"
           onTerrainInfoChange={() => {}}
         />
+      )}
+
+      {/* Corridor Land Click Loading Transition Overlay */}
+      {locLoaderPhase !== 'idle' && locLoaderTarget && !introActive && (
+        <div
+          className={`pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-[#050A14]/58 px-5 backdrop-blur-[5px] transition-opacity duration-500 ${
+            locLoaderVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+          role="status"
+          aria-live="polite"
+          aria-label={`Loading ${locLoaderTarget.ventureTitle}`}
+        >
+          <div className="w-full max-w-[320px] rounded-3xl border border-white/15 bg-[#060D1B]/90 px-6 py-6 text-center text-white shadow-[0_24px_70px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+            <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
+              <span
+                className={`absolute inset-0 rounded-full border-2 border-[#31C6E8]/25 ${
+                  locLoaderPhase === 'done' ? '' : 'animate-ping'
+                }`}
+              />
+              <span
+                className={`absolute inset-1 rounded-full border-2 border-white/10 ${
+                  locLoaderPhase === 'done'
+                    ? 'border-[#00C853]/70'
+                    : 'animate-spin border-t-[#31C6E8] border-r-[#0B6AB0]'
+                }`}
+              />
+              {locLoaderPhase === 'done' ? (
+                <CheckCircle2 className="h-6 w-6 text-[#4ADE80]" />
+              ) : (
+                <span className="font-mono text-sm font-bold tracking-wider text-[#31C6E8]">
+                  {locLoaderTarget.code}
+                </span>
+              )}
+            </div>
+
+            <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#31C6E8]">
+              {locLoaderPhase === 'done' ? 'Layout Ready' : `Pin ${locLoaderTarget.code} · Loading Land`}
+            </p>
+            <h3 className="mt-1 font-display text-xl font-semibold leading-snug text-white">
+              {locLoaderTarget.ventureTitle}
+            </h3>
+            <p className="mt-1.5 text-xs text-white/65">
+              {locLoaderPhase === 'flying'
+                ? 'Flying to corridor coordinates…'
+                : locLoaderPhase === 'plots'
+                ? 'Loading live plot layout…'
+                : locLoaderPhase === 'tiles'
+                ? 'Sharpening satellite imagery…'
+                : 'Ready to explore'}
+            </p>
+
+            <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ease-out ${
+                  locLoaderPhase === 'done'
+                    ? 'bg-gradient-to-r from-[#00C853] to-[#4ADE80]'
+                    : 'bg-gradient-to-r from-[#0B6AB0] to-[#31C6E8]'
+                }`}
+                style={{ width: `${locLoaderProgress}%` }}
+              />
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Subtle Loading Banner (only shown past Hero if imagery/scene is still preparing) */}
