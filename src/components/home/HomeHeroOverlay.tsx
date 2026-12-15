@@ -1,5 +1,4 @@
 import { ChevronDown } from 'lucide-react';
-import { HERO_SCROLL_PROGRESS } from './homeJourneyConfig';
 
 interface HomeHeroOverlayProps {
   scrollProgress: number;
@@ -21,30 +20,16 @@ export function HomeHeroOverlay({
   tagline = 'Building Better Tomorrow',
   onScrollToExplore,
 }: HomeHeroOverlayProps) {
-  // Cloud-immersion transition directly from Hero sunrise photo into Visakhapatnam lands (no global pullback)
-  const enterT = Math.max(0, Math.min(1, (scrollProgress - HERO_SCROLL_PROGRESS) / 0.48));
-  const exitT = Math.max(0, Math.min(1, (scrollProgress - 0.5) / 0.4));
-
-  // Hero photo stays visible while clouds rush in, then swaps cleanly to Visakhapatnam behind the thick cloud peak
+  // Keep original sunrise Hero photo visible behind incoming clouds, then swap smoothly at cloud peak (p = 0.36–0.47)
   const photoOpacity =
-    scrollProgress <= 0.48
-      ? Math.max(0, 1 - Math.pow(enterT, 2.2) * 0.85)
-      : Math.max(0, 0.15 * (1 - exitT * 2.5));
-  const photoScale = 1.0 + Math.min(1, scrollProgress / 0.55) * 0.28;
+    scrollProgress <= 0.36
+      ? 1
+      : scrollProgress >= 0.47
+      ? 0
+      : Math.max(0, 1 - (scrollProgress - 0.36) / 0.11);
+  const photoScale = 1.0 + Math.min(1, scrollProgress / 0.47) * 0.12;
 
-  // Volumetric cloud canopy peaks smoothly around p = 0.44..0.54, then parts outward revealing the lands
-  const smoothstep = (x: number) => {
-    const t = Math.max(0, Math.min(1, x));
-    return t * t * (3 - 2 * t);
-  };
-  const cloudIn = smoothstep((scrollProgress - 0.04) / 0.38);
-  const cloudOut = smoothstep((scrollProgress - 0.52) / 0.36);
-  const cloudDensity = Math.max(0, Math.min(1, cloudIn * (1 - cloudOut)));
-  const cloudScale = 1.0 + enterT * 0.24 + exitT * 0.55;
-  const cloudPartLeftX = -exitT * 38;
-  const cloudPartRightX = exitT * 38;
-
-  if (photoOpacity <= 0.01 && heroVisibility <= 0.01 && cloudDensity <= 0.01) return null;
+  if (photoOpacity <= 0.01 && heroVisibility <= 0.01) return null;
 
   return (
     <>
@@ -85,63 +70,6 @@ export function HomeHeroOverlay({
                 'linear-gradient(180deg, rgba(5,10,20,0.34) 0%, rgba(5,10,20,0.08) 28%, rgba(5,10,20,0.08) 62%, rgba(5,10,20,0.52) 100%)',
             }}
           />
-        </div>
-      )}
-
-      {/* Full-viewport sunlit cloud immersion veil bridging Hero directly into Visakhapatnam lands */}
-      {cloudDensity > 0.01 && (
-        <div
-          className="pointer-events-none absolute inset-0 z-[15] overflow-hidden"
-          style={{ opacity: cloudDensity }}
-          aria-hidden="true"
-        >
-          {/* Solid atmospheric cloud core so the map swap beneath is completely seamless */}
-          <div
-            className="absolute inset-0"
-            style={{
-              opacity: Math.max(0, Math.min(1, Math.pow(cloudDensity, 1.35))),
-              background:
-                'linear-gradient(180deg, rgba(226,238,252,0.96) 0%, rgba(246,248,252,0.99) 42%, rgba(252,243,234,0.98) 72%, rgba(220,232,246,0.95) 100%)',
-            }}
-          />
-
-          {/* Left parting sunlit cloud bank */}
-          <div
-            className="absolute -inset-x-[15%] -top-[10%] h-[78%] will-change-transform"
-            style={{
-              transform: `translate3d(${cloudPartLeftX.toFixed(1)}%, ${(exitT * -14).toFixed(1)}%, 0) scale(${cloudScale.toFixed(3)})`,
-              background:
-                'radial-gradient(ellipse 68% 58% at 32% 48%, rgba(255,255,255,0.98) 0%, rgba(240,246,255,0.88) 42%, rgba(215,230,248,0.45) 72%, rgba(215,230,248,0) 100%)',
-            }}
-          />
-
-          {/* Right parting warm-horizon cloud bank */}
-          <div
-            className="absolute -inset-x-[15%] -bottom-[10%] h-[80%] will-change-transform"
-            style={{
-              transform: `translate3d(${cloudPartRightX.toFixed(1)}%, ${(exitT * 16).toFixed(1)}%, 0) scale(${cloudScale.toFixed(3)})`,
-              background:
-                'radial-gradient(ellipse 72% 60% at 68% 56%, rgba(255,252,246,0.98) 0%, rgba(252,239,226,0.86) 44%, rgba(226,236,248,0.42) 74%, rgba(226,236,248,0) 100%)',
-            }}
-          />
-
-          {/* Textured drifting fBM cloud wisps sweeping across the lens */}
-          <div
-            className="absolute inset-x-0 top-[6%] h-[58%] opacity-80 will-change-transform"
-            style={{
-              transform: `scale(${(1.0 + enterT * 0.25 + exitT * 0.35).toFixed(3)})`,
-            }}
-          >
-            <div className="hero-cloud-upper absolute inset-y-0 left-0 w-[200%]" />
-          </div>
-          <div
-            className="absolute inset-x-0 bottom-[2%] h-[62%] opacity-85 will-change-transform"
-            style={{
-              transform: `scale(${(1.0 + enterT * 0.22 + exitT * 0.4).toFixed(3)})`,
-            }}
-          >
-            <div className="hero-cloud-valley absolute inset-y-0 left-0 w-[200%]" />
-          </div>
         </div>
       )}
 

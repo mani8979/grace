@@ -10,6 +10,7 @@ import { usePageMeta } from '../utils/usePageMeta';
 import { HomeCinematicIntro } from '../components/home/HomeCinematicIntro';
 import { HomeEarthViewport, type TelemetryState } from '../components/home/HomeEarthViewport';
 import { HomeEditorialSections } from '../components/home/HomeEditorialSections';
+import { HeroCloudTransition } from '../components/home/HeroCloudTransition';
 import { HomeHeroOverlay } from '../components/home/HomeHeroOverlay';
 import { HomeJourneyHUD } from '../components/home/HomeJourneyHUD';
 import { useNavbarBridge, type HomeNavTarget } from '../components/Navbar';
@@ -134,7 +135,7 @@ export function HomePage() {
     const y = window.scrollY;
     const progress = Math.max(0, Math.min(1, y / maxJourneyY));
     setScrollProgress(progress);
-    if (progress < 0.76) {
+    if (progress < 0.82) {
       setTouchOrbitActive(false);
     }
 
@@ -339,7 +340,7 @@ export function HomePage() {
     !introActive &&
     !isLightSection &&
     !webGLError &&
-    scrollProgress >= 0.66;
+    scrollProgress >= 0.69;
 
   const tagline = settings?.brand?.tagline || 'Building Better Tomorrow';
 
@@ -366,7 +367,7 @@ export function HomePage() {
       <section
         id="home"
         ref={journeyTrackRef}
-        className="relative h-[300vh] w-full bg-[#000000]"
+        className="relative h-[360vh] w-full bg-[#000000]"
         aria-label="Sunrise Horizon Through Clouds to Visakhapatnam Lands"
       >
         <div
@@ -424,6 +425,9 @@ export function HomePage() {
                   onScrollToExplore={() => scrollToProgress(1.0)}
                 />
               )}
+
+              {/* Layered 3D Photorealistic GSAP ScrollTrigger Cloud Transition */}
+              {!introActive && <HeroCloudTransition triggerSelector="#home" />}
 
               <HomeJourneyHUD
                 visible={showHUD}

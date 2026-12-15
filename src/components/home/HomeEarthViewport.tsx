@@ -636,7 +636,7 @@ export function HomeEarthViewport({
         tileLoadPending: pending,
         imageryReady: viewer.imageryLayers.length > 0,
         loadingStage: pending === 0 ? 'ready' : 'loading_imagery',
-        isInteractingFree: scrollProgressRef.current >= 0.78,
+        isInteractingFree: scrollProgressRef.current >= 0.82,
       });
     };
 
@@ -847,7 +847,7 @@ export function HomeEarthViewport({
       tileLoadPending: 0,
       imageryReady: viewer.imageryLayers.length > 0,
       loadingStage,
-      isInteractingFree: p >= 0.72 || Boolean(selectedLocationRef.current),
+      isInteractingFree: p >= 0.82 || Boolean(selectedLocationRef.current),
     });
 
     return () => {
@@ -1084,7 +1084,7 @@ export function HomeEarthViewport({
     }
   }, [zoomStepTrigger]);
 
-  const canvasInteractive = (!isTouchDevice && scrollProgress >= 0.72) || (touchOrbitActive && scrollProgress >= 0.72);
+  const canvasInteractive = (!isTouchDevice && scrollProgress >= 0.82) || (touchOrbitActive && scrollProgress >= 0.82);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -1118,7 +1118,7 @@ export function HomeEarthViewport({
     []
   );
 
-  const showLocationPins = !introActive && !selectedLocation && scrollProgress >= 0.72;
+  const showLocationPins = !introActive && !selectedLocation && scrollProgress >= 0.82;
 
   const loadingText =
     loadingStage === 'initializing'

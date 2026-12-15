@@ -69,14 +69,25 @@ export const HOME_JOURNEY_WAYPOINTS: CameraWaypoint[] = [
   },
   {
     id: 'cloud-pass',
-    progress: 0.48,
+    progress: 0.46,
     label: 'Through The Clouds',
-    subtitle: 'Approaching Visakhapatnam Lands',
-    longitude: 83.22,
+    subtitle: 'Approaching Visakhapatnam',
+    longitude: 83.2,
     latitude: 17.76,
-    altitude: 225_000,
-    headingDeg: 356.5,
+    altitude: 265_000,
+    headingDeg: 356.3,
     pitchDeg: -74,
+  },
+  {
+    id: 'vizag-region',
+    progress: 0.72,
+    label: 'Visakhapatnam Region',
+    subtitle: 'Complete Coastal & Growth Corridors',
+    longitude: 83.18,
+    latitude: 17.76,
+    altitude: 220_000,
+    headingDeg: 356.6,
+    pitchDeg: -76,
   },
   {
     id: 'locations-overview',
@@ -108,8 +119,7 @@ function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): 
 }
 
 /**
- * Evaluates the C1-smooth trajectory from Sunrise Hero -> Space -> Global Earth ->
- * Asia -> India -> Andhra Pradesh -> Visakhapatnam Regional Corridor.
+ * Evaluates the C1-smooth trajectory from Sunrise Hero -> Clouds -> Total Visakhapatnam Region -> Properties/Pins.
  */
 export function sampleHomeCameraJourney(
   rawProgress: number,

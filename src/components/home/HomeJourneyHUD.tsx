@@ -77,7 +77,7 @@ export function HomeJourneyHUD({
 
   const { pose, liveCoords, tileLoadPending } = telemetry;
   const isPropertyLoaded = Boolean(selectedLocation);
-  const inLocationsOverview = !selectedLocation && scrollProgress >= 0.72;
+  const inLocationsOverview = !selectedLocation && scrollProgress >= 0.82;
   const activeHighlight =
     locations.find((l) => l.id === highlightedLocationId) ?? locations[0] ?? null;
 
@@ -442,13 +442,13 @@ export function HomeJourneyHUD({
           <div className="pointer-events-auto mx-auto sm:mx-0">
             <button
               type="button"
-              onClick={() => onJumpToProgress(Math.min(1, scrollProgress + 0.16))}
+              onClick={() => onJumpToProgress(1.0)}
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#050505]/65 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80 backdrop-blur-md transition hover:border-[#31C6E8] hover:text-white"
             >
               <span>
-                {scrollProgress < 0.56
-                  ? 'Passing Through Clouds'
-                  : 'Emerging Over Visakhapatnam'}
+                {scrollProgress < 0.78
+                  ? 'Scroll to Explore Properties'
+                  : 'Approaching Project Pins'}
               </span>
               <ChevronDown className="h-3.5 w-3.5 animate-bounce text-[#31C6E8]" />
             </button>
