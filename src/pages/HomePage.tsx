@@ -385,10 +385,10 @@ export function HomePage() {
               <p className="mt-2 max-w-md text-sm text-white/70">{webGLError}</p>
               <button
                 type="button"
-                onClick={() => scrollToElement('showcase')}
+                onClick={() => scrollToElement('projects')}
                 className="mt-6 rounded-full bg-[#142F80] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white"
               >
-                Explore Vizag Showcase
+                Explore Properties
               </button>
             </div>
           ) : (
@@ -455,7 +455,7 @@ export function HomePage() {
                 }
                 onScrollBelow={() => {
                   setTouchOrbitActive(false);
-                  scrollToElement('showcase');
+                  scrollToElement('projects');
                 }}
                 isTouchDevice={isTouchDevice}
                 touchOrbitActive={touchOrbitActive}

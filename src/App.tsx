@@ -138,7 +138,7 @@ function PublicSiteShell() {
   );
 
   if (isHomeRoute) {
-    return content;
+    return <WhatsAppProvider hideFloatingButton>{content}</WhatsAppProvider>;
   }
 
   return (

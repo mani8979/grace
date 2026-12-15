@@ -18,7 +18,13 @@ export function useWhatsApp() {
   return ctx;
 }
 
-export function WhatsAppProvider({ children }: { children: React.ReactNode }) {
+export function WhatsAppProvider({
+  children,
+  hideFloatingButton = false,
+}: {
+  children: React.ReactNode;
+  hideFloatingButton?: boolean;
+}) {
   const { settings } = useSiteData();
   const [modalMessage, setModalMessage] = useState<string | null>(null);
   const [contextLabel, setContextLabel] = useState<string>('General Land Development Enquiry');
@@ -59,28 +65,30 @@ export function WhatsAppProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       {/* Floating WhatsApp Action with Tooltip & Micro-Interaction */}
-      <div className="fixed bottom-5 right-4 sm:right-6 z-40 group">
-        <div
-          role="tooltip"
-          className="pointer-events-none hidden sm:block absolute bottom-full right-0 mb-2.5 whitespace-nowrap bg-[#1C2733] text-white text-[12px] font-medium px-3 py-1.5 rounded-[2px] shadow-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"
-        >
-          {activeWhatsappNumber
-            ? 'Start WhatsApp chat with Grace SRK'
-            : 'Prepare WhatsApp plot enquiry'}
-        </div>
+      {!hideFloatingButton && (
+        <div className="fixed bottom-5 right-4 sm:right-6 z-40 group">
+          <div
+            role="tooltip"
+            className="pointer-events-none hidden sm:block absolute bottom-full right-0 mb-2.5 whitespace-nowrap bg-[#1C2733] text-white text-[12px] font-medium px-3 py-1.5 rounded-[2px] shadow-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"
+          >
+            {activeWhatsappNumber
+              ? 'Start WhatsApp chat with Grace SRK'
+              : 'Prepare WhatsApp plot enquiry'}
+          </div>
 
-        <button
-          type="button"
-          onClick={() => openWhatsApp(activeDefaultMessage, 'Quick WhatsApp Enquiry')}
-          aria-label="Contact Grace SRK on WhatsApp"
-          className="flex items-center gap-2.5 bg-[#164B78] hover:bg-[#1264A0] active:scale-[0.97] text-white px-4 py-3 rounded-[2px] border border-[#20B7D5]/45 hover:border-[#20B7D5] shadow-[0_8px_24px_rgba(22,75,120,0.22)] transition-all duration-200 cursor-pointer"
-        >
-          <MessageCircle className="w-4 h-4 text-[#20B7D5] shrink-0 transition-transform duration-200 group-hover:scale-110" />
-          <span className="text-[13px] font-semibold tracking-wide hidden sm:inline">
-            WhatsApp Enquiry
-          </span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => openWhatsApp(activeDefaultMessage, 'Quick WhatsApp Enquiry')}
+            aria-label="Contact Grace SRK on WhatsApp"
+            className="flex items-center gap-2.5 bg-[#164B78] hover:bg-[#1264A0] active:scale-[0.97] text-white px-4 py-3 rounded-[2px] border border-[#20B7D5]/45 hover:border-[#20B7D5] shadow-[0_8px_24px_rgba(22,75,120,0.22)] transition-all duration-200 cursor-pointer"
+          >
+            <MessageCircle className="w-4 h-4 text-[#20B7D5] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+            <span className="text-[13px] font-semibold tracking-wide hidden sm:inline">
+              WhatsApp Enquiry
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Configuration-Aware WhatsApp Modal (when official number is pending configuration) */}
       {modalMessage && (
