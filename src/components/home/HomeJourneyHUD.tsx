@@ -36,6 +36,8 @@ interface HomeJourneyHUDProps {
   isTouchDevice?: boolean;
   touchOrbitActive?: boolean;
   onToggleTouchOrbit?: () => void;
+  contained?: boolean;
+  hideScrollBelow?: boolean;
 }
 
 function formatAltitude(altMeters: number): string {
@@ -66,6 +68,8 @@ export function HomeJourneyHUD({
   isTouchDevice = false,
   touchOrbitActive = false,
   onToggleTouchOrbit,
+  contained = false,
+  hideScrollBelow = false,
 }: HomeJourneyHUDProps) {
   if (!visible) return null;
 
@@ -93,7 +97,11 @@ export function HomeJourneyHUD({
       : '';
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between px-3 pb-4 pt-[76px] sm:px-8 sm:pb-7 sm:pt-24">
+    <div
+      className={`pointer-events-none z-20 flex flex-col justify-between px-3 pb-4 sm:px-8 sm:pb-6 ${
+        contained ? 'absolute inset-0 pt-4 sm:pt-5' : 'fixed inset-0 pt-[76px] sm:pt-24'
+      }`}
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         {inLocationsOverview ? (
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
@@ -243,36 +251,38 @@ export function HomeJourneyHUD({
       </div>
 
       {/* Right Edge Vertical Geographical Waypoint Scrubber */}
-      <div className="pointer-events-auto fixed right-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-end gap-2.5 lg:flex">
-        {HOME_JOURNEY_WAYPOINTS.map((wp) => {
-          const isCurrent = pose.stageId === wp.id;
-          return (
-            <button
-              key={wp.id}
-              type="button"
-              onClick={() => onJumpToProgress(wp.progress)}
-              className="group flex items-center gap-2.5 focus:outline-none"
-            >
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] transition-all ${
-                  isCurrent
-                    ? 'bg-[#050505]/80 text-[#31C6E8] opacity-100 backdrop-blur-md'
-                    : 'bg-[#050505]/60 text-white/60 opacity-0 group-hover:opacity-100'
-                }`}
+      {!contained && !hideScrollBelow && (
+        <div className="pointer-events-auto fixed right-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-end gap-2.5 lg:flex">
+          {HOME_JOURNEY_WAYPOINTS.map((wp) => {
+            const isCurrent = pose.stageId === wp.id;
+            return (
+              <button
+                key={wp.id}
+                type="button"
+                onClick={() => onJumpToProgress(wp.progress)}
+                className="group flex items-center gap-2.5 focus:outline-none"
               >
-                {wp.label}
-              </span>
-              <span
-                className={`block rounded-full transition-all duration-300 ${
-                  isCurrent
-                    ? 'h-3 w-3 bg-[#31C6E8] ring-4 ring-[#31C6E8]/25'
-                    : 'h-2 w-2 bg-white/35 group-hover:bg-white/80'
-                }`}
-              />
-            </button>
-          );
-        })}
-      </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] transition-all ${
+                    isCurrent
+                      ? 'bg-[#050505]/80 text-[#31C6E8] opacity-100 backdrop-blur-md'
+                      : 'bg-[#050505]/60 text-white/60 opacity-0 group-hover:opacity-100'
+                  }`}
+                >
+                  {wp.label}
+                </span>
+                <span
+                  className={`block rounded-full transition-all duration-300 ${
+                    isCurrent
+                      ? 'h-3 w-3 bg-[#31C6E8] ring-4 ring-[#31C6E8]/25'
+                      : 'h-2 w-2 bg-white/35 group-hover:bg-white/80'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Bottom Status Bar */}
       <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-3">
@@ -293,14 +303,16 @@ export function HomeJourneyHUD({
                   <span>{selectedLocation.availabilityStatus} · Boundary View</span>
                 )}
               </span>
-              <button
-                type="button"
-                onClick={onScrollBelow}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"
-              >
-                <span>Sections</span>
-                <ChevronDown className="h-3 w-3 text-[#31C6E8]" />
-              </button>
+              {!hideScrollBelow && (
+                <button
+                  type="button"
+                  onClick={onScrollBelow}
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"
+                >
+                  <span>Sections</span>
+                  <ChevronDown className="h-3 w-3 text-[#31C6E8]" />
+                </button>
+              )}
             </div>
 
             {/* Full Desktop Plot Legend */}
@@ -383,14 +395,16 @@ export function HomeJourneyHUD({
               >
                 Global Earth
               </button>
-              <button
-                type="button"
-                onClick={onScrollBelow}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-medium text-white transition hover:bg-white/15 sm:bg-white/5 sm:text-white/80"
-              >
-                <span>Details</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#31C6E8]" />
-              </button>
+              {!hideScrollBelow && (
+                <button
+                  type="button"
+                  onClick={onScrollBelow}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-medium text-white transition hover:bg-white/15 sm:bg-white/5 sm:text-white/80"
+                >
+                  <span>Details</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#31C6E8]" />
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -407,14 +421,16 @@ export function HomeJourneyHUD({
               <ArrowLeft className="h-3.5 w-3.5" />
               Locations {locationCountRange && `(${locationCountRange})`}
             </button>
-            <button
-              type="button"
-              onClick={onScrollBelow}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#050505]/70 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80 backdrop-blur-md transition hover:border-[#31C6E8] hover:text-white"
-            >
-              <span>Explore GRACE SRK Below</span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#31C6E8]" />
-            </button>
+            {!hideScrollBelow && (
+              <button
+                type="button"
+                onClick={onScrollBelow}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#050505]/70 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80 backdrop-blur-md transition hover:border-[#31C6E8] hover:text-white"
+              >
+                <span>Explore GRACE SRK Below</span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#31C6E8]" />
+              </button>
+            )}
           </div>
         ) : !inLocationsOverview ? (
           <div className="pointer-events-auto mx-auto sm:mx-0">

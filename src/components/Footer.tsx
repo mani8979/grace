@@ -97,8 +97,13 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/properties" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
-                  Properties
+                <Link to="/projects" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                  Projects
+                </Link>
+              </li>
+              <li>
+                <Link to="/locations" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                  Locations
                 </Link>
               </li>
               <li>

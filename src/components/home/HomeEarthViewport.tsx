@@ -1081,8 +1081,8 @@ export function HomeEarthViewport({
 
       {/* Subtle Loading Banner (only shown past Hero if imagery/scene is still preparing) */}
       {!introActive && scrollProgress >= 0.14 && loadingStage !== 'ready' && loadingStage !== 'error' && (
-        <div className="pointer-events-none fixed left-1/2 top-24 z-30 -translate-x-1/2">
-          <div className="flex items-center gap-2.5 rounded-full border border-white/15 bg-[#050505]/85 px-4 py-2 text-xs font-medium tracking-wide text-white shadow-xl backdrop-blur-md">
+        <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2">
+          <div className="flex items-center gap-2.5 whitespace-nowrap rounded-full border border-white/15 bg-[#050505]/85 px-4 py-2 text-xs font-medium tracking-wide text-white shadow-xl backdrop-blur-md">
             <span className="h-2 w-2 animate-ping rounded-full bg-[#31C6E8]" />
             <span>{loadingText}…</span>
           </div>
@@ -1091,7 +1091,7 @@ export function HomeEarthViewport({
 
       {/* Explicit Error & Retry Overlay */}
       {imageryError && loadingStage === 'error' && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#050505]/85 px-6 backdrop-blur-md">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#050505]/85 px-6 backdrop-blur-md">
           <div className="max-w-md rounded-2xl border border-white/15 bg-[#0A0F1A] p-6 text-center text-white shadow-2xl">
             <AlertTriangle className="mx-auto h-9 w-9 text-[#31C6E8]" />
             <h3 className="mt-3 font-display text-2xl font-semibold">

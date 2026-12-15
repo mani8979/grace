@@ -18,6 +18,7 @@ interface HomePlotDetailDrawerProps {
   onClose: () => void;
   onReturnToVenture: () => void;
   onEnquirePlot: (plot: GisPlot) => void;
+  contained?: boolean;
 }
 
 const STATUS_BADGE: Record<
@@ -63,6 +64,7 @@ export function HomePlotDetailDrawer({
   onClose,
   onReturnToVenture,
   onEnquirePlot,
+  contained = false,
 }: HomePlotDetailDrawerProps) {
   if (!plot) return null;
 
@@ -81,7 +83,11 @@ export function HomePlotDetailDrawer({
 
   return (
     <aside
-      className="pointer-events-auto fixed bottom-4 right-4 z-30 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-white/15 bg-[#050505]/90 p-5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-all duration-300 sm:bottom-auto sm:right-14 sm:top-28"
+      className={`pointer-events-auto z-30 w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-white/15 bg-[#050505]/90 p-5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-all duration-300 ${
+        contained
+          ? 'absolute bottom-4 right-4 sm:bottom-auto sm:right-6 sm:top-20'
+          : 'fixed bottom-4 right-4 sm:bottom-auto sm:right-14 sm:top-28'
+      }`}
       aria-label={`Plot ${plot.plotNumber} Details`}
     >
       {/* Header */}

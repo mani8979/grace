@@ -51,12 +51,16 @@ export function useNavbarBridge() {
   return useContext(NavbarBridgeContext);
 }
 
-const NAV_ITEMS: Array<{ id: 'home' | 'about' | 'projects' | 'locations' | 'contact'; label: string }> = [
-  { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'locations', label: 'Locations' },
-  { id: 'contact', label: 'Contact' },
+const NAV_ITEMS: Array<{
+  id: 'home' | 'about' | 'projects' | 'locations' | 'contact';
+  label: string;
+  to: string;
+}> = [
+  { id: 'home', label: 'Home', to: '/' },
+  { id: 'about', label: 'About', to: '/about' },
+  { id: 'projects', label: 'Projects', to: '/projects' },
+  { id: 'locations', label: 'Locations', to: '/locations' },
+  { id: 'contact', label: 'Contact', to: '/contact' },
 ];
 
 export function Navbar() {
@@ -70,27 +74,27 @@ export function Navbar() {
   const isLightSection = isHomeRoute ? homeNav.isLightSection : true;
 
   const activeSection = useMemo(() => {
-    if (isHomeRoute) return homeNav.activeSection || 'home';
     const p = location.pathname;
-    if (p.startsWith('/properties')) return 'projects';
+    if (p === '/') return 'home';
+    if (p.startsWith('/projects') || p.startsWith('/properties')) return 'projects';
+    if (p.startsWith('/locations')) return 'locations';
     if (p === '/about' || p === '/land-development' || p === '/gallery' || p === '/join') {
       return 'about';
     }
     if (p === '/contact') return 'contact';
     return 'home';
-  }, [isHomeRoute, homeNav.activeSection, location.pathname]);
+  }, [location.pathname]);
 
   if (!visible) return null;
 
   const handleAction = (target: HomeNavTarget) => {
     setMobileOpen(false);
-    if (isHomeRoute && homeNav.onNavigate) {
-      homeNav.onNavigate(target);
-      return;
-    }
-
     if (target === 'home') {
-      navigate('/');
+      if (isHomeRoute && homeNav.onNavigate) {
+        homeNav.onNavigate('home');
+      } else {
+        navigate('/');
+      }
       return;
     }
     if (target === 'about') {
@@ -98,15 +102,15 @@ export function Navbar() {
       return;
     }
     if (target === 'projects') {
-      navigate('/properties');
+      navigate('/projects');
+      return;
+    }
+    if (target === 'locations' || target === 'venture') {
+      navigate('/locations');
       return;
     }
     if (target === 'contact') {
       navigate('/contact');
-      return;
-    }
-    if (target === 'locations' || target === 'venture') {
-      navigate('/?section=locations');
       return;
     }
   };

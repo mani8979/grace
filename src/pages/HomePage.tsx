@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/all';
 import Lenis from 'lenis';
@@ -32,6 +32,7 @@ export function HomePage() {
       'Explore thoughtfully planned residential plots and land developments across Visakhapatnam (Vizag), Andhra Pradesh through Grace SRK interactive 3D Earth & layout maps.',
   });
 
+  const navigate = useNavigate();
   const { properties, settings } = useSiteData();
   const { setHomeNav } = useNavbarBridge();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -68,11 +69,6 @@ export function HomePage() {
   const [plots, setPlots] = useState<GisPlot[]>([]);
   const [loadingPlots, setLoadingPlots] = useState(false);
   const [selectedPlot, setSelectedPlot] = useState<GisPlot | null>(null);
-  const [enquireContext, setEnquireContext] = useState<{
-    plotNumber: string;
-    propertyTitle: string;
-    propertyId?: string;
-  } | null>(null);
 
   const [returnToVentureTrigger, setReturnToVentureTrigger] = useState(0);
   const [zoomStepTrigger, setZoomStepTrigger] = useState<{
@@ -151,19 +147,7 @@ export function HomePage() {
 
     const inEditorial = y > maxJourneyY + viewH * 0.45;
     setIsLightSection(inEditorial);
-
-    if (!inEditorial) {
-      setActiveSection(progress >= 0.78 ? 'locations' : 'home');
-    } else {
-      const sections: HomeNavTarget[] = ['contact', 'projects', 'showcase', 'about'];
-      for (const id of sections) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= 180) {
-          setActiveSection(id);
-          break;
-        }
-      }
-    }
+    setActiveSection('home');
   }, []);
 
   // Lenis Smooth Scroll + GSAP ScrollTrigger Bidirectional Synchronization
@@ -310,40 +294,14 @@ export function HomePage() {
 
   const handleEnquirePlot = useCallback(
     (plot: GisPlot) => {
-      setEnquireContext({
-        plotNumber: plot.plotNumber,
-        propertyTitle: selectedLocation?.ventureTitle || 'Grace SRK Development',
-        propertyId: selectedLocation?.id,
+      const params = new URLSearchParams({
+        intent: 'plot-enquiry',
       });
-      scrollToElement('contact');
+      if (selectedLocation?.slug) params.set('project', selectedLocation.slug);
+      if (plot.plotNumber) params.set('plot', plot.plotNumber);
+      navigate(`/contact?${params.toString()}`);
     },
-    [selectedLocation, scrollToElement]
-  );
-
-  const handleOpenVentureMap = useCallback(
-    (locationId?: string) => {
-      if (locationId && locations.length) {
-        const targetLoc = locations.find((l) => l.id === locationId) ?? locations[0];
-        setHighlightedLocationId(targetLoc.id);
-        setSelectedPlot(null);
-        const track = journeyTrackRef.current;
-        if (track && lenisRef.current) {
-          const maxJourneyY = Math.max(0, track.offsetHeight - window.innerHeight);
-          lenisRef.current.scrollTo(maxJourneyY, {
-            duration: reducedMotion ? 0.25 : 1.25,
-            onComplete: () => {
-              setSelectedLocation(targetLoc);
-            },
-          });
-        } else {
-          setSelectedLocation(targetLoc);
-        }
-        return;
-      }
-      setSelectedLocation(null);
-      scrollToProgress(1);
-    },
-    [locations, reducedMotion, scrollToProgress]
+    [navigate, selectedLocation]
   );
 
   const pose = telemetry.pose;
@@ -361,26 +319,14 @@ export function HomePage() {
 
   useEffect(() => {
     if (sectionParam === 'locations') {
-      introPlayedInSession = true;
-      setIntroActive(false);
-      setHeroRevealed(true);
-      const timer = window.setTimeout(() => {
-        const track = journeyTrackRef.current;
-        if (track) {
-          const maxJourneyY = Math.max(0, track.offsetHeight - window.innerHeight);
-          window.scrollTo({ top: maxJourneyY, behavior: 'instant' as ScrollBehavior });
-          lenisRef.current?.scrollTo(maxJourneyY, { immediate: true });
-          syncScrollLayout();
-        }
-        setSearchParams({}, { replace: true });
-      }, 60);
-      return () => window.clearTimeout(timer);
+      navigate('/locations', { replace: true });
+      return;
     }
     if (replayParam === '1') {
       handleReplayIntro();
       setSearchParams({}, { replace: true });
     }
-  }, [sectionParam, replayParam, handleReplayIntro, syncScrollLayout, setSearchParams]);
+  }, [sectionParam, replayParam, navigate, handleReplayIntro, setSearchParams]);
 
   const showHUD =
     !introActive &&
@@ -432,10 +378,10 @@ export function HomePage() {
               <p className="mt-2 max-w-md text-sm text-white/70">{webGLError}</p>
               <button
                 type="button"
-                onClick={() => scrollToElement('about')}
+                onClick={() => scrollToElement('showcase')}
                 className="mt-6 rounded-full bg-[#142F80] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white"
               >
-                Continue to Company Overview
+                Explore Vizag Showcase
               </button>
             </div>
           ) : (
@@ -500,7 +446,7 @@ export function HomePage() {
                 }
                 onScrollBelow={() => {
                   setTouchOrbitActive(false);
-                  scrollToElement('about');
+                  scrollToElement('showcase');
                 }}
                 isTouchDevice={isTouchDevice}
                 touchOrbitActive={touchOrbitActive}
@@ -522,12 +468,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Scene 4 + Preserved Visakhapatnam Land Showcase */}
-      <HomeEditorialSections
-        locations={locations}
-        enquireContext={enquireContext}
-        onOpenVentureMap={handleOpenVentureMap}
-      />
+      {/* Preserved Visakhapatnam Land Showcase + Minimal Footer */}
+      <HomeEditorialSections />
     </div>
   );
 }
