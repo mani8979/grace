@@ -59,7 +59,7 @@ export function HomeCinematicIntro({
     }, 550);
 
     Promise.all([
-      preloadImage('/brand/logo-stacked-color.png', 1500),
+      preloadImage('/brand/grace-srk-logo-transparent.png', 1500),
       preloadImage('/images/hero-landscape.jpg', 1500),
     ]).then(() => {
       if (cancelled || skippedOrDoneRef.current || !containerRef.current) return;
@@ -237,14 +237,12 @@ export function HomeCinematicIntro({
         style={{ opacity: 0, transformOrigin: 'center center' }}
         className="relative z-10 flex items-center justify-center overflow-visible px-6 sm:px-8"
       >
-        <div className="flex items-center justify-center rounded-2xl bg-white px-7 py-5 shadow-[0_0_70px_rgba(255,255,255,0.28)] ring-1 ring-white/95 sm:rounded-3xl sm:px-10 sm:py-7">
-          <img
-            src="/brand/logo-stacked-color.png"
-            alt="GRACE SRK Builders & Developers"
-            draggable={false}
-            className="h-auto max-h-[42vh] w-[min(66vw,340px)] max-w-full object-contain"
-          />
-        </div>
+        <img
+          src="/brand/grace-srk-logo-transparent.png"
+          alt="GRACE SRK Builders & Developers"
+          draggable={false}
+          className="h-auto max-h-[50vh] w-[min(86vw,560px)] max-w-full object-contain drop-shadow-[0_14px_48px_rgba(20,120,255,0.28)]"
+        />
       </div>
 
       {canSkip && (

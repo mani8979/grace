@@ -77,19 +77,25 @@ export function HomeHeroOverlay({
             transform: `translateY(${((1 - heroVisibility) * -22).toFixed(1)}px)`,
           }}
         >
-          {/* Upper-Middle Original Colored Logo on crisp white card */}
-          <div className="mt-4 flex flex-col items-center sm:mt-8">
-            <div className="flex items-center justify-center rounded-2xl bg-white px-6 py-4 shadow-[0_14px_40px_rgba(0,0,0,0.28)] ring-1 ring-white/90">
-              <img
-                src="/brand/logo-stacked-color.png"
-                alt="GRACE SRK Builders & Developers"
-                className="h-28 w-auto object-contain sm:h-36"
-              />
-            </div>
+          {/* Upper-Middle Transparent Brand Logo floating directly over sunrise landscape */}
+          <div className="relative mt-4 flex flex-col items-center sm:mt-8">
+            <div
+              className="pointer-events-none absolute -inset-x-10 -inset-y-6 -z-10 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(ellipse 56% 52% at 50% 50%, rgba(5,10,20,0.42) 0%, rgba(5,10,20,0.16) 52%, rgba(5,10,20,0) 82%)',
+              }}
+              aria-hidden="true"
+            />
+            <img
+              src="/brand/grace-srk-logo-transparent.png"
+              alt="GRACE SRK Builders & Developers"
+              className="h-auto w-[min(82vw,340px)] object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.58)] sm:w-[min(46vw,430px)]"
+            />
 
-            <div className="mt-5 h-px w-20 bg-gradient-to-r from-transparent via-white/85 to-transparent" />
+            <div className="mt-4 h-px w-24 bg-gradient-to-r from-transparent via-white/85 to-transparent" />
 
-            <p className="mt-3.5 font-display text-2xl font-medium italic tracking-wide text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.85)] sm:text-3xl">
+            <p className="mt-3 font-display text-2xl font-medium italic tracking-wide text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-3xl">
               &ldquo;{tagline}&rdquo;
             </p>
           </div>
