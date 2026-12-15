@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/all';
 import Lenis from 'lenis';
@@ -11,7 +12,7 @@ import { HomeEarthViewport, type TelemetryState } from '../components/home/HomeE
 import { HomeEditorialSections } from '../components/home/HomeEditorialSections';
 import { HomeHeroOverlay } from '../components/home/HomeHeroOverlay';
 import { HomeJourneyHUD } from '../components/home/HomeJourneyHUD';
-import { HomeNavbar, type HomeNavTarget } from '../components/home/HomeNavbar';
+import { useNavbarBridge, type HomeNavTarget } from '../components/Navbar';
 import { HomePlotDetailDrawer } from '../components/home/HomePlotDetailDrawer';
 import {
   HERO_SCROLL_PROGRESS,
@@ -32,7 +33,13 @@ export function HomePage() {
   });
 
   const { properties, settings } = useSiteData();
+  const { setHomeNav } = useNavbarBridge();
+  const [searchParams, setSearchParams] = useSearchParams();
   const locations = useMemo(() => buildHomeCorridorPins(properties), [properties]);
+
+  const sectionParam = searchParams.get('section');
+  const replayParam = searchParams.get('replayIntro');
+  const initialSkipForSection = sectionParam === 'locations';
 
   const journeyTrackRef = useRef<HTMLElement | null>(null);
   const viewportStageRef = useRef<HTMLDivElement | null>(null);
@@ -40,8 +47,12 @@ export function HomePage() {
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [introKey, setIntroKey] = useState(0);
-  const [introActive, setIntroActive] = useState(() => !introPlayedInSession);
-  const [heroRevealed, setHeroRevealed] = useState(() => introPlayedInSession);
+  const [introActive, setIntroActive] = useState(
+    () => !introPlayedInSession && !initialSkipForSection
+  );
+  const [heroRevealed, setHeroRevealed] = useState(
+    () => introPlayedInSession || initialSkipForSection
+  );
 
   const [scrollProgress, setScrollProgress] = useState(HERO_SCROLL_PROGRESS);
   const [isLightSection, setIsLightSection] = useState(false);
@@ -320,6 +331,40 @@ export function HomePage() {
 
   const pose = telemetry.pose;
   const showNavbar = !introActive;
+
+  useEffect(() => {
+    setHomeNav({
+      visible: showNavbar,
+      isLightSection,
+      activeSection,
+      onNavigate: handleNavigate,
+      onReplayIntro: handleReplayIntro,
+    });
+  }, [setHomeNav, showNavbar, isLightSection, activeSection, handleNavigate, handleReplayIntro]);
+
+  useEffect(() => {
+    if (sectionParam === 'locations') {
+      introPlayedInSession = true;
+      setIntroActive(false);
+      setHeroRevealed(true);
+      const timer = window.setTimeout(() => {
+        const track = journeyTrackRef.current;
+        if (track) {
+          const maxJourneyY = Math.max(0, track.offsetHeight - window.innerHeight);
+          window.scrollTo({ top: maxJourneyY, behavior: 'instant' as ScrollBehavior });
+          lenisRef.current?.scrollTo(maxJourneyY, { immediate: true });
+          syncScrollLayout();
+        }
+        setSearchParams({}, { replace: true });
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
+    if (replayParam === '1') {
+      handleReplayIntro();
+      setSearchParams({}, { replace: true });
+    }
+  }, [sectionParam, replayParam, handleReplayIntro, syncScrollLayout, setSearchParams]);
+
   const showHUD =
     !introActive &&
     !isLightSection &&
@@ -347,15 +392,6 @@ export function HomePage() {
           }}
         />
       )}
-
-      {/* Floating Glass Pill Navigation */}
-      <HomeNavbar
-        visible={showNavbar}
-        isLightSection={isLightSection}
-        activeSection={activeSection}
-        onNavigate={handleNavigate}
-        onReplayIntro={handleReplayIntro}
-      />
 
       {/* Primary Continuous Geographical Scroll Journey Track */}
       <section

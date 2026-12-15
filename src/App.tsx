@@ -7,7 +7,7 @@ import { AdminAuthProvider } from './admin/AdminAuthContext';
 import { WhatsAppProvider } from './components/WhatsAppWidget';
 import { IntroProvider } from './components/IntroReveal';
 import { ScrollToTop } from './components/ScrollToTop';
-import { Navbar } from './components/Navbar';
+import { Navbar, NavbarBridgeProvider } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { AdminLayout } from './admin/AdminLayout';
@@ -119,31 +119,31 @@ function PublicSiteShell() {
   const location = useLocation();
   const isHomeRoute = location.pathname === '/';
 
-  if (isHomeRoute) {
-    return (
-      <div className="min-h-screen flex flex-col bg-[#000000] text-white">
-        <main className="flex-1">
+  const content = (
+    <NavbarBridgeProvider>
+      <div
+        className={`min-h-screen flex flex-col ${
+          isHomeRoute ? 'bg-[#000000] text-white' : 'bg-white text-[#55565A]'
+        }`}
+      >
+        <Navbar />
+        <main className={isHomeRoute ? 'flex-1' : 'flex-1 pt-[74px] sm:pt-[84px]'}>
           <Suspense fallback={<RouteFallback />}>
             <Outlet />
           </Suspense>
         </main>
+        {!isHomeRoute && <Footer />}
       </div>
-    );
+    </NavbarBridgeProvider>
+  );
+
+  if (isHomeRoute) {
+    return content;
   }
 
   return (
     <IntroProvider>
-      <WhatsAppProvider>
-        <div className="min-h-screen flex flex-col bg-white text-[#55565A]">
-          <Navbar />
-          <main className="flex-1">
-            <Suspense fallback={<RouteFallback />}>
-              <Outlet />
-            </Suspense>
-          </main>
-          <Footer />
-        </div>
-      </WhatsAppProvider>
+      <WhatsAppProvider>{content}</WhatsAppProvider>
     </IntroProvider>
   );
 }
