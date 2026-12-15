@@ -77,24 +77,13 @@ export function HomeHeroOverlay({
             transform: `translateY(${((1 - heroVisibility) * -22).toFixed(1)}px)`,
           }}
         >
-          {/* Upper-Middle Original Colored Logo (transparent, subtle soft backlight glow only) */}
+          {/* Upper-Middle Original Colored Logo on crisp white card */}
           <div className="mt-4 flex flex-col items-center sm:mt-8">
-            <div className="relative flex items-center justify-center px-4 py-2">
-              <div
-                className="pointer-events-none absolute inset-0 -z-10 scale-125"
-                style={{
-                  background:
-                    'radial-gradient(ellipse 52% 48% at 50% 50%, rgba(255,255,255,0.56) 0%, rgba(255,255,255,0.22) 45%, rgba(255,255,255,0) 76%)',
-                  filter: 'blur(14px)',
-                }}
-              />
+            <div className="flex items-center justify-center rounded-2xl bg-white px-6 py-4 shadow-[0_14px_40px_rgba(0,0,0,0.28)] ring-1 ring-white/90">
               <img
                 src="/brand/logo-stacked-color.png"
                 alt="GRACE SRK Builders & Developers"
-                className="h-32 w-auto object-contain sm:h-40"
-                style={{
-                  filter: 'drop-shadow(0 4px 16px rgba(0, 0, 0, 0.28))',
-                }}
+                className="h-28 w-auto object-contain sm:h-36"
               />
             </div>
 
