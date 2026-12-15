@@ -393,19 +393,24 @@ export function HomeEarthViewport({
       satLayerRef.current.saturation = 1.12;
     }
 
-    // Add procedural wispy Earth cloud overlay for orbital realism
-    try {
-      const cloudCanvas = createEarthCloudCanvas(1024, 512);
-      const cloudProvider = await Cesium.SingleTileImageryProvider.fromUrl(
-        cloudCanvas.toDataURL('image/png')
-      );
-      if (!viewer.isDestroyed()) {
-        const insertIndex = Math.min(2, viewer.imageryLayers.length);
-        cloudLayerRef.current = viewer.imageryLayers.addImageryProvider(cloudProvider, insertIndex);
-        cloudLayerRef.current.alpha = 0.0;
+    // Add procedural wispy Earth cloud overlay on desktop only (saves mobile GPU VRAM & texture units)
+    const isMobileDevice =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 || window.matchMedia?.('(pointer: coarse)').matches);
+    if (!isMobileDevice) {
+      try {
+        const cloudCanvas = createEarthCloudCanvas(1024, 512);
+        const cloudProvider = await Cesium.SingleTileImageryProvider.fromUrl(
+          cloudCanvas.toDataURL('image/png')
+        );
+        if (!viewer.isDestroyed()) {
+          const insertIndex = Math.min(2, viewer.imageryLayers.length);
+          cloudLayerRef.current = viewer.imageryLayers.addImageryProvider(cloudProvider, insertIndex);
+          cloudLayerRef.current.alpha = 0.0;
+        }
+      } catch {
+        // Cloud layer is strictly decorative; skip if blocked
       }
-    } catch {
-      // Cloud layer is strictly decorative; skip if blocked
     }
 
     if (imageryErrorMsg && viewer.imageryLayers.length === 0) {
@@ -440,6 +445,9 @@ export function HomeEarthViewport({
       Cesium.Ion.defaultAccessToken = ionToken.trim();
     }
 
+    const isMobile =
+      window.innerWidth < 768 || Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+
     let viewer: Cesium.Viewer;
     try {
       setLoadingStage('initializing');
@@ -464,8 +472,8 @@ export function HomeEarthViewport({
         contextOptions: {
           webgl: {
             alpha: false,
-            antialias: true,
-            powerPreference: 'high-performance',
+            antialias: !isMobile,
+            powerPreference: isMobile ? 'default' : 'high-performance',
           },
         },
       });
@@ -479,19 +487,20 @@ export function HomeEarthViewport({
     viewerRef.current = viewer;
     setViewerInstance(viewer);
 
-    const isMobile = window.innerWidth < 768;
     viewer.useBrowserRecommendedResolution = true;
-    viewer.resolutionScale = isMobile ? 0.9 : 1.0;
+    viewer.resolutionScale = isMobile ? 0.75 : 1.0;
 
     const scene = viewer.scene;
     scene.backgroundColor = Cesium.Color.BLACK;
-    scene.globe.baseColor = Cesium.Color.fromCssColorString('#0a1b33');
+    scene.globe.show = true;
+    scene.globe.depthTestAgainstTerrain = false;
+    scene.globe.baseColor = Cesium.Color.fromCssColorString('#143B64');
     scene.globe.enableLighting = false;
     scene.globe.showGroundAtmosphere = true;
-    scene.globe.atmosphereLightIntensity = 16.0;
-    scene.globe.maximumScreenSpaceError = isMobile ? 2.4 : 1.5;
-    scene.globe.tileCacheSize = isMobile ? 120 : 450;
-    scene.fog.enabled = true;
+    scene.globe.atmosphereLightIntensity = isMobile ? 10.0 : 16.0;
+    scene.globe.maximumScreenSpaceError = isMobile ? 2.8 : 1.5;
+    scene.globe.tileCacheSize = isMobile ? 80 : 450;
+    scene.fog.enabled = !isMobile;
     scene.fog.density = 0.0001;
     scene.fog.minimumBrightness = 0.08;
     scene.pickTranslucentDepth = false;
@@ -739,9 +748,13 @@ export function HomeEarthViewport({
       if (selectedLocationRef.current) onSelectLocationRef.current(null);
     }
 
-    if (scrollChanged && !selectedLocationRef.current && (!selectedPlotRef.current || p < 0.94)) {
-      applyCameraPose(viewer, pose, mapMode);
-    }
+    const rafId = window.requestAnimationFrame(() => {
+      if (viewer.isDestroyed()) return;
+      if (scrollChanged && !selectedLocationRef.current && (!selectedPlotRef.current || p < 0.94)) {
+        applyCameraPose(viewer, pose, mapMode);
+        viewer.scene.requestRender();
+      }
+    });
 
     if (cloudLayerRef.current) {
       if (mapMode === '2d' || pose.altitude < 80_000 || selectedLocationRef.current) {
@@ -772,6 +785,10 @@ export function HomeEarthViewport({
       loadingStage,
       isInteractingFree: p >= 0.78 || Boolean(selectedLocationRef.current),
     });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
   }, [scrollProgress, mapMode, loadingStage, selectedLocation]);
 
   // Smooth Camera Flight when visitor clicks a Location Pin (or returns to overview)

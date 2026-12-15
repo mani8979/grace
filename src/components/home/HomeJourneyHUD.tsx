@@ -38,6 +38,7 @@ interface HomeJourneyHUDProps {
   onToggleTouchOrbit?: () => void;
   contained?: boolean;
   hideScrollBelow?: boolean;
+  topPaddingClass?: string;
 }
 
 function formatAltitude(altMeters: number): string {
@@ -70,6 +71,7 @@ export function HomeJourneyHUD({
   onToggleTouchOrbit,
   contained = false,
   hideScrollBelow = false,
+  topPaddingClass,
 }: HomeJourneyHUDProps) {
   if (!visible) return null;
 
@@ -99,8 +101,8 @@ export function HomeJourneyHUD({
   return (
     <div
       className={`pointer-events-none z-20 flex flex-col justify-between px-3 pb-4 sm:px-8 sm:pb-6 ${
-        contained ? 'absolute inset-0 pt-4 sm:pt-5' : 'fixed inset-0 pt-[76px] sm:pt-24'
-      }`}
+        contained ? 'absolute inset-0' : 'fixed inset-0'
+      } ${topPaddingClass || (contained ? 'pt-4 sm:pt-5' : 'pt-[76px] sm:pt-24')}`}
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         {inLocationsOverview ? (
@@ -251,8 +253,12 @@ export function HomeJourneyHUD({
       </div>
 
       {/* Right Edge Vertical Geographical Waypoint Scrubber */}
-      {!contained && !hideScrollBelow && (
-        <div className="pointer-events-auto fixed right-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-end gap-2.5 lg:flex">
+      {!hideScrollBelow && (
+        <div
+          className={`pointer-events-auto ${
+            contained ? 'absolute' : 'fixed'
+          } right-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-end gap-2.5 lg:flex`}
+        >
           {HOME_JOURNEY_WAYPOINTS.map((wp) => {
             const isCurrent = pose.stageId === wp.id;
             return (

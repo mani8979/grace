@@ -141,7 +141,8 @@ export function HomePage() {
     if (viewportStageRef.current) {
       const exitOffset = Math.min(0, maxJourneyY - y);
       const offScreen = y >= maxJourneyY + viewH + 16;
-      viewportStageRef.current.style.transform = `translate3d(0, ${exitOffset}px, 0)`;
+      viewportStageRef.current.style.transform =
+        exitOffset < 0 ? `translate3d(0, ${exitOffset}px, 0)` : 'none';
       viewportStageRef.current.style.visibility = offScreen ? 'hidden' : 'visible';
     }
 
@@ -365,7 +366,7 @@ export function HomePage() {
       >
         <div
           ref={viewportStageRef}
-          className={`pointer-events-none fixed inset-0 z-0 h-screen h-[100dvh] w-full overflow-hidden will-change-transform ${
+          className={`pointer-events-none fixed inset-0 z-0 h-screen h-[100dvh] w-full overflow-hidden ${
             heroRevealed || !introActive ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -430,6 +431,8 @@ export function HomePage() {
 
               <HomeJourneyHUD
                 visible={showHUD}
+                contained
+                topPaddingClass="pt-[76px] sm:pt-24"
                 scrollProgress={scrollProgress}
                 telemetry={telemetry}
                 locations={locations}
@@ -455,6 +458,7 @@ export function HomePage() {
 
               {showHUD && selectedLocation && (
                 <HomePlotDetailDrawer
+                  contained
                   plot={selectedPlot}
                   ventureTitle={selectedLocation.ventureTitle}
                   ventureSlug={selectedLocation.slug}
