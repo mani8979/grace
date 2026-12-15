@@ -9,7 +9,6 @@ import { HeroShowcase } from '../components/HeroShowcase';
 import { HomeDevelopmentsSection } from '../components/HomeDevelopmentsSection';
 import { LandMarqueeShowcase } from '../components/LandMarqueeShowcase';
 import { WhyChooseSection } from '../components/WhyChooseSection';
-import { ProcessTimeline } from '../components/ProcessTimeline';
 import { LocationExplorer } from '../components/LocationExplorer';
 import { ClipPathHighlight, ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
@@ -155,10 +154,7 @@ export function HomePage() {
       {/* SECTION E: INTERACTIVE EDITORIAL WHY CHOOSE GRACE SRK */}
       <WhyChooseSection />
 
-      {/* SECTION F: INTERACTIVE DEVELOPMENT PROCESS TIMELINE */}
-      <ProcessTimeline />
-
-      {/* SECTION G: INTERACTIVE VISAKHAPATNAM LOCATION EXPLORER */}
+      {/* SECTION F: INTERACTIVE VISAKHAPATNAM LOCATION EXPLORER */}
       <LocationExplorer />
 
       {/* SECTION G2: VERIFIED TESTIMONIALS (Shown ONLY when active real records exist in MongoDB) */}
