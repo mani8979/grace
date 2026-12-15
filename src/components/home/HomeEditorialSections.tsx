@@ -249,76 +249,108 @@ export function HomeEditorialSections({
             </div>
           ) : (
             <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {featuredCards.map((loc, i) => (
-                <article
-                  key={loc.id}
-                  className="flex flex-col justify-between rounded-3xl border border-[#142F80]/10 bg-white p-7 shadow-[0_14px_40px_rgba(5,5,5,0.04)] transition hover:-translate-y-1 hover:border-[#31C6E8]/60"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#142F80]">
-                        Location {loc.code} · {loc.name}
+              {featuredCards.map((loc, i) => {
+                const fallbackImgs = [
+                  '/images/layout-green-park.jpg',
+                  '/images/vizag-corridor-aerial.jpg',
+                  '/images/layout-internal-avenue.jpg',
+                ];
+                const cardImage =
+                  loc.project?.heroImage ||
+                  loc.project?.gallery?.[0]?.src ||
+                  fallbackImgs[i % fallbackImgs.length];
+
+                return (
+                  <article
+                    key={loc.id}
+                    className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-[#142F80]/10 bg-white shadow-[0_14px_40px_rgba(5,5,5,0.04)] transition hover:-translate-y-1 hover:border-[#31C6E8]/60"
+                  >
+                    <Link
+                      to={`/properties/${loc.slug}`}
+                      className="relative block aspect-[16/10] w-full overflow-hidden bg-[#F4F6F8]"
+                      aria-label={`View ${loc.ventureTitle}`}
+                    >
+                      <img
+                        src={cardImage}
+                        alt={loc.project?.heroImageCaption || loc.ventureTitle}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, rgba(5,5,5,0.05) 0%, rgba(5,5,5,0.0) 55%, rgba(5,5,5,0.28) 100%)',
+                        }}
+                      />
+                      <span className="absolute left-4 top-4 rounded-full bg-white/95 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#142F80] shadow-sm backdrop-blur-sm">
+                        {loc.code} · {loc.name}
                       </span>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                          i === 0
-                            ? 'bg-[#31C6E8]/15 text-[#142F80]'
-                            : 'bg-[#F4F6F8] text-[#050505]/70'
+                        className={`absolute right-4 top-4 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider shadow-sm backdrop-blur-sm ${
+                          loc.hasInteractiveLayout
+                            ? 'bg-[#142F80] text-white'
+                            : 'bg-white/95 text-[#050505]'
                         }`}
                       >
                         {loc.hasInteractiveLayout ? 'Interactive 3D Pin' : loc.status}
                       </span>
-                    </div>
-                    <h3 className="mt-4 font-display text-3xl font-semibold text-[#050505]">
-                      {loc.ventureTitle}
-                    </h3>
-                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#050505]/60">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#31C6E8]" />
-                      {loc.subtitle}
-                    </p>
-                    <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-[#050505]/75">
-                      {loc.description}
-                    </p>
-                  </div>
+                    </Link>
 
-                  <div className="mt-6 border-t border-[#142F80]/10 pt-5">
-                    <div className="flex flex-wrap gap-2">
-                      {loc.highlights.map((spec) => (
-                        <span
-                          key={spec}
-                          className="rounded-lg bg-[#F4F6F8] px-2.5 py-1 text-[11px] font-medium text-[#050505]/75"
-                        >
-                          {spec}
-                        </span>
-                      ))}
+                    <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
+                      <div>
+                        <h3 className="font-display text-2xl font-semibold text-[#050505] sm:text-3xl">
+                          {loc.ventureTitle}
+                        </h3>
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#050505]/60">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#31C6E8]" />
+                          {loc.subtitle}
+                        </p>
+                        <p className="mt-3.5 line-clamp-3 text-sm leading-relaxed text-[#050505]/75">
+                          {loc.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-6 border-t border-[#142F80]/10 pt-5">
+                        <div className="flex flex-wrap gap-2">
+                          {loc.highlights.map((spec) => (
+                            <span
+                              key={spec}
+                              className="rounded-lg bg-[#F4F6F8] px-2.5 py-1 text-[11px] font-medium text-[#050505]/75"
+                            >
+                              {spec}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="mt-4 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onOpenVentureMap('3d', loc.id)}
+                            className="flex-1 rounded-xl bg-[#050505] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#142F80]"
+                          >
+                            Load 3D Property
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenVentureMap('2d', loc.id)}
+                            className="rounded-xl border border-[#142F80]/20 px-4 py-2.5 text-xs font-semibold text-[#142F80] transition hover:bg-[#F4F6F8]"
+                          >
+                            2D Map
+                          </button>
+                          <Link
+                            to={`/properties/${loc.slug}`}
+                            className="inline-flex items-center justify-center rounded-xl border border-[#142F80]/20 px-3 py-2.5 text-xs font-semibold text-[#050505]/80 transition hover:border-[#142F80] hover:text-[#142F80]"
+                            aria-label={`View full details for ${loc.ventureTitle}`}
+                            title="Open full property page"
+                          >
+                            <ArrowUpRight className="h-4 w-4" />
+                          </Link>
+                        </div>
+                      </div>
                     </div>
-                    <div className="mt-4 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onOpenVentureMap('3d', loc.id)}
-                        className="flex-1 rounded-xl bg-[#050505] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#142F80]"
-                      >
-                        Load 3D Property
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenVentureMap('2d', loc.id)}
-                        className="rounded-xl border border-[#142F80]/20 px-4 py-2.5 text-xs font-semibold text-[#142F80] transition hover:bg-[#F4F6F8]"
-                      >
-                        2D Map
-                      </button>
-                      <Link
-                        to={`/properties/${loc.slug}`}
-                        className="inline-flex items-center justify-center rounded-xl border border-[#142F80]/20 px-3 py-2.5 text-xs font-semibold text-[#050505]/80 transition hover:border-[#142F80] hover:text-[#142F80]"
-                        aria-label={`View full details for ${loc.ventureTitle}`}
-                        title="Open full property page"
-                      >
-                        <ArrowUpRight className="h-4 w-4" />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
