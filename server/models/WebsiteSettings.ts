@@ -231,7 +231,7 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
     brand: {
       legalName: { type: String, trim: true, default: 'Grace SRK Builders & Developers' },
       shortName: { type: String, trim: true, default: 'GRACE SRK' },
-      tagline: { type: String, trim: true, default: 'Plots, Planned Layouts & Land Development' },
+      tagline: { type: String, trim: true, default: 'Building Better Tomorrow' },
       primaryMarket: { type: String, trim: true, default: 'Visakhapatnam (Vizag)' },
       state: { type: String, trim: true, default: 'Andhra Pradesh, India' },
       foundedYearNote: {

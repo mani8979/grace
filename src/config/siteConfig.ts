@@ -46,7 +46,7 @@ export const siteConfig: SiteConfig = {
   company: {
     legalName: 'Grace SRK Builders & Developers',
     shortName: 'GRACE SRK',
-    tagline: 'Plots, Planned Layouts & Land Development',
+    tagline: 'Building Better Tomorrow',
     primaryMarket: 'Visakhapatnam (Vizag)',
     state: 'Andhra Pradesh, India',
     foundedYearNote: 'Details editable in siteConfig.ts once confirmed by Grace SRK.',
