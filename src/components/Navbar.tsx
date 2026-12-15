@@ -59,7 +59,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'home', label: 'Home', to: '/' },
   { id: 'about', label: 'About', to: '/about' },
-  { id: 'projects', label: 'Projects', to: '/projects' },
+  { id: 'projects', label: 'Properties', to: '/properties' },
   { id: 'join', label: 'Join With Us', to: '/join' },
   { id: 'contact', label: 'Contact', to: '/contact' },
 ];
@@ -103,7 +103,7 @@ export function Navbar() {
       return;
     }
     if (target === 'projects') {
-      navigate('/projects');
+      navigate('/properties');
       return;
     }
     if (target === 'join') {

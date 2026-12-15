@@ -834,10 +834,9 @@ export function HomeEarthViewport({
       let labelAlpha = 0;
       if (mapMode === '2d') {
         labelAlpha = selectedLocationRef.current ? 0.35 : pose.altitude < 12_000_000 ? 0.88 : 0.42;
-      } else if (!selectedLocationRef.current && p > 0.38 && pose.altitude < 8_000_000 && pose.altitude > 2_500) {
-        const fadeIn = Math.min(1, (8_000_000 - pose.altitude) / 2_800_000);
+      } else if (!selectedLocationRef.current && pose.altitude < 420_000 && pose.altitude > 2_500) {
         const fadeOut = Math.min(1, (pose.altitude - 2_500) / 10_000);
-        labelAlpha = 0.9 * fadeIn * fadeOut;
+        labelAlpha = 0.88 * fadeOut;
       }
       labelsLayerRef.current.alpha = labelAlpha;
     }
@@ -848,7 +847,7 @@ export function HomeEarthViewport({
       tileLoadPending: 0,
       imageryReady: viewer.imageryLayers.length > 0,
       loadingStage,
-      isInteractingFree: p >= 0.78 || Boolean(selectedLocationRef.current),
+      isInteractingFree: p >= 0.72 || Boolean(selectedLocationRef.current),
     });
 
     return () => {
@@ -1085,7 +1084,7 @@ export function HomeEarthViewport({
     }
   }, [zoomStepTrigger]);
 
-  const canvasInteractive = (!isTouchDevice && scrollProgress >= 0.14) || (touchOrbitActive && scrollProgress >= 0.78);
+  const canvasInteractive = (!isTouchDevice && scrollProgress >= 0.72) || (touchOrbitActive && scrollProgress >= 0.72);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -1119,14 +1118,14 @@ export function HomeEarthViewport({
     []
   );
 
-  const showLocationPins = !introActive && !selectedLocation && scrollProgress >= 0.78;
+  const showLocationPins = !introActive && !selectedLocation && scrollProgress >= 0.72;
 
   const loadingText =
     loadingStage === 'initializing'
-      ? 'Loading Global Experience'
+      ? 'Preparing Visakhapatnam View'
       : loadingStage === 'loading_imagery'
       ? 'Loading Satellite Imagery'
-      : 'Preparing Geographical View';
+      : 'Preparing Visakhapatnam Lands';
 
   return (
     <div

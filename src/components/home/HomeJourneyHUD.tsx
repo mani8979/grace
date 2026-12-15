@@ -77,7 +77,7 @@ export function HomeJourneyHUD({
 
   const { pose, liveCoords, tileLoadPending } = telemetry;
   const isPropertyLoaded = Boolean(selectedLocation);
-  const inLocationsOverview = !selectedLocation && scrollProgress >= 0.78;
+  const inLocationsOverview = !selectedLocation && scrollProgress >= 0.72;
   const activeHighlight =
     locations.find((l) => l.id === highlightedLocationId) ?? locations[0] ?? null;
 
@@ -396,10 +396,10 @@ export function HomeJourneyHUD({
               )}
               <button
                 type="button"
-                onClick={() => onJumpToProgress(0.28)}
+                onClick={() => onJumpToProgress(0)}
                 className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white sm:inline-flex"
               >
-                Global Earth
+                Back to Sky
               </button>
               {!hideScrollBelow && (
                 <button
@@ -446,11 +446,9 @@ export function HomeJourneyHUD({
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#050505]/65 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80 backdrop-blur-md transition hover:border-[#31C6E8] hover:text-white"
             >
               <span>
-                {scrollProgress < 0.28
-                  ? 'Pulling Back to Global Earth'
-                  : scrollProgress < 0.72
-                  ? 'Descending Toward India'
-                  : 'Approaching Visakhapatnam Locations'}
+                {scrollProgress < 0.56
+                  ? 'Passing Through Clouds'
+                  : 'Emerging Over Visakhapatnam'}
               </span>
               <ChevronDown className="h-3.5 w-3.5 animate-bounce text-[#31C6E8]" />
             </button>

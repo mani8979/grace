@@ -339,8 +339,7 @@ export function HomePage() {
     !introActive &&
     !isLightSection &&
     !webGLError &&
-    pose.heroVisibility < 0.25 &&
-    scrollProgress >= 0.11;
+    scrollProgress >= 0.66;
 
   const tagline = settings?.brand?.tagline || 'Building Better Tomorrow';
 
@@ -363,12 +362,12 @@ export function HomePage() {
         />
       )}
 
-      {/* Primary Continuous Geographical Scroll Journey Track */}
+      {/* Cloud Immersion Scroll Transition Directly to Visakhapatnam Lands */}
       <section
         id="home"
         ref={journeyTrackRef}
-        className="relative h-[680vh] w-full bg-[#000000]"
-        aria-label="Sunrise Landscape to Global Earth to GRACE SRK Venture Journey"
+        className="relative h-[300vh] w-full bg-[#000000]"
+        aria-label="Sunrise Horizon Through Clouds to Visakhapatnam Lands"
       >
         <div
           ref={viewportStageRef}
@@ -385,10 +384,10 @@ export function HomePage() {
               <p className="mt-2 max-w-md text-sm text-white/70">{webGLError}</p>
               <button
                 type="button"
-                onClick={() => scrollToElement('projects')}
+                onClick={() => scrollToElement('showcase')}
                 className="mt-6 rounded-full bg-[#142F80] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white"
               >
-                Explore Properties
+                Explore Vizag Showcase
               </button>
             </div>
           ) : (
@@ -422,17 +421,8 @@ export function HomePage() {
                   heroVisibility={pose.heroVisibility}
                   heroImageUrl="/images/hero-landscape.jpg"
                   tagline={tagline}
-                  onScrollToExplore={() => scrollToProgress(0.28)}
+                  onScrollToExplore={() => scrollToProgress(1.0)}
                 />
-              )}
-
-              {!introActive && scrollProgress >= 0.14 && !telemetry.imageryReady && (
-                <div className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center bg-[#050505]/40 backdrop-blur-sm">
-                  <div className="flex items-center gap-3 rounded-full border border-white/15 bg-[#050505]/85 px-5 py-2.5 text-xs tracking-wider text-white">
-                    <span className="h-2.5 w-2.5 animate-ping rounded-full bg-[#31C6E8]" />
-                    Loading Global Experience…
-                  </div>
-                </div>
               )}
 
               <HomeJourneyHUD
@@ -455,7 +445,7 @@ export function HomePage() {
                 }
                 onScrollBelow={() => {
                   setTouchOrbitActive(false);
-                  scrollToElement('projects');
+                  scrollToElement('showcase');
                 }}
                 isTouchDevice={isTouchDevice}
                 touchOrbitActive={touchOrbitActive}
