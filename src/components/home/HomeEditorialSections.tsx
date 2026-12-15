@@ -139,22 +139,26 @@ export function HomeEditorialSections({
 
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
               <div className="rounded-2xl border border-[#142F80]/10 bg-[#F4F6F8] p-5">
-                <div className="font-display text-3xl font-semibold text-[#142F80]">100%</div>
-                <div className="mt-1 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
+                <div className="text-2xl font-bold tracking-tight text-[#142F80] tabular-nums sm:text-3xl">
+                  100%
+                </div>
+                <div className="mt-1.5 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
                   Survey-Led Layouts
                 </div>
               </div>
               <div className="rounded-2xl border border-[#142F80]/10 bg-[#F4F6F8] p-5">
-                <div className="font-display text-3xl font-semibold text-[#142F80]">3D + 2D</div>
-                <div className="mt-1 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
+                <div className="text-2xl font-bold tracking-tight text-[#142F80] tabular-nums sm:text-3xl">
+                  3D + 2D
+                </div>
+                <div className="mt-1.5 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
                   Live GeoJSON Inspection
                 </div>
               </div>
               <div className="rounded-2xl border border-[#142F80]/10 bg-[#F4F6F8] p-5">
-                <div className="font-display text-3xl font-semibold text-[#142F80]">
+                <div className="text-2xl font-bold tracking-tight text-[#142F80] tabular-nums sm:text-3xl">
                   {properties.length > 0 ? properties.length : 'AP'}
                 </div>
-                <div className="mt-1 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
+                <div className="mt-1.5 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
                   {properties.length > 0
                     ? 'Active Vizag Developments'
                     : `${brand?.state || 'Andhra Pradesh'} Focus`}
