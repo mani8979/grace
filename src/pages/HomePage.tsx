@@ -59,6 +59,11 @@ export function HomePage() {
   const [activeSection, setActiveSection] = useState('home');
 
   const [highlightedLocationId, setHighlightedLocationId] = useState<string>('');
+  const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  });
+  const [touchOrbitActive, setTouchOrbitActive] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<HomeCorridorPin | null>(null);
   const [plots, setPlots] = useState<GisPlot[]>([]);
   const [loadingPlots, setLoadingPlots] = useState(false);
@@ -97,19 +102,30 @@ export function HomePage() {
     setReducedMotion(mq.matches);
     const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
+    const mqTouch = window.matchMedia('(pointer: coarse)');
+    const updateTouch = () =>
+      setIsTouchDevice(mqTouch.matches || navigator.maxTouchPoints > 0);
+    updateTouch();
+    mqTouch.addEventListener('change', updateTouch);
+    return () => {
+      mq.removeEventListener('change', handler);
+      mqTouch.removeEventListener('change', updateTouch);
+    };
   }, []);
 
   useEffect(() => {
     if (introActive) {
+      document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
       lenisRef.current?.stop();
     } else {
+      document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
       lenisRef.current?.start();
       ScrollTrigger.refresh();
     }
     return () => {
+      document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     };
   }, [introActive]);
@@ -117,20 +133,23 @@ export function HomePage() {
   const syncScrollLayout = useCallback(() => {
     const track = journeyTrackRef.current;
     if (!track) return;
-    const maxJourneyY = Math.max(1, track.offsetHeight - window.innerHeight);
+    const viewH = viewportStageRef.current?.clientHeight || window.innerHeight;
+    const maxJourneyY = Math.max(1, track.offsetHeight - viewH);
     const y = window.scrollY;
     const progress = Math.max(0, Math.min(1, y / maxJourneyY));
     setScrollProgress(progress);
+    if (progress < 0.76) {
+      setTouchOrbitActive(false);
+    }
 
     if (viewportStageRef.current) {
       const exitOffset = Math.min(0, maxJourneyY - y);
-      const offScreen = y >= maxJourneyY + window.innerHeight + 16;
+      const offScreen = y >= maxJourneyY + viewH + 16;
       viewportStageRef.current.style.transform = `translate3d(0, ${exitOffset}px, 0)`;
       viewportStageRef.current.style.visibility = offScreen ? 'hidden' : 'visible';
-      viewportStageRef.current.style.pointerEvents = offScreen ? 'none' : 'auto';
     }
 
-    const inEditorial = y > maxJourneyY + window.innerHeight * 0.45;
+    const inEditorial = y > maxJourneyY + viewH * 0.45;
     setIsLightSection(inEditorial);
 
     if (!inEditorial) {
@@ -400,7 +419,7 @@ export function HomePage() {
       >
         <div
           ref={viewportStageRef}
-          className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden will-change-transform ${
+          className={`pointer-events-none fixed inset-0 z-0 h-screen h-[100dvh] w-full overflow-hidden will-change-transform ${
             heroRevealed || !introActive ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -430,6 +449,8 @@ export function HomePage() {
                 selectedPlot={selectedPlot}
                 reducedMotion={reducedMotion}
                 introActive={introActive}
+                isTouchDevice={isTouchDevice}
+                touchOrbitActive={touchOrbitActive}
                 onHoverLocation={setHighlightedLocationId}
                 onSelectLocation={handleSelectLocation}
                 onSelectPlot={setSelectedPlot}
@@ -477,7 +498,13 @@ export function HomePage() {
                 onZoomStep={(direction) =>
                   setZoomStepTrigger((prev) => ({ direction, seq: (prev?.seq ?? 0) + 1 }))
                 }
-                onScrollBelow={() => scrollToElement('about')}
+                onScrollBelow={() => {
+                  setTouchOrbitActive(false);
+                  scrollToElement('about');
+                }}
+                isTouchDevice={isTouchDevice}
+                touchOrbitActive={touchOrbitActive}
+                onToggleTouchOrbit={() => setTouchOrbitActive((v) => !v)}
               />
 
               {showHUD && selectedLocation && (

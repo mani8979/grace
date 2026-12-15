@@ -69,7 +69,7 @@ export function HomeHeroOverlay({
 
       {heroVisibility > 0.01 && (
         <div
-          className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-between px-6 pb-8 pt-24 text-center sm:pb-10 sm:pt-28 ${
+          className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-between px-6 pb-12 pb-[max(2.75rem,env(safe-area-inset-bottom))] pt-24 text-center sm:pb-10 sm:pt-28 ${
             scrollProgress < 0.01 ? 'hero-brand-reveal' : ''
           }`}
           style={{

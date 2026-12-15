@@ -56,6 +56,8 @@ interface HomeEarthViewportProps {
   selectedPlot: GisPlot | null;
   reducedMotion: boolean;
   introActive: boolean;
+  isTouchDevice: boolean;
+  touchOrbitActive: boolean;
   onHoverLocation: (id: string) => void;
   onSelectLocation: (loc: HomeCorridorPin | null) => void;
   onSelectPlot: (plot: GisPlot | null) => void;
@@ -205,6 +207,8 @@ export function HomeEarthViewport({
   selectedPlot,
   reducedMotion,
   introActive,
+  isTouchDevice,
+  touchOrbitActive,
   onHoverLocation,
   onSelectLocation,
   onSelectPlot,
@@ -977,6 +981,40 @@ export function HomeEarthViewport({
     }
   }, [zoomStepTrigger]);
 
+  const canvasInteractive = (!isTouchDevice && scrollProgress >= 0.14) || (touchOrbitActive && scrollProgress >= 0.78);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+    const ta = canvasInteractive ? 'none' : 'pan-y';
+    viewer.scene.canvas.style.touchAction = ta;
+    viewer.scene.screenSpaceCameraController.enableInputs = canvasInteractive;
+  }, [canvasInteractive, viewerInstance]);
+
+  const handlePassiveTouchPlotClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const viewer = viewerRef.current;
+      if (!viewer || viewer.isDestroyed() || !selectedLocationRef.current) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      try {
+        const picked = viewer.scene.pick(new Cesium.Cartesian2(px, py));
+        const pickedEntity = Cesium.defined(picked) ? (picked.id as Cesium.Entity | undefined) : undefined;
+        const plotNum = pickedEntity?.properties?.plotNumber?.getValue?.(Cesium.JulianDate.now()) as
+          | string
+          | undefined;
+        if (plotNum && plotsMapRef.current.has(String(plotNum))) {
+          const rec = plotsMapRef.current.get(String(plotNum)) || null;
+          if (rec) onSelectPlotRef.current(rec);
+        }
+      } catch {
+        // Ignore transient pick error
+      }
+    },
+    []
+  );
+
   const showLocationPins = !introActive && !selectedLocation && scrollProgress >= 0.78;
 
   const loadingText =
@@ -994,9 +1032,20 @@ export function HomeEarthViewport({
     >
       <div
         ref={containerRef}
-        className="h-full w-full"
+        style={{ touchAction: canvasInteractive ? 'none' : 'pan-y' }}
+        className={`h-full w-full ${canvasInteractive ? 'pointer-events-auto' : 'pointer-events-none'}`}
         aria-label="GRACE SRK Interactive 3D Earth and Venture Map"
       />
+
+      {/* Passive tap catcher for mobile plot selection without breaking 1-finger vertical page scroll */}
+      {isTouchDevice && !touchOrbitActive && selectedLocation && venturePlots.length > 0 && !introActive && (
+        <div
+          onClick={handlePassiveTouchPlotClick}
+          style={{ touchAction: 'pan-y' }}
+          className="pointer-events-auto absolute inset-0 z-[5] bg-transparent"
+          aria-hidden="true"
+        />
+      )}
 
       {/* Interactive Regional Corridor Location Pins */}
       <HomeLocationPinsOverlay

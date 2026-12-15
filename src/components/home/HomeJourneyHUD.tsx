@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Compass,
   Globe2,
+  Hand,
   Layers,
   Minus,
   Plus,
@@ -32,6 +33,9 @@ interface HomeJourneyHUDProps {
   onJumpToProgress: (progress: number) => void;
   onZoomStep: (direction: 'in' | 'out') => void;
   onScrollBelow: () => void;
+  isTouchDevice?: boolean;
+  touchOrbitActive?: boolean;
+  onToggleTouchOrbit?: () => void;
 }
 
 function formatAltitude(altMeters: number): string {
@@ -59,6 +63,9 @@ export function HomeJourneyHUD({
   onJumpToProgress,
   onZoomStep,
   onScrollBelow,
+  isTouchDevice = false,
+  touchOrbitActive = false,
+  onToggleTouchOrbit,
 }: HomeJourneyHUDProps) {
   if (!visible) return null;
 
@@ -185,8 +192,22 @@ export function HomeJourneyHUD({
           </div>
         )}
 
-        {/* 3D Zoom & Reset Controls */}
+        {/* 3D Zoom, Touch Orbit Toggle & Reset Controls */}
         <div className="pointer-events-auto flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
+          {isTouchDevice && (inLocationsOverview || isPropertyLoaded) && onToggleTouchOrbit && (
+            <button
+              type="button"
+              onClick={onToggleTouchOrbit}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md transition ${
+                touchOrbitActive
+                  ? 'border-[#38BDF8] bg-[#0B6AB0] text-white shadow-md'
+                  : 'border-white/20 bg-[#050505]/75 text-white/90 hover:border-[#31C6E8]'
+              }`}
+            >
+              <Hand className="h-3.5 w-3.5 text-[#31C6E8]" />
+              <span>{touchOrbitActive ? 'Done · Scroll' : 'Move 3D'}</span>
+            </button>
+          )}
           <div className="inline-flex overflow-hidden rounded-full border border-white/15 bg-[#050505]/75 backdrop-blur-md">
               <button
                 type="button"
