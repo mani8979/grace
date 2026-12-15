@@ -91,11 +91,11 @@ export function HomeJourneyHUD({
       : '';
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between px-4 pb-5 pt-20 sm:px-8 sm:pb-7 sm:pt-24">
-      <div className="flex items-start justify-between gap-4">
+    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between px-3 pb-4 pt-[76px] sm:px-8 sm:pb-7 sm:pt-24">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         {inLocationsOverview ? (
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#050505]/75 px-3.5 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md">
+            <div className="hidden items-center gap-2 rounded-xl border border-white/15 bg-[#050505]/75 px-3.5 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md sm:inline-flex">
               <Globe2 className="h-3.5 w-3.5 text-[#31C6E8]" />
               <span>
                 {mapMode === '3d'
@@ -107,41 +107,54 @@ export function HomeJourneyHUD({
               )}
             </div>
             {activeHighlight && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-[#31C6E8]/35 bg-[#050505]/80 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-[#31C6E8]/35 bg-[#050505]/80 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md sm:px-3.5 sm:py-2">
                 <span className="font-mono text-[#31C6E8]">{activeHighlight.code}</span>
                 <span className="text-white/40">·</span>
-                <span>{activeHighlight.name}</span>
+                <span className="truncate">{activeHighlight.name}</span>
               </div>
             )}
           </div>
         ) : (
-          <div className="pointer-events-auto max-w-md rounded-2xl border border-white/12 bg-[#050505]/65 px-4 py-3 text-white backdrop-blur-md">
+          <div className="pointer-events-auto w-full rounded-2xl border border-white/12 bg-[#050505]/75 px-3.5 py-2.5 text-white backdrop-blur-md sm:w-auto sm:max-w-md sm:bg-[#050505]/65 sm:px-4 sm:py-3">
             {isPropertyLoaded && selectedLocation ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={onBackToLocations}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#31C6E8]/40 bg-[#0B6AB0]/25 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7DD3FC] transition hover:bg-[#0B6AB0]/50 hover:text-white"
+                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#31C6E8]/40 bg-[#0B6AB0]/30 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7DD3FC] transition hover:bg-[#0B6AB0]/50 hover:text-white sm:px-3 sm:tracking-[0.16em]"
                   >
                     <ArrowLeft className="h-3 w-3" />
-                    All Locations {locationCountRange && `(${locationCountRange})`}
+                    <span className="sm:hidden">Locations</span>
+                    <span className="hidden sm:inline">
+                      All Locations {locationCountRange && `(${locationCountRange})`}
+                    </span>
                   </button>
-                  <span className="font-mono text-[10px] text-white/60">
-                    PIN {selectedLocation.code} · {selectedLocation.name}
+                  <span className="truncate font-mono text-[10px] text-white/65">
+                    PIN {selectedLocation.code}
+                    <span className="hidden sm:inline"> · {selectedLocation.name}</span>
                   </span>
+                  <Link
+                    to={`/properties/${selectedLocation.slug}`}
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white sm:hidden"
+                  >
+                    Details
+                    <ArrowUpRight className="h-3 w-3 text-[#31C6E8]" />
+                  </Link>
                 </div>
-                <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                <h2 className="mt-1.5 truncate font-display text-lg font-semibold tracking-tight text-white sm:mt-2 sm:whitespace-normal sm:text-3xl">
                   {selectedLocation.ventureTitle}
                 </h2>
-                <p className="mt-0.5 text-xs text-[#31C6E8]/90">{selectedLocation.subtitle}</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-white/65">
+                <p className="hidden text-xs text-[#31C6E8]/90 sm:mt-0.5 sm:block">
+                  {selectedLocation.subtitle}
+                </p>
+                <div className="mt-1.5 hidden flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-white/65 sm:flex">
                   <span>ALT {formatAltitude(displayAlt)}</span>
                   <span>
                     {displayLat.toFixed(4)}° N, {displayLon.toFixed(4)}° E
                   </span>
                 </div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
+                <div className="mt-2.5 hidden flex-wrap items-center gap-2 border-t border-white/10 pt-2 sm:flex">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#31C6E8]/35 bg-[#31C6E8]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#31C6E8]">
                     {loadingPlots
                       ? 'Loading Live Plot Geometry...'
@@ -160,17 +173,17 @@ export function HomeJourneyHUD({
               </>
             ) : (
               <>
-                <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#31C6E8]">
+                <div className="hidden items-center gap-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#31C6E8] sm:flex">
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#31C6E8]" />
                   <span>{pose.stageSubtitle}</span>
                   {tileLoadPending > 0 && (
                     <span className="ml-2 text-white/50">· Streaming imagery ({tileLoadPending})</span>
                   )}
                 </div>
-                <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                <h2 className="font-display text-lg font-semibold tracking-tight text-white sm:mt-1 sm:text-3xl">
                   {pose.stageLabel}
                 </h2>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-white/65">
+                <div className="mt-1.5 hidden flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-white/65 sm:flex">
                   <span>ALT {formatAltitude(displayAlt)}</span>
                   <span>
                     {displayLat.toFixed(4)}° N, {displayLon.toFixed(4)}° E
@@ -182,46 +195,48 @@ export function HomeJourneyHUD({
         )}
 
         {/* 2D / 3D Mode Switcher, Zoom & Reset */}
-        <div className="pointer-events-auto flex flex-col items-end gap-2">
+        <div className="pointer-events-auto flex flex-row items-center justify-between gap-2 sm:flex-col sm:items-end">
           <div
-            className="inline-flex rounded-full border border-white/15 bg-[#050505]/70 p-1 backdrop-blur-md"
+            className="inline-flex shrink-0 rounded-full border border-white/15 bg-[#050505]/75 p-0.5 backdrop-blur-md sm:p-1"
             role="group"
             aria-label="Map Dimension Mode"
           >
             <button
               type="button"
               onClick={() => onMapModeChange('3d')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-3.5 ${
                 mapMode === '3d'
                   ? 'bg-[#142F80] text-white shadow-sm'
                   : 'text-white/70 hover:text-white'
               }`}
             >
               <Globe2 className="h-3.5 w-3.5 text-[#31C6E8]" />
-              3D Globe
+              <span className="sm:hidden">3D</span>
+              <span className="hidden sm:inline">3D Globe</span>
             </button>
             <button
               type="button"
               onClick={() => onMapModeChange('2d')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-3.5 ${
                 mapMode === '2d'
                   ? 'bg-[#142F80] text-white shadow-sm'
                   : 'text-white/70 hover:text-white'
               }`}
             >
               <MapIcon className="h-3.5 w-3.5 text-[#31C6E8]" />
-              2D Map
+              <span className="sm:hidden">2D</span>
+              <span className="hidden sm:inline">2D Map</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex shrink-0 items-center justify-end gap-2">
             <div className="inline-flex overflow-hidden rounded-full border border-white/15 bg-[#050505]/75 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => onZoomStep('in')}
                 aria-label="Zoom In"
                 title="Zoom In"
-                className="px-3 py-1.5 text-white/85 hover:bg-white/10 hover:text-white"
+                className="px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white sm:px-3"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -231,7 +246,7 @@ export function HomeJourneyHUD({
                 onClick={() => onZoomStep('out')}
                 aria-label="Zoom Out"
                 title="Zoom Out"
-                className="px-3 py-1.5 text-white/85 hover:bg-white/10 hover:text-white"
+                className="px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white sm:px-3"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -241,7 +256,7 @@ export function HomeJourneyHUD({
                 onClick={onResetView}
                 aria-label="Reset Camera Orientation"
                 title="Reset Camera View"
-                className="px-3 py-1.5 text-[#31C6E8] hover:bg-white/10 hover:text-white"
+                className="px-2.5 py-1.5 text-[#31C6E8] hover:bg-white/10 hover:text-white sm:px-3"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -283,58 +298,86 @@ export function HomeJourneyHUD({
       </div>
 
       {/* Bottom Status Bar */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-3">
         {isPropertyLoaded && selectedLocation ? (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl border border-white/12 bg-[#050505]/72 px-4 py-2.5 text-xs text-white backdrop-blur-md">
-            <span className="inline-flex items-center gap-1.5 text-white/70">
-              <Layers className="h-3.5 w-3.5 text-[#31C6E8]" />
-              <strong className="text-white">{plots.length}</strong> Plots
-            </span>
-            {plots.length > 0 ? (
-              <>
-                <span className="h-3 w-px bg-white/15" />
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-[#00C853]" />
-                  Available ({availableCount})
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-[#FFD600]" />
-                  Booked ({bookedCount})
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-[#F44336]" />
-                  Sold ({soldCount})
-                </span>
-                {registeredCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#2196F3]" />
-                    Registered ({registeredCount})
+          <>
+            {/* Compact Mobile Single-Row Footer Bar */}
+            <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#050505]/80 px-3.5 py-2.5 text-xs text-white backdrop-blur-md sm:hidden">
+              <span className="inline-flex items-center gap-1.5 truncate text-white/85">
+                <Layers className="h-3.5 w-3.5 shrink-0 text-[#31C6E8]" />
+                {loadingPlots ? (
+                  <span>Loading plots…</span>
+                ) : plots.length > 0 ? (
+                  <span>
+                    <strong className="text-white">{plots.length}</strong> Plots ·{' '}
+                    <span className="text-[#4ADE80]">{availableCount} Avail</span>
                   </span>
+                ) : (
+                  <span>{selectedLocation.availabilityStatus} · Boundary View</span>
                 )}
-                {reservedCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#FF9800]" />
-                    Reserved ({reservedCount})
-                  </span>
-                )}
-                <span className="hidden text-[11px] text-white/55 sm:inline">
-                  · Click any plot to inspect dimensions &amp; details
-                </span>
-              </>
-            ) : (
-              <span className="text-[11px] text-white/65">
-                {loadingPlots
-                  ? 'Fetching live layout geometry...'
-                  : 'Survey boundary preview · View property details for schedules'}
               </span>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={onScrollBelow}
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"
+              >
+                <span>Sections</span>
+                <ChevronDown className="h-3 w-3 text-[#31C6E8]" />
+              </button>
+            </div>
+
+            {/* Full Desktop Plot Legend */}
+            <div className="pointer-events-auto hidden flex-wrap items-center gap-3 rounded-2xl border border-white/12 bg-[#050505]/72 px-4 py-2.5 text-xs text-white backdrop-blur-md sm:flex">
+              <span className="inline-flex items-center gap-1.5 text-white/70">
+                <Layers className="h-3.5 w-3.5 text-[#31C6E8]" />
+                <strong className="text-white">{plots.length}</strong> Plots
+              </span>
+              {plots.length > 0 ? (
+                <>
+                  <span className="h-3 w-px bg-white/15" />
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-[#00C853]" />
+                    Available ({availableCount})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-[#FFD600]" />
+                    Booked ({bookedCount})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-[#F44336]" />
+                    Sold ({soldCount})
+                  </span>
+                  {registeredCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-[#2196F3]" />
+                      Registered ({registeredCount})
+                    </span>
+                  )}
+                  {reservedCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-[#FF9800]" />
+                      Reserved ({reservedCount})
+                    </span>
+                  )}
+                  <span className="text-[11px] text-white/55">
+                    · Click any plot to inspect dimensions &amp; details
+                  </span>
+                </>
+              ) : (
+                <span className="text-[11px] text-white/65">
+                  {loadingPlots
+                    ? 'Fetching live layout geometry...'
+                    : 'Survey boundary preview · View property details for schedules'}
+                </span>
+              )}
+            </div>
+          </>
         ) : inLocationsOverview ? (
-          <div className="pointer-events-auto flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#061A30]/85 px-4 py-3 text-white shadow-2xl backdrop-blur-md">
-            <div className="flex items-start gap-2.5">
+          <div className="pointer-events-auto flex w-full items-center justify-between gap-2.5 rounded-2xl border border-white/15 bg-[#061A30]/85 px-3 py-2.5 text-white shadow-2xl backdrop-blur-md sm:flex-wrap sm:gap-3 sm:px-4 sm:py-3">
+            <div className="hidden items-start gap-2.5 sm:flex">
               <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#31C6E8]" />
               <div>
-                <div className="text-xs font-semibold text-white sm:text-[13px]">
+                <div className="text-[13px] font-semibold text-white">
                   Drag to orbit · Scroll down to continue · Click pins {locationCountRange}
                 </div>
                 <div className="mt-0.5 font-mono text-[11px] text-white/70">
@@ -344,14 +387,14 @@ export function HomeJourneyHUD({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-wrap">
               {activeHighlight && (
                 <button
                   type="button"
                   onClick={() => onSelectLocation(activeHighlight)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#38BDF8]/50 bg-[#0B6AB0] px-4 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-[#142F80]"
+                  className="inline-flex flex-1 items-center justify-center gap-2 truncate rounded-lg border border-[#38BDF8]/50 bg-[#0B6AB0] px-3 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-[#142F80] sm:flex-none sm:px-4"
                 >
-                  <span>
+                  <span className="truncate">
                     Load {activeHighlight.code} · {activeHighlight.name}
                   </span>
                 </button>
@@ -359,14 +402,14 @@ export function HomeJourneyHUD({
               <button
                 type="button"
                 onClick={() => onJumpToProgress(0.28)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white sm:inline-flex"
               >
                 Global Earth
               </button>
               <button
                 type="button"
                 onClick={onScrollBelow}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-medium text-white transition hover:bg-white/15 sm:bg-white/5 sm:text-white/80"
               >
                 <span>Details</span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#31C6E8]" />
@@ -378,7 +421,7 @@ export function HomeJourneyHUD({
         )}
 
         {isPropertyLoaded ? (
-          <div className="pointer-events-auto mx-auto flex flex-wrap items-center gap-2 sm:mx-0">
+          <div className="pointer-events-auto hidden flex-wrap items-center gap-2 sm:flex">
             <button
               type="button"
               onClick={onBackToLocations}

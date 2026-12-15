@@ -130,46 +130,46 @@ export function HomeCinematicIntro({
             {
               opacity: 1,
               scale: 1.0,
-              duration: 1.5,
+              duration: 0.95,
               ease: 'power2.out',
             },
-            0.5
+            0.15
           )
           .to(
             logoWrapRef.current,
             {
               scale: 0.65,
               opacity: 0,
-              duration: 1.5,
+              duration: 1.4,
               ease: 'power2.inOut',
             },
-            4.0
+            3.3
           )
           .to(
             glowLayerRef.current,
             {
               opacity: 0,
               scale: 0.72,
-              duration: 1.45,
+              duration: 1.35,
               ease: 'power2.inOut',
             },
-            4.0
+            3.3
           )
           .call(
             () => {
               if (!skippedOrDoneRef.current) onRevealHeroRef.current();
             },
             undefined,
-            5.0
+            4.3
           )
           .to(
             containerRef.current,
             {
               opacity: 0,
-              duration: 2.0,
+              duration: 1.6,
               ease: 'power2.inOut',
             },
-            5.0
+            4.3
           );
       }, containerRef);
     });
@@ -237,12 +237,14 @@ export function HomeCinematicIntro({
         style={{ opacity: 0, transformOrigin: 'center center' }}
         className="relative z-10 flex items-center justify-center overflow-visible px-6 sm:px-8"
       >
-        <img
-          src="/brand/logo-stacked-color.png"
-          alt="GRACE SRK Builders & Developers"
-          draggable={false}
-          className="h-auto max-h-[52vh] w-[min(76vw,420px)] max-w-full object-contain"
-        />
+        <div className="flex items-center justify-center rounded-2xl bg-white px-7 py-5 shadow-[0_0_70px_rgba(255,255,255,0.28)] ring-1 ring-white/95 sm:rounded-3xl sm:px-10 sm:py-7">
+          <img
+            src="/brand/logo-stacked-color.png"
+            alt="GRACE SRK Builders & Developers"
+            draggable={false}
+            className="h-auto max-h-[42vh] w-[min(66vw,340px)] max-w-full object-contain"
+          />
+        </div>
       </div>
 
       {canSkip && (
