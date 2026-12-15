@@ -36,14 +36,14 @@ export function CtaBand({
             <div className="lg:col-span-5 flex flex-wrap lg:justify-end gap-3.5">
               <Link
                 to="/contact?intent=enquiry"
-                className="group inline-flex items-center gap-2 px-6 py-3.5 bg-white text-[#164B78] hover:bg-[#F7F9FB] active:scale-[0.98] text-[14px] font-semibold rounded-[2px] transition-all duration-200"
+                className="group inline-flex items-center gap-2 px-6 py-3.5 bg-white text-[#164B78] hover:bg-[#F7F9FB] active:scale-[0.98] text-[14px] font-semibold rounded-full transition-all duration-200"
               >
                 <span>Enquire Now</span>
                 <ArrowRight className="w-4 h-4 text-[#1264A0] transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
               <Link
                 to="/contact?intent=site-visit"
-                className="group inline-flex items-center gap-2 px-6 py-3.5 border border-white/60 hover:border-[#20B7D5] text-white hover:bg-[#164B78] active:scale-[0.98] text-[14px] font-semibold rounded-[2px] transition-all duration-200"
+                className="group inline-flex items-center gap-2 px-6 py-3.5 border border-white/60 hover:border-[#20B7D5] text-white hover:bg-[#164B78] active:scale-[0.98] text-[14px] font-semibold rounded-full transition-all duration-200"
               >
                 <Calendar className="w-4 h-4 text-[#20B7D5] transition-transform duration-200 group-hover:-translate-y-0.5" />
                 <span>Schedule a Site Visit</span>

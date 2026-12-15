@@ -180,7 +180,7 @@ export function EnquiryForm({
   };
 
   const getInputClass = (field?: ValidatedKey) =>
-    `w-full px-3.5 py-2.5 bg-white border text-[#1C2733] text-[14px] rounded-[2px] placeholder:text-[#55565A]/55 focus:outline-none transition-colors ${
+    `w-full px-3.5 py-2.5 bg-white border text-[#1C2733] text-[14px] rounded-xl placeholder:text-[#55565A]/55 focus:outline-none transition-colors ${
       field && errors[field]
         ? 'border-red-500 focus:border-red-600'
         : 'border-[#D4DDE7] focus:border-[#1264A0]'
@@ -188,7 +188,7 @@ export function EnquiryForm({
 
   if (submitMode === 'live-sent') {
     return (
-      <div className="bg-[#F7F9FB] border border-[#1264A0]/30 p-6 sm:p-8 space-y-4">
+      <div className="rounded-2xl bg-[#F7F9FB] border border-[#1264A0]/30 p-6 sm:p-8 space-y-4">
         <div className="flex items-start gap-3">
           <CheckCircle2 className="w-6 h-6 text-[#1264A0] shrink-0 mt-0.5" />
           <div>
@@ -236,7 +236,7 @@ export function EnquiryForm({
       {submitMode === 'error' && serverError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-800"
+          className="flex items-start gap-2.5 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-800"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{serverError}</span>
@@ -412,7 +412,7 @@ export function EnquiryForm({
       )}
 
       {form.interestedPlot && (
-        <div className="bg-[#F7F9FB] border border-[#E2E8EF] px-3.5 py-2 text-[12px] text-[#1C2733] flex items-center justify-between">
+        <div className="rounded-xl bg-[#F7F9FB] border border-[#E2E8EF] px-3.5 py-2 text-[12px] text-[#1C2733] flex items-center justify-between">
           <span>
             Selected Plot Reference: <strong>{form.interestedPlot}</strong>
           </span>
@@ -457,7 +457,7 @@ export function EnquiryForm({
         <button
           type="submit"
           disabled={submitting}
-          className="group inline-flex items-center gap-2 px-6 py-3 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] disabled:opacity-60 text-white text-[14px] font-semibold rounded-[2px] transition-all cursor-pointer"
+          className="group inline-flex items-center gap-2 px-6 py-3 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] disabled:opacity-60 text-white text-[14px] font-semibold rounded-full transition-all cursor-pointer"
         >
           {submitting ? (
             <>
@@ -482,7 +482,7 @@ export function EnquiryForm({
               selectedProjectObj ? selectedProjectObj.title : 'Visakhapatnam Plot Enquiry'
             )
           }
-          className="inline-flex items-center gap-2 px-5 py-3 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] active:scale-[0.98] text-[14px] font-semibold rounded-[2px] transition-all cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-3 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] active:scale-[0.98] text-[14px] font-semibold rounded-full transition-all cursor-pointer"
         >
           <MessageCircle className="w-4 h-4" />
           WhatsApp

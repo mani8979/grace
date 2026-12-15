@@ -28,6 +28,7 @@ export function ContactPage() {
 
   const intentParam = searchParams.get('intent');
   const projectParam = searchParams.get('project') || '';
+  const plotParam = searchParams.get('plot') || '';
 
   const initialEnquiryType: EnquiryType =
     intentParam === 'site-visit' ? 'Site Visit' : 'Plot Enquiry';
@@ -59,10 +60,11 @@ export function ContactPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             {/* Form Column */}
             <ScrollReveal className="lg:col-span-7" delay={0}>
-              <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 lg:p-10">
+              <div className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 lg:p-10 shadow-sm">
                 <EnquiryForm
                   heading="Send an Enquiry or Site Visit Request"
                   defaultProjectSlug={projectParam}
+                  defaultPlotNumber={plotParam}
                   defaultEnquiryType={initialEnquiryType}
                 />
               </div>
@@ -70,7 +72,7 @@ export function ContactPage() {
 
             {/* Direct Contact Details Column */}
             <ScrollReveal className="lg:col-span-5 space-y-6" delay={0.12}>
-              <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-6 sm:p-8 space-y-6">
+              <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 sm:p-8 space-y-6">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                     Office &amp; Direct Desk
@@ -97,7 +99,7 @@ export function ContactPage() {
                       ) : (
                         <p className="text-[#55565A] mt-0.5">
                           Official phone number configurable in{' '}
-                          <code className="bg-white px-1 py-0.5 border border-[#E2E8EF] text-[12px]">
+                          <code className="rounded-md bg-white px-1.5 py-0.5 border border-[#E2E8EF] text-[12px]">
                             Admin → Website Content
                           </code>
                         </p>
@@ -121,7 +123,7 @@ export function ContactPage() {
                       ) : (
                         <p className="text-[#55565A] mt-0.5">
                           Official email configurable in{' '}
-                          <code className="bg-white px-1 py-0.5 border border-[#E2E8EF] text-[12px]">
+                          <code className="rounded-md bg-white px-1.5 py-0.5 border border-[#E2E8EF] text-[12px]">
                             Admin → Website Content
                           </code>
                         </p>
@@ -160,7 +162,7 @@ export function ContactPage() {
                     onClick={() =>
                       openWhatsApp(whatsappDefault, 'Contact Page WhatsApp Enquiry')
                     }
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#164B78] hover:bg-[#1264A0] text-white text-[14px] font-semibold rounded-[2px] transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#164B78] hover:bg-[#1264A0] text-white text-[14px] font-semibold rounded-full transition-colors cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4 text-[#20B7D5]" />
                     Connect via WhatsApp
@@ -169,14 +171,14 @@ export function ContactPage() {
               </div>
 
               {/* Google Maps Integration Frame */}
-              <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-6 space-y-3">
+              <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 space-y-3">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1C2733]">
                   <Compass className="w-4 h-4 text-[#1264A0]" />
                   <span>Office Location Map</span>
                 </div>
 
                 {mapsEmbed ? (
-                  <div className="aspect-[16/10] border border-[#E2E8EF]">
+                  <div className="aspect-[16/10] overflow-hidden rounded-xl border border-[#E2E8EF]">
                     <iframe
                       title="Grace SRK Office Location"
                       src={mapsEmbed}
@@ -186,7 +188,7 @@ export function ContactPage() {
                     />
                   </div>
                 ) : (
-                  <div className="bg-white border border-[#E2E8EF] p-5 text-[13px] text-[#55565A] space-y-1.5">
+                  <div className="rounded-xl bg-white border border-[#E2E8EF] p-5 text-[13px] text-[#55565A] space-y-1.5">
                     <p className="font-semibold text-[#1C2733]">
                       Google Maps Embed Ready for Verified Office Coordinates
                     </p>

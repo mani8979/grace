@@ -87,14 +87,14 @@ export function AboutPage() {
                   <div className="flex flex-wrap gap-3 pt-1">
                     <Link
                       to="/properties"
-                      className="inline-flex items-center gap-2 px-5 py-3 bg-[#1264A0] hover:bg-[#164B78] text-white text-[14px] font-semibold rounded-[2px] transition-colors"
+                      className="inline-flex items-center gap-2 px-5 py-3 bg-[#1264A0] hover:bg-[#164B78] text-white text-[14px] font-semibold rounded-full transition-colors"
                     >
                       Explore Properties
                       <ArrowRight className="w-4 h-4" />
                     </Link>
                     <Link
                       to="/land-development"
-                      className="inline-flex items-center gap-2 px-5 py-3 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] text-[14px] font-semibold rounded-[2px] transition-colors"
+                      className="inline-flex items-center gap-2 px-5 py-3 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] text-[14px] font-semibold rounded-full transition-colors"
                     >
                       Land Development Standards
                     </Link>
@@ -105,7 +105,7 @@ export function AboutPage() {
 
             <div className="lg:col-span-6">
               <ScrollReveal clipImage parallax>
-                <figure className="border border-[#E2E8EF] bg-[#F7F9FB] group">
+                <figure className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] shadow-sm group">
                   <div className="aspect-[16/10] overflow-hidden">
                     <img
                       src={about?.heroImage || '/images/layout-entrance-portal.jpg'}
@@ -129,7 +129,7 @@ export function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
             <ScrollReveal delay={0} className="flex">
-              <div className="w-full bg-white border border-[#E2E8EF] p-8 sm:p-10 space-y-4">
+              <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-8 sm:p-10 space-y-4 shadow-sm">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   Our Vision
                 </p>
@@ -144,7 +144,7 @@ export function AboutPage() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.12} className="flex">
-              <div className="w-full bg-white border border-[#E2E8EF] p-8 sm:p-10 space-y-4">
+              <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-8 sm:p-10 space-y-4 shadow-sm">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   Our Mission
                 </p>
@@ -194,7 +194,7 @@ export function AboutPage() {
               },
             ].map((item, idx) => (
               <ScrollReveal key={item.title} delay={idx * 0.1} className="flex">
-                <div className="w-full border border-[#E2E8EF] bg-[#F7F9FB] p-6 space-y-3 transition-colors hover:border-[#1264A0]/40 hover:bg-white">
+                <div className="w-full rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] p-6 space-y-3 transition-all hover:border-[#1264A0]/40 hover:bg-white hover:shadow-sm">
                   <item.icon className="w-5 h-5 text-[#1264A0]" />
                   <h3 className="font-heading text-xl font-semibold text-[#1C2733]">{item.title}</h3>
                   <p className="text-[14px] leading-relaxed text-[#55565A]">{item.text}</p>
@@ -218,7 +218,7 @@ export function AboutPage() {
 
               {/* Official Stacked Brand Lockup showcased on pure white */}
               <ScrollReveal delay={0.12}>
-                <div className="bg-white border border-[#E2E8EF] p-8 flex justify-center">
+                <div className="rounded-2xl bg-white border border-[#E2E8EF] p-8 flex justify-center shadow-sm">
                   <img
                     src="/brand/logo-stacked.png"
                     alt="Grace SRK Builders & Developers Official Stacked Emblem"
@@ -230,7 +230,7 @@ export function AboutPage() {
               </ScrollReveal>
             </div>
 
-            <div className="lg:col-span-7 divide-y divide-[#E2E8EF] border-y border-[#E2E8EF] bg-white px-6 sm:px-8">
+            <div className="lg:col-span-7 divide-y divide-[#E2E8EF] rounded-2xl border border-[#E2E8EF] bg-white px-6 sm:px-8 shadow-sm">
               {coreValues.map((val, idx) => (
                 <ScrollReveal key={val.code} delay={idx * 0.09} y={16}>
                   <div className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 items-baseline">
@@ -253,7 +253,7 @@ export function AboutPage() {
       <section className="bg-white py-14">
         <ScrollReveal>
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#F7F9FB] border border-[#E2E8EF] border-l-2 border-l-[#20B7D5] p-6 sm:p-8 flex items-start gap-4">
+          <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] border-l-4 border-l-[#20B7D5] p-6 sm:p-8 flex items-start gap-4">
             <Info className="w-5 h-5 text-[#1264A0] shrink-0 mt-0.5" />
             <div className="space-y-2 text-[14px] text-[#55565A]">
                 <p className="font-semibold text-[#1C2733]">
