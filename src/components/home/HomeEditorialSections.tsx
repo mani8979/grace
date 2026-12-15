@@ -23,7 +23,7 @@ interface HomeEditorialSectionsProps {
     propertyTitle: string;
     propertyId?: string;
   } | null;
-  onOpenVentureMap: (mode?: '3d' | '2d', locationId?: string) => void;
+  onOpenVentureMap: (locationId?: string) => void;
 }
 
 export function HomeEditorialSections({
@@ -213,7 +213,7 @@ export function HomeEditorialSections({
               </Link>
               <button
                 type="button"
-                onClick={() => onOpenVentureMap('3d')}
+                onClick={() => onOpenVentureMap()}
                 className="inline-flex items-center gap-2 rounded-full bg-[#142F80] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-[#1a3da1]"
               >
                 Launch 3D Venture View
@@ -325,25 +325,19 @@ export function HomeEditorialSections({
                         <div className="mt-4 flex gap-2">
                           <button
                             type="button"
-                            onClick={() => onOpenVentureMap('3d', loc.id)}
+                            onClick={() => onOpenVentureMap(loc.id)}
                             className="flex-1 rounded-xl bg-[#050505] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#142F80]"
                           >
                             Load 3D Property
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => onOpenVentureMap('2d', loc.id)}
-                            className="rounded-xl border border-[#142F80]/20 px-4 py-2.5 text-xs font-semibold text-[#142F80] transition hover:bg-[#F4F6F8]"
-                          >
-                            2D Map
-                          </button>
                           <Link
                             to={`/properties/${loc.slug}`}
-                            className="inline-flex items-center justify-center rounded-xl border border-[#142F80]/20 px-3 py-2.5 text-xs font-semibold text-[#050505]/80 transition hover:border-[#142F80] hover:text-[#142F80]"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#142F80]/20 px-4 py-2.5 text-xs font-semibold text-[#142F80] transition hover:border-[#142F80] hover:bg-[#F4F6F8]"
                             aria-label={`View full details for ${loc.ventureTitle}`}
                             title="Open full property page"
                           >
-                            <ArrowUpRight className="h-4 w-4" />
+                            <span>Details</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
                           </Link>
                         </div>
                       </div>
@@ -603,7 +597,7 @@ export function HomeEditorialSections({
           <div className="flex flex-wrap gap-5 text-xs text-white/65">
             <button
               type="button"
-              onClick={() => onOpenVentureMap('3d')}
+              onClick={() => onOpenVentureMap()}
               className="hover:text-[#31C6E8]"
             >
               3D Venture Map

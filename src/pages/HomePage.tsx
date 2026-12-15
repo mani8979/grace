@@ -58,7 +58,6 @@ export function HomePage() {
   const [isLightSection, setIsLightSection] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
 
-  const [mapMode, setMapMode] = useState<'3d' | '2d'>('3d');
   const [highlightedLocationId, setHighlightedLocationId] = useState<string>('');
   const [selectedLocation, setSelectedLocation] = useState<HomeCorridorPin | null>(null);
   const [plots, setPlots] = useState<GisPlot[]>([]);
@@ -303,8 +302,7 @@ export function HomePage() {
   );
 
   const handleOpenVentureMap = useCallback(
-    (mode?: '3d' | '2d', locationId?: string) => {
-      if (mode) setMapMode(mode);
+    (locationId?: string) => {
       if (locationId && locations.length) {
         const targetLoc = locations.find((l) => l.id === locationId) ?? locations[0];
         setHighlightedLocationId(targetLoc.id);
@@ -425,7 +423,7 @@ export function HomePage() {
             <>
               <HomeEarthViewport
                 scrollProgress={scrollProgress}
-                mapMode={mapMode}
+                mapMode="3d"
                 locations={locations}
                 selectedLocation={selectedLocation}
                 highlightedLocationId={highlightedLocationId}
@@ -467,13 +465,11 @@ export function HomePage() {
                 visible={showHUD}
                 scrollProgress={scrollProgress}
                 telemetry={telemetry}
-                mapMode={mapMode}
                 locations={locations}
                 selectedLocation={selectedLocation}
                 highlightedLocationId={highlightedLocationId}
                 plots={plots}
                 loadingPlots={loadingPlots}
-                onMapModeChange={setMapMode}
                 onSelectLocation={handleSelectLocation}
                 onBackToLocations={handleBackToLocations}
                 onResetView={handleReturnToVenture}

@@ -6,7 +6,6 @@ import {
   Compass,
   Globe2,
   Layers,
-  Map as MapIcon,
   Minus,
   Plus,
   RotateCcw,
@@ -22,13 +21,11 @@ interface HomeJourneyHUDProps {
   visible: boolean;
   scrollProgress: number;
   telemetry: TelemetryState;
-  mapMode: '3d' | '2d';
   locations: HomeCorridorPin[];
   selectedLocation: HomeCorridorPin | null;
   highlightedLocationId: string;
   plots: GisPlot[];
   loadingPlots: boolean;
-  onMapModeChange: (mode: '3d' | '2d') => void;
   onSelectLocation: (loc: HomeCorridorPin) => void;
   onBackToLocations: () => void;
   onResetView: () => void;
@@ -51,13 +48,11 @@ export function HomeJourneyHUD({
   visible,
   scrollProgress,
   telemetry,
-  mapMode,
   locations,
   selectedLocation,
   highlightedLocationId,
   plots,
   loadingPlots,
-  onMapModeChange,
   onSelectLocation,
   onBackToLocations,
   onResetView,
@@ -97,11 +92,7 @@ export function HomeJourneyHUD({
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             <div className="hidden items-center gap-2 rounded-xl border border-white/15 bg-[#050505]/75 px-3.5 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md sm:inline-flex">
               <Globe2 className="h-3.5 w-3.5 text-[#31C6E8]" />
-              <span>
-                {mapMode === '3d'
-                  ? 'Live 3D Earth · Cesium Satellite'
-                  : 'Live 2D Map · Satellite View'}
-              </span>
+              <span>Live 3D Earth · Cesium Satellite</span>
               {tileLoadPending > 0 && (
                 <span className="text-[11px] text-white/55">({tileLoadPending})</span>
               )}
@@ -194,43 +185,9 @@ export function HomeJourneyHUD({
           </div>
         )}
 
-        {/* 2D / 3D Mode Switcher, Zoom & Reset */}
-        <div className="pointer-events-auto flex flex-row items-center justify-between gap-2 sm:flex-col sm:items-end">
-          <div
-            className="inline-flex shrink-0 rounded-full border border-white/15 bg-[#050505]/75 p-0.5 backdrop-blur-md sm:p-1"
-            role="group"
-            aria-label="Map Dimension Mode"
-          >
-            <button
-              type="button"
-              onClick={() => onMapModeChange('3d')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-3.5 ${
-                mapMode === '3d'
-                  ? 'bg-[#142F80] text-white shadow-sm'
-                  : 'text-white/70 hover:text-white'
-              }`}
-            >
-              <Globe2 className="h-3.5 w-3.5 text-[#31C6E8]" />
-              <span className="sm:hidden">3D</span>
-              <span className="hidden sm:inline">3D Globe</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onMapModeChange('2d')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-3.5 ${
-                mapMode === '2d'
-                  ? 'bg-[#142F80] text-white shadow-sm'
-                  : 'text-white/70 hover:text-white'
-              }`}
-            >
-              <MapIcon className="h-3.5 w-3.5 text-[#31C6E8]" />
-              <span className="sm:hidden">2D</span>
-              <span className="hidden sm:inline">2D Map</span>
-            </button>
-          </div>
-
-          <div className="flex shrink-0 items-center justify-end gap-2">
-            <div className="inline-flex overflow-hidden rounded-full border border-white/15 bg-[#050505]/75 backdrop-blur-md">
+        {/* 3D Zoom & Reset Controls */}
+        <div className="pointer-events-auto flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
+          <div className="inline-flex overflow-hidden rounded-full border border-white/15 bg-[#050505]/75 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => onZoomStep('in')}
@@ -260,7 +217,6 @@ export function HomeJourneyHUD({
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
-            </div>
           </div>
         </div>
       </div>
