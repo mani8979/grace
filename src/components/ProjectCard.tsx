@@ -27,7 +27,7 @@ export function ProjectCard({
     <article
       ref={ref}
       style={{ transitionDelay: `${revealDelay}ms` }}
-      className={`reveal-base ${inView ? 'is-visible' : ''} bg-white border border-[#E2E8EF] hover:border-[#1264A0]/55 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(22,75,120,0.08)] transition-all duration-300 flex flex-col h-full group`}
+      className={`reveal-base ${inView ? 'is-visible' : ''} overflow-hidden rounded-2xl bg-white border border-[#E2E8EF] hover:border-[#1264A0]/55 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(22,75,120,0.08)] transition-all duration-300 flex flex-col h-full group`}
     >
       {/* 1. Project Image (gentle enter scale + subtle hover zoom) */}
       <Link
@@ -43,12 +43,12 @@ export function ProjectCard({
           }`}
         />
         <span
-          className={`absolute top-3 left-3 px-3 py-1 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] ${statusStyles[project.status]}`}
+          className={`absolute top-3 left-3 px-3 py-1 rounded-full font-sans text-[11px] font-semibold uppercase tracking-[0.1em] ${statusStyles[project.status]}`}
         >
           {project.status}
         </span>
         {project.isIllustrativeMedia && (
-          <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 bg-white/92 text-[#55565A] font-sans text-[10px] font-medium tracking-wide border border-[#E2E8EF]">
+          <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[#55565A] font-sans text-[10px] font-medium tracking-wide border border-[#E2E8EF]">
             Illustrative Visual
           </span>
         )}
@@ -107,7 +107,7 @@ export function ProjectCard({
             <button
               type="button"
               onClick={() => onExploreLayout(project)}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#F7F9FB] hover:bg-[#EBF3FA] border border-[#20B7D5]/60 hover:border-[#1264A0] text-[#164B78] font-sans text-[13px] font-semibold rounded-[2px] transition-all cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#F7F9FB] hover:bg-[#EBF3FA] border border-[#20B7D5]/60 hover:border-[#1264A0] text-[#164B78] font-sans text-[13px] font-semibold rounded-xl transition-all cursor-pointer"
             >
               <Compass className="w-4 h-4 text-[#1264A0]" />
               <span>Explore Interactive Layout</span>
@@ -116,14 +116,14 @@ export function ProjectCard({
           <div className="grid grid-cols-2 gap-3">
             <Link
               to={`/properties/${project.slug}`}
-              className="group/btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] text-white font-sans text-[13px] font-semibold rounded-[2px] transition-all whitespace-nowrap"
+              className="group/btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] text-white font-sans text-[13px] font-semibold rounded-xl transition-all whitespace-nowrap"
             >
               <span>View Project</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
             </Link>
             <Link
               to={`/contact?project=${project.slug}&intent=enquiry`}
-              className="inline-flex items-center justify-center px-4 py-2.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] active:scale-[0.98] font-sans text-[13px] font-semibold rounded-[2px] transition-all whitespace-nowrap"
+              className="inline-flex items-center justify-center px-4 py-2.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] active:scale-[0.98] font-sans text-[13px] font-semibold rounded-xl transition-all whitespace-nowrap"
             >
               Enquire Now
             </Link>

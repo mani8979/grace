@@ -101,7 +101,7 @@ export function PropertiesPage() {
   };
 
   const selectStyle =
-    'w-full px-3 py-2.5 bg-white border border-[#D4DDE7] text-[13px] text-[#1C2733] rounded-[2px] focus:outline-none focus:border-[#1264A0] transition-colors';
+    'w-full px-3.5 py-2.5 bg-white border border-[#D4DDE7] text-[13px] text-[#1C2733] rounded-xl focus:outline-none focus:border-[#1264A0] transition-colors';
 
   return (
     <div>
@@ -129,7 +129,7 @@ export function PropertiesPage() {
             <div className="lg:col-span-4 flex lg:justify-end gap-3">
               <Link
                 to="/land-development"
-                className="group inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#D4DDE7] hover:border-[#1264A0] text-[#1C2733] text-[13px] font-semibold rounded-[2px] transition-colors"
+                className="group inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#D4DDE7] hover:border-[#1264A0] text-[#1C2733] text-[13px] font-semibold rounded-xl transition-colors"
               >
                 <span>Development Standards</span>
                 <ArrowRight className="w-4 h-4 text-[#1264A0] transition-transform group-hover:translate-x-0.5" />
@@ -138,7 +138,7 @@ export function PropertiesPage() {
           </div>
 
           {properties.some((p) => p.isSampleConcept) && (
-            <div className="bg-white border border-[#E2E8EF] border-l-2 border-l-[#20B7D5] p-4 flex items-start gap-3 text-[13px] text-[#55565A]">
+            <div className="rounded-2xl bg-white border border-[#E2E8EF] border-l-4 border-l-[#20B7D5] p-4 flex items-start gap-3 text-[13px] text-[#55565A]">
               <Info className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
               <div>
                 <span className="font-semibold text-[#1C2733]">Portfolio Notice: </span>
@@ -184,7 +184,7 @@ export function PropertiesPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search locality or title..."
                 aria-label="Search properties"
-                className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#D4DDE7] text-[13px] text-[#1C2733] rounded-[2px] focus:outline-none focus:border-[#1264A0]"
+                className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#D4DDE7] text-[13px] text-[#1C2733] rounded-xl focus:outline-none focus:border-[#1264A0]"
               />
             </div>
 
@@ -252,7 +252,7 @@ export function PropertiesPage() {
                   key={chip.label}
                   type="button"
                   onClick={chip.clear}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#F7F9FB] border border-[#1264A0]/30 text-[12px] font-medium text-[#164B78] hover:border-[#1264A0] rounded-[2px] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#F7F9FB] border border-[#1264A0]/30 text-[12px] font-medium text-[#164B78] hover:border-[#1264A0] rounded-full cursor-pointer"
                 >
                   <span>{chip.label}</span>
                   <X className="w-3 h-3" />
@@ -271,12 +271,12 @@ export function PropertiesPage() {
               {[0, 1, 2].map((skeleton) => (
                 <div
                   key={skeleton}
-                  className="h-[540px] bg-white border border-[#E2E8EF] animate-pulse"
+                  className="h-[540px] rounded-2xl bg-white border border-[#E2E8EF] animate-pulse"
                 />
               ))}
             </div>
           ) : error ? (
-            <div className="bg-red-50 border border-red-200 p-8 text-center space-y-4">
+            <div className="rounded-2xl bg-red-50 border border-red-200 p-8 text-center space-y-4">
               <AlertCircle className="w-6 h-6 text-red-700 mx-auto" />
               <p className="font-heading text-xl font-semibold text-red-900">
                 Unable to load properties from database
@@ -285,7 +285,7 @@ export function PropertiesPage() {
               <button
                 type="button"
                 onClick={refreshSiteData}
-                className="px-5 py-2.5 bg-[#1264A0] text-white text-[13px] font-semibold rounded-[2px] cursor-pointer"
+                className="px-5 py-2.5 bg-[#1264A0] text-white text-[13px] font-semibold rounded-xl cursor-pointer"
               >
                 Retry Connection
               </button>
@@ -305,7 +305,7 @@ export function PropertiesPage() {
               ))}
             </div>
           ) : (
-            <div className="bg-white border border-[#E2E8EF] p-12 text-center space-y-4">
+            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-12 text-center space-y-4">
               <p className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
                 No properties match your current filters
               </p>
