@@ -111,28 +111,28 @@ export function HomeEditorialSections({
       {/* SECTION 2: ABOUT GRACE SRK */}
       <section
         id="about"
-        className="home-cinematic-shell border-t border-[#142F80]/10 bg-white py-24 text-[#050505] sm:py-32"
+        className="home-cinematic-shell border-t border-[#142F80]/10 bg-white py-14 text-[#050505] sm:py-28"
       >
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-12 lg:px-10">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:gap-14 sm:px-6 lg:grid-cols-12 lg:px-10">
           <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-[#142F80]/10 bg-[#F4F6F8] p-10 sm:p-12">
+            <div className="rounded-3xl border border-[#142F80]/10 bg-[#F4F6F8] p-7 sm:p-12">
               <img
                 src="/brand/logo-stacked-color.png"
                 alt="GRACE SRK Builders & Developers Official Crest"
-                className="mx-auto max-h-64 w-auto object-contain"
+                className="mx-auto max-h-48 w-auto object-contain sm:max-h-64"
               />
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#142F80]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#142F80] sm:text-xs sm:tracking-[0.26em]">
               {homeCopy?.companyIntroEyebrow || 'About GRACE SRK'}
             </p>
-            <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[#050505] sm:text-5xl">
+            <h2 className="mt-2 font-display text-[28px] font-medium leading-[1.16] tracking-tight text-[#050505] sm:mt-3 sm:text-5xl sm:font-semibold">
               {homeCopy?.companyIntroHeading ||
                 'Grounded in real geography. Built for generations.'}
             </h2>
-            <p className="mt-6 text-base leading-relaxed text-[#050505]/75 sm:text-lg">
+            <p className="mt-4 text-sm leading-relaxed text-[#050505]/75 sm:mt-6 sm:text-lg">
               {homeCopy?.companyIntroText ||
                 'GRACE SRK Builders & Developers approaches real-estate development with architectural discipline and geospatial clarity. Rather than abstract brochures, we invite every landowner and investor to experience each venture from orbit down to the exact street width, facing, and plot boundary.'}
             </p>
@@ -192,14 +192,14 @@ export function HomeEditorialSections({
       </div>
 
       {/* SECTION 3: OUR DEVELOPMENTS */}
-      <section id="projects" className="home-cinematic-shell bg-[#F4F6F8] py-24 text-[#050505] sm:py-28">
-        <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <section id="projects" className="home-cinematic-shell bg-[#F4F6F8] py-14 text-[#050505] sm:py-28">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+          <div className="flex flex-col justify-between gap-5 sm:gap-6 lg:flex-row lg:items-end">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#142F80]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#142F80] sm:text-xs sm:tracking-[0.26em]">
                 Our Developments
               </p>
-              <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[#050505] sm:text-5xl">
+              <h2 className="mt-2 font-display text-[28px] font-medium leading-[1.16] tracking-tight text-[#050505] sm:mt-3 sm:text-5xl sm:font-semibold">
                 Curated Residential &amp; Plotted Ventures
               </h2>
             </div>
@@ -351,25 +351,25 @@ export function HomeEditorialSections({
       </section>
 
       {/* SECTION 4: CONTACT AND ENQUIRY */}
-      <section id="contact" className="home-cinematic-shell bg-white py-24 text-[#050505] sm:py-28">
-        <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-12 lg:px-10">
+      <section id="contact" className="home-cinematic-shell bg-white py-14 text-[#050505] sm:py-28">
+        <div className="mx-auto grid max-w-7xl gap-7 px-4 sm:gap-12 sm:px-6 lg:grid-cols-12 lg:px-10">
           <div className="lg:col-span-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#142F80]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#142F80] sm:text-xs sm:tracking-[0.26em]">
               Contact &amp; Enquiry
             </p>
-            <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[#050505] sm:text-5xl">
+            <h2 className="mt-2 font-display text-[28px] font-medium leading-[1.16] tracking-tight text-[#050505] sm:mt-3 sm:text-5xl sm:font-semibold">
               Schedule a Site Briefing or Request Official Survey Files
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-[#050505]/75">
+            <p className="mt-3 text-[13.5px] leading-relaxed text-[#050505]/70 sm:mt-4 sm:text-sm sm:text-[#050505]/75">
               Connect with the GRACE SRK advisory team in Visakhapatnam for verified plot
               availability, site visits, or layout documentation.
             </p>
 
-            <div className="mt-8 space-y-4 text-sm text-[#050505]/80">
-              <div className="flex items-start gap-3">
-                <Phone className="mt-0.5 h-4 w-4 text-[#142F80]" />
+            <div className="mt-5 space-y-3 text-[13px] text-[#050505]/80 sm:mt-8 sm:space-y-4 sm:text-sm">
+              <div className="flex items-start gap-2.5 sm:gap-3">
+                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#142F80]" />
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#050505]/50">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#050505]/50 sm:text-xs">
                     Advisory Desk
                   </div>
                   <div>
@@ -384,10 +384,10 @@ export function HomeEditorialSections({
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <Mail className="mt-0.5 h-4 w-4 text-[#142F80]" />
+              <div className="flex items-start gap-2.5 sm:gap-3">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#142F80]" />
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#050505]/50">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#050505]/50 sm:text-xs">
                     Email
                   </div>
                   <div>
@@ -402,10 +402,10 @@ export function HomeEditorialSections({
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-4 w-4 text-[#142F80]" />
+              <div className="flex items-start gap-2.5 sm:gap-3">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#142F80]" />
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#050505]/50">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#050505]/50 sm:text-xs">
                     Office
                   </div>
                   <div>
@@ -416,7 +416,7 @@ export function HomeEditorialSections({
               </div>
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-wrap gap-3 sm:mt-8">
               {whatsappUrl && (
                 <a
                   href={whatsappUrl}
@@ -442,7 +442,7 @@ export function HomeEditorialSections({
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-3xl border border-[#142F80]/12 bg-[#F4F6F8] p-7 sm:p-10"
+              className="rounded-2xl border border-[#142F80]/12 bg-[#F4F6F8] p-5 sm:rounded-3xl sm:p-10"
             >
               {submitted ? (
                 <div className="flex flex-col items-center py-10 text-center">
