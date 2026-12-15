@@ -117,70 +117,58 @@ export function Navbar() {
 
   return (
     <header className="home-cinematic-shell pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-3 sm:px-8 sm:pt-4">
-      <nav
-        aria-label="Primary Navigation"
-        className={`pointer-events-auto mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-2xl border px-3.5 py-2 backdrop-blur-xl transition-all duration-500 ${
-          isLightSection
-            ? 'border-[#142F80]/12 bg-white/92 text-[#050505] shadow-[0_10px_40px_rgba(5,5,5,0.08)]'
-            : 'border-white/15 text-white shadow-[0_12px_36px_rgba(0,0,0,0.35)]'
-        }`}
-        style={
-          !isLightSection
-            ? { backgroundColor: 'rgba(10, 12, 18, 0.48)' }
-            : undefined
-        }
-      >
-        {/* Left: Compact Original Colored Brand Lockup */}
-        <button
-          type="button"
-          onClick={() => handleAction('home')}
-          className="flex shrink-0 items-center rounded-xl bg-white/95 px-2.5 py-1 shadow-sm transition hover:bg-white focus:outline-none"
-          aria-label="GRACE SRK Builders & Developers Home"
-        >
-          <img
-            src="/brand/logo-horizontal-color.png"
-            alt="GRACE SRK Builders & Developers"
-            className="h-7 w-auto object-contain sm:h-8"
-          />
-        </button>
-
-        {/* Top Right: Clean 5-Item Navigation Links Only */}
-        <div className="ml-auto hidden items-center gap-1 md:flex">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleAction(item.id)}
-                className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-wide transition-colors ${
-                  isLightSection
-                    ? isActive
-                      ? 'bg-[#142F80] text-white'
-                      : 'text-[#050505]/75 hover:bg-[#F4F6F8] hover:text-[#142F80]'
-                    : isActive
-                    ? 'bg-white/15 text-[#31C6E8]'
-                    : 'text-white/85 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Mobile Toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className={`inline-flex items-center justify-center rounded-xl p-2 md:hidden ${
-            isLightSection ? 'text-[#050505] hover:bg-[#F4F6F8]' : 'text-white hover:bg-white/10'
+      <div className="mx-auto flex max-w-7xl justify-end">
+        <nav
+          aria-label="Primary Navigation"
+          className={`pointer-events-auto flex w-fit items-center gap-1 rounded-full border px-2 py-1.5 backdrop-blur-xl transition-all duration-500 ${
+            isLightSection
+              ? 'border-[#142F80]/12 bg-white/92 text-[#050505] shadow-[0_10px_40px_rgba(5,5,5,0.08)]'
+              : 'border-white/15 text-white shadow-[0_12px_36px_rgba(0,0,0,0.35)]'
           }`}
-          aria-label="Toggle Menu"
+          style={
+            !isLightSection
+              ? { backgroundColor: 'rgba(10, 12, 18, 0.48)' }
+              : undefined
+          }
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </nav>
+          {/* Top Right: Clean 5-Item Navigation Links Only */}
+          <div className="hidden items-center gap-1 md:flex">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleAction(item.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-wide transition-colors ${
+                    isLightSection
+                      ? isActive
+                        ? 'bg-[#142F80] text-white'
+                        : 'text-[#050505]/75 hover:bg-[#F4F6F8] hover:text-[#142F80]'
+                      : isActive
+                      ? 'bg-white/15 text-[#31C6E8]'
+                      : 'text-white/85 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Mobile Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className={`inline-flex items-center justify-center rounded-full p-2 md:hidden ${
+              isLightSection ? 'text-[#050505] hover:bg-[#F4F6F8]' : 'text-white hover:bg-white/10'
+            }`}
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </nav>
+      </div>
 
       {mobileOpen && (
         <div
