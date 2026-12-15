@@ -7,6 +7,7 @@ uploads
 !.env.example
 atlas-credentials.env
 demo/
+3dtrans/
 *.zip
 *.pdf
 *.log

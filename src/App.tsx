@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Link, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/all';
 import { ensureGsapPlugins } from './utils/gsapSetup';
 import { SiteDataProvider } from './context/SiteDataContext';
@@ -116,6 +116,21 @@ function NotFoundPage() {
 }
 
 function PublicSiteShell() {
+  const location = useLocation();
+  const isHomeRoute = location.pathname === '/';
+
+  if (isHomeRoute) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#000000] text-white">
+        <main className="flex-1">
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <IntroProvider>
       <WhatsAppProvider>

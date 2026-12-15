@@ -1,0 +1,1101 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Cesium from 'cesium';
+import 'cesium/Build/Cesium/Widgets/widgets.css';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+import type { GeoAnchor, GisPlot, LocalBounds, VenturePark, VentureRoad } from '../../gis/types';
+import { hasWebGLSupport, readCesiumCenterMetrics } from '../../gis/utils/cesiumHelpers';
+import {
+  buildEnuFrame,
+  computeLocalBounds,
+  deriveLayoutObjectPlacements,
+  reanchorPlotGeometry,
+} from '../../gis/utils/geojsonNormalizer';
+import {
+  fetchPropertyGisLayout,
+  mapPublicPlotRecordsToGis,
+  PublicGisPayload,
+  resolveVentureAnchor,
+} from '../../gis/utils/publicGisAdapter';
+import CesiumVentureLayer from '../../gis/components/CesiumVentureLayer';
+import { applyCesiumSatelliteLayers } from '../../gis/components/SatelliteLayer';
+import { applyCesiumTerrain } from '../../gis/components/TerrainLayer';
+import { createEarthCloudCanvas } from './cloudTexture';
+import { HomeLocationPinsOverlay } from './HomeLocationPinsOverlay';
+import {
+  sampleHomeCameraJourney,
+  type CameraPose,
+  type HomeCorridorPin,
+} from './homeJourneyConfig';
+
+export type LoadingStage =
+  | 'initializing'
+  | 'loading_imagery'
+  | 'preparing'
+  | 'ready'
+  | 'error';
+
+export interface TelemetryState {
+  pose: CameraPose;
+  liveCoords?: {
+    latitude: number;
+    longitude: number;
+    altitude: number;
+  };
+  tileLoadPending: number;
+  imageryReady: boolean;
+  loadingStage: LoadingStage;
+  isInteractingFree: boolean;
+}
+
+interface HomeEarthViewportProps {
+  scrollProgress: number;
+  mapMode: '3d' | '2d';
+  locations: HomeCorridorPin[];
+  selectedLocation: HomeCorridorPin | null;
+  highlightedLocationId: string;
+  selectedPlot: GisPlot | null;
+  reducedMotion: boolean;
+  introActive: boolean;
+  onHoverLocation: (id: string) => void;
+  onSelectLocation: (loc: HomeCorridorPin | null) => void;
+  onSelectPlot: (plot: GisPlot | null) => void;
+  onPlotsLoaded: (plots: GisPlot[]) => void;
+  onPlotsLoadingChange: (loading: boolean) => void;
+  onTelemetryChange: (telemetry: TelemetryState) => void;
+  onWebGLError: (message: string) => void;
+  returnToVentureTrigger: number;
+  zoomStepTrigger: { direction: 'in' | 'out'; seq: number } | null;
+}
+
+function computeEnuCameraEye(
+  longitude: number,
+  latitude: number,
+  altitude: number,
+  headingDeg: number,
+  pitchDeg: number
+): Cesium.Cartesian3 {
+  const targetCart = Cesium.Cartesian3.fromDegrees(longitude, latitude, 0);
+  const enu = Cesium.Transforms.eastNorthUpToFixedFrame(targetCart);
+  const hRad = Cesium.Math.toRadians(headingDeg);
+  const pRad = Cesium.Math.toRadians(pitchDeg);
+  const depression = Math.max(0.08, -pRad);
+  const horizDist = altitude * Math.cos(depression);
+  const upDist = altitude * Math.sin(depression);
+
+  const localEye = new Cesium.Cartesian3(
+    -horizDist * Math.sin(hRad),
+    -horizDist * Math.cos(hRad),
+    upDist
+  );
+  return Cesium.Matrix4.multiplyByPoint(enu, localEye, new Cesium.Cartesian3());
+}
+
+/**
+ * Singularity-free camera positioning helper using ENU offset math.
+ */
+function applyCameraPose(
+  viewer: Cesium.Viewer,
+  pose: CameraPose,
+  mapMode: '3d' | '2d'
+) {
+  if (viewer.isDestroyed()) return;
+  if (viewer.scene.mode === Cesium.SceneMode.MORPHING) return;
+
+  if (mapMode === '2d' || viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
+    viewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(
+        pose.longitude,
+        pose.latitude,
+        Math.max(240, pose.altitude)
+      ),
+      orientation: {
+        heading: 0,
+        pitch: -Cesium.Math.PI_OVER_TWO,
+        roll: 0,
+      },
+    });
+    return;
+  }
+
+  if (pose.pitchDeg <= -82 || pose.altitude >= 1_500_000) {
+    viewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(
+        pose.longitude,
+        pose.latitude,
+        pose.altitude
+      ),
+      orientation: {
+        heading: Cesium.Math.toRadians(pose.headingDeg),
+        pitch: Cesium.Math.toRadians(pose.pitchDeg),
+        roll: 0,
+      },
+    });
+    return;
+  }
+
+  const hRad = Cesium.Math.toRadians(pose.headingDeg);
+  const pRad = Cesium.Math.toRadians(pose.pitchDeg);
+  const worldEye = computeEnuCameraEye(
+    pose.longitude,
+    pose.latitude,
+    pose.altitude,
+    pose.headingDeg,
+    pose.pitchDeg
+  );
+
+  viewer.camera.setView({
+    destination: worldEye,
+    orientation: {
+      heading: hRad,
+      pitch: pRad,
+      roll: 0,
+    },
+  });
+}
+
+function readLiveCameraCoords(viewer: Cesium.Viewer) {
+  if (viewer.isDestroyed()) return undefined;
+  const m = readCesiumCenterMetrics(viewer);
+  if (!m) return undefined;
+  return {
+    latitude: m.lat,
+    longitude: m.lng,
+    altitude: m.altitudeMeters,
+  };
+}
+
+function flyHomeCameraToPlot(
+  viewer: Cesium.Viewer,
+  plot: GisPlot,
+  anchor: GeoAnchor,
+  mapMode: '3d' | '2d',
+  reducedMotion: boolean
+) {
+  const longitude = plot.anchorCentroid?.[0] ?? anchor.lng;
+  const latitude = plot.anchorCentroid?.[1] ?? anchor.lat;
+  if (mapMode === '2d' || viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
+    viewer.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(longitude, latitude, 130),
+      orientation: {
+        heading: 0,
+        pitch: -Cesium.Math.PI_OVER_TWO,
+        roll: 0,
+      },
+      duration: reducedMotion ? 0.2 : 0.9,
+    });
+  } else {
+    const target = Cesium.Cartesian3.fromDegrees(longitude, latitude, 0);
+    viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(target, 28), {
+      offset: new Cesium.HeadingPitchRange(
+        Cesium.Math.toRadians(-22),
+        Cesium.Math.toRadians(-38),
+        115
+      ),
+      duration: reducedMotion ? 0.2 : 1.0,
+    });
+  }
+}
+
+export function HomeEarthViewport({
+  scrollProgress,
+  mapMode,
+  locations,
+  selectedLocation,
+  highlightedLocationId,
+  selectedPlot,
+  reducedMotion,
+  introActive,
+  onHoverLocation,
+  onSelectLocation,
+  onSelectPlot,
+  onPlotsLoaded,
+  onPlotsLoadingChange,
+  onTelemetryChange,
+  onWebGLError,
+  returnToVentureTrigger,
+  zoomStepTrigger,
+}: HomeEarthViewportProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const viewerRef = useRef<Cesium.Viewer | null>(null);
+  const labelsLayerRef = useRef<Cesium.ImageryLayer | null>(null);
+  const cloudLayerRef = useRef<Cesium.ImageryLayer | null>(null);
+  const satLayerRef = useRef<Cesium.ImageryLayer | null>(null);
+
+  const plotsMapRef = useRef<Map<string, GisPlot>>(new Map());
+  const hoveredPlotRef = useRef<GisPlot | null>(null);
+  const selectedLocationRef = useRef<HomeCorridorPin | null>(selectedLocation);
+  const prevSelectedLocationIdRef = useRef<string | null>(null);
+  const selectedPlotRef = useRef<GisPlot | null>(selectedPlot);
+  const mapModeRef = useRef<'3d' | '2d'>(mapMode);
+  const scrollProgressRef = useRef<number>(scrollProgress);
+  const lastMorphModeRef = useRef<'3d' | '2d'>('3d');
+  const prevScrollAppliedRef = useRef<number>(-1);
+  const lastTelemetryEmitRef = useRef<number>(0);
+
+  const [viewerInstance, setViewerInstance] = useState<Cesium.Viewer | null>(null);
+  const [hoveredPlot, setHoveredPlot] = useState<GisPlot | null>(null);
+  const [cursorPos, setCursorPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [loadingStage, setLoadingStage] = useState<LoadingStage>('initializing');
+  const [imageryError, setImageryError] = useState<string | null>(null);
+  const [retrySeq, setRetrySeq] = useState(0);
+  const [liveGisPayload, setLiveGisPayload] = useState<PublicGisPayload | null>(null);
+
+  const onTelemetryRef = useRef(onTelemetryChange);
+  onTelemetryRef.current = onTelemetryChange;
+  const onSelectLocationRef = useRef(onSelectLocation);
+  onSelectLocationRef.current = onSelectLocation;
+  const onSelectPlotRef = useRef(onSelectPlot);
+  onSelectPlotRef.current = onSelectPlot;
+  const onWebGLErrorRef = useRef(onWebGLError);
+  onWebGLErrorRef.current = onWebGLError;
+
+  selectedLocationRef.current = selectedLocation;
+  selectedPlotRef.current = selectedPlot;
+  mapModeRef.current = mapMode;
+  scrollProgressRef.current = scrollProgress;
+
+  // Fetch live MongoDB GIS geometry strictly when visitor selects a location pin
+  useEffect(() => {
+    if (!selectedLocation?.slug) {
+      setLiveGisPayload(null);
+      plotsMapRef.current = new Map();
+      onPlotsLoaded([]);
+      onPlotsLoadingChange(false);
+      return;
+    }
+
+    let cancelled = false;
+    onPlotsLoadingChange(true);
+    fetchPropertyGisLayout(selectedLocation.slug)
+      .then((payload) => {
+        if (!cancelled) {
+          setLiveGisPayload(payload);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLiveGisPayload(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          onPlotsLoadingChange(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedLocation?.slug, onPlotsLoaded, onPlotsLoadingChange]);
+
+  const activePropertyAnchor: GeoAnchor | null = useMemo(() => {
+    if (!selectedLocation) return null;
+    if (liveGisPayload?.ventureGeo?.anchor || selectedLocation.project?.ventureGeo?.anchor) {
+      return resolveVentureAnchor(
+        liveGisPayload?.ventureGeo || selectedLocation.project?.ventureGeo,
+        selectedLocation.project?.mapIntegration,
+        selectedLocation.ventureTitle
+      );
+    }
+    return {
+      lng: selectedLocation.longitude,
+      lat: selectedLocation.latitude,
+      bearingDeg: selectedLocation.bearingDeg,
+      label: selectedLocation.ventureTitle,
+      isVisualizationAnchor: !selectedLocation.isVerifiedCoord,
+    };
+  }, [selectedLocation, liveGisPayload]);
+
+  const ventureRoads = useMemo<VentureRoad[]>(() => {
+    const rawRoads = (liveGisPayload?.ventureGeo?.roads || []) as VentureRoad[];
+    return rawRoads.map((r) => ({
+      ...r,
+      bounds:
+        r.bounds ||
+        computeLocalBounds(
+          (r.polygons || [])
+            .map((poly) => (Array.isArray(poly) ? poly[0] : null))
+            .filter(Boolean) as number[][][]
+        ),
+    }));
+  }, [liveGisPayload]);
+
+  const ventureParks = useMemo<VenturePark[]>(() => {
+    const rawParks = (liveGisPayload?.ventureGeo?.parks || []) as VenturePark[];
+    return rawParks.map((p) => ({
+      ...p,
+      bounds:
+        p.bounds ||
+        computeLocalBounds(
+          (p.polygons || [])
+            .map((poly) => (Array.isArray(poly) ? poly[0] : null))
+            .filter(Boolean) as number[][][]
+        ),
+    }));
+  }, [liveGisPayload]);
+
+  const venturePlots = useMemo<GisPlot[]>(() => {
+    if (!selectedLocation || !activePropertyAnchor) return [];
+    const raw = mapPublicPlotRecordsToGis(liveGisPayload?.plots || []);
+    if (!raw.length) return [];
+    const enu = buildEnuFrame(0, activePropertyAnchor);
+    return raw.map((p) => reanchorPlotGeometry(p, activePropertyAnchor, enu));
+  }, [liveGisPayload, activePropertyAnchor, selectedLocation]);
+
+  const ventureBounds: LocalBounds | null =
+    (liveGisPayload?.ventureGeo?.ventureBounds as LocalBounds | null) || null;
+
+  const ventureLayoutObjects = useMemo(() => {
+    if (!venturePlots.length) return null;
+    return deriveLayoutObjectPlacements({
+      plots: venturePlots,
+      roads: ventureRoads,
+      parks: ventureParks,
+      amenities: (liveGisPayload?.ventureGeo?.amenities || []) as any[],
+      ventureBounds,
+    });
+  }, [venturePlots, ventureRoads, ventureParks, liveGisPayload, ventureBounds]);
+
+  useEffect(() => {
+    const map = new Map<string, GisPlot>();
+    venturePlots.forEach((rec) => map.set(rec.plotNumber, rec));
+    plotsMapRef.current = map;
+    onPlotsLoaded(venturePlots);
+  }, [venturePlots, onPlotsLoaded]);
+
+  const loadSatelliteLayers = useCallback(async (viewer: Cesium.Viewer) => {
+    if (viewer.isDestroyed()) return;
+    setImageryError(null);
+    setLoadingStage('loading_imagery');
+
+    let imageryErrorMsg: string | null = null;
+    await applyCesiumSatelliteLayers(
+      viewer,
+      'satellite',
+      (notice: string | null) => {
+        if (notice) imageryErrorMsg = notice;
+      }
+    );
+
+    if (viewer.isDestroyed()) return;
+
+    const layers = viewer.imageryLayers;
+    satLayerRef.current = layers.length > 1 ? layers.get(1) : layers.length > 0 ? layers.get(0) : null;
+    labelsLayerRef.current = layers.length > 2 ? layers.get(layers.length - 1) : null;
+
+    if (satLayerRef.current) {
+      satLayerRef.current.brightness = 1.06;
+      satLayerRef.current.contrast = 1.08;
+      satLayerRef.current.saturation = 1.12;
+    }
+
+    // Add procedural wispy Earth cloud overlay for orbital realism
+    try {
+      const cloudCanvas = createEarthCloudCanvas(1024, 512);
+      const cloudProvider = await Cesium.SingleTileImageryProvider.fromUrl(
+        cloudCanvas.toDataURL('image/png')
+      );
+      if (!viewer.isDestroyed()) {
+        const insertIndex = Math.min(2, viewer.imageryLayers.length);
+        cloudLayerRef.current = viewer.imageryLayers.addImageryProvider(cloudProvider, insertIndex);
+        cloudLayerRef.current.alpha = 0.0;
+      }
+    } catch {
+      // Cloud layer is strictly decorative; skip if blocked
+    }
+
+    if (imageryErrorMsg && viewer.imageryLayers.length === 0) {
+      setImageryError(imageryErrorMsg);
+      setLoadingStage('error');
+      return;
+    }
+
+    setLoadingStage('preparing');
+    window.setTimeout(() => {
+      if (!viewer.isDestroyed()) {
+        setLoadingStage('ready');
+      }
+    }, 350);
+  }, []);
+
+  // Initialize single Cesium Viewer cleanly
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || viewerRef.current) return;
+
+    (window as unknown as { CESIUM_BASE_URL?: string }).CESIUM_BASE_URL = '/cesium/';
+    (Cesium.buildModuleUrl as unknown as { setBaseUrl?: (u: string) => void }).setBaseUrl?.('/cesium/');
+
+    if (!hasWebGLSupport()) {
+      onWebGLErrorRef.current('WebGL graphics acceleration is unavailable in this browser.');
+      return;
+    }
+
+    const ionToken = import.meta.env.VITE_CESIUM_ION_TOKEN as string | undefined;
+    if (ionToken && ionToken.trim().length > 0) {
+      Cesium.Ion.defaultAccessToken = ionToken.trim();
+    }
+
+    let viewer: Cesium.Viewer;
+    try {
+      setLoadingStage('initializing');
+      viewer = new Cesium.Viewer(container, {
+        baseLayer: false,
+        geocoder: false,
+        baseLayerPicker: false,
+        homeButton: false,
+        sceneModePicker: false,
+        navigationHelpButton: false,
+        animation: false,
+        timeline: false,
+        fullscreenButton: false,
+        vrButton: false,
+        infoBox: false,
+        selectionIndicator: false,
+        showRenderLoopErrors: false,
+        shadows: false,
+        shouldAnimate: true,
+        requestRenderMode: false,
+        msaaSamples: 1,
+        contextOptions: {
+          webgl: {
+            alpha: false,
+            antialias: true,
+            powerPreference: 'high-performance',
+          },
+        },
+      });
+    } catch (err) {
+      onWebGLErrorRef.current(
+        err instanceof Error ? err.message : 'Failed to initialize 3D geospatial engine.'
+      );
+      return;
+    }
+
+    viewerRef.current = viewer;
+    setViewerInstance(viewer);
+
+    const isMobile = window.innerWidth < 768;
+    viewer.useBrowserRecommendedResolution = true;
+    viewer.resolutionScale = isMobile ? 0.9 : 1.0;
+
+    const scene = viewer.scene;
+    scene.backgroundColor = Cesium.Color.BLACK;
+    scene.globe.baseColor = Cesium.Color.fromCssColorString('#0a1b33');
+    scene.globe.enableLighting = false;
+    scene.globe.showGroundAtmosphere = true;
+    scene.globe.atmosphereLightIntensity = 16.0;
+    scene.globe.maximumScreenSpaceError = isMobile ? 2.4 : 1.5;
+    scene.globe.tileCacheSize = isMobile ? 120 : 450;
+    scene.fog.enabled = true;
+    scene.fog.density = 0.0001;
+    scene.fog.minimumBrightness = 0.08;
+    scene.pickTranslucentDepth = false;
+
+    if (scene.skyBox) scene.skyBox.show = true;
+    if (scene.skyAtmosphere) {
+      scene.skyAtmosphere.show = true;
+      scene.skyAtmosphere.hueShift = 0.0;
+      scene.skyAtmosphere.saturationShift = 0.1;
+      scene.skyAtmosphere.brightnessShift = 0.06;
+    }
+    if (scene.sun) scene.sun.show = !isMobile;
+    if (scene.moon) scene.moon.show = false;
+
+    viewer.clock.currentTime = Cesium.JulianDate.fromIso8601('2026-04-15T06:45:00Z');
+    viewer.clock.multiplier = 0;
+
+    const startPose = sampleHomeCameraJourney(scrollProgressRef.current);
+    applyCameraPose(viewer, startPose, mapModeRef.current);
+
+    // Keep mouse wheel free for Lenis scroll journey; allow rotate, pan & right-drag/pinch zoom + HUD +/- buttons
+    const ctrl = scene.screenSpaceCameraController;
+    ctrl.enableInputs = true;
+    ctrl.enableRotate = true;
+    ctrl.enableTranslate = true;
+    ctrl.enableTilt = true;
+    ctrl.enableZoom = true;
+    ctrl.zoomEventTypes = [Cesium.CameraEventType.RIGHT_DRAG, Cesium.CameraEventType.PINCH];
+    ctrl.minimumZoomDistance = 35;
+    ctrl.maximumZoomDistance = 26_000_000;
+
+    const canvasEl = scene.canvas;
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      if (!viewer.isDestroyed()) {
+        setImageryError('WebGL rendering context was interrupted. Click Retry to restore the globe.');
+        setLoadingStage('error');
+      }
+    };
+    const handleContextRestored = () => {
+      if (!viewer.isDestroyed()) {
+        setImageryError(null);
+        setLoadingStage('ready');
+        viewer.useDefaultRenderLoop = true;
+        viewer.scene.requestRender();
+      }
+    };
+    canvasEl.addEventListener('webglcontextlost', handleContextLost);
+    canvasEl.addEventListener('webglcontextrestored', handleContextRestored);
+
+    const removeRenderError = scene.renderError.addEventListener((_s: any, err: any) => {
+      const msg = err instanceof Error ? err.message : String(err || '3D render error');
+      if (!viewer.isDestroyed()) {
+        setImageryError(`Geospatial viewport paused (${msg}). Click Retry to reload.`);
+        setLoadingStage('error');
+      }
+    });
+
+    let disposed = false;
+    const initProviders = async () => {
+      applyCesiumTerrain(viewer);
+      if (!disposed) {
+        await loadSatelliteLayers(viewer);
+      }
+    };
+    void initProviders();
+
+    const emitLiveTelemetry = (pending = 0) => {
+      if (viewer.isDestroyed()) return;
+      const poseNow = sampleHomeCameraJourney(scrollProgressRef.current);
+      const liveCoords = readLiveCameraCoords(viewer);
+      onTelemetryRef.current({
+        pose: poseNow,
+        liveCoords,
+        tileLoadPending: pending,
+        imageryReady: viewer.imageryLayers.length > 0,
+        loadingStage: pending === 0 ? 'ready' : 'loading_imagery',
+        isInteractingFree: scrollProgressRef.current >= 0.78,
+      });
+    };
+
+    const removeTileListener = scene.globe.tileLoadProgressEvent.addEventListener((pending: number) => {
+      const now = performance.now();
+      if (now - lastTelemetryEmitRef.current > 120 || pending === 0) {
+        lastTelemetryEmitRef.current = now;
+        emitLiveTelemetry(pending);
+      }
+    });
+
+    viewer.camera.percentageChanged = 0.04;
+    const removeCamChanged = viewer.camera.changed.addEventListener(() => {
+      const now = performance.now();
+      if (now - lastTelemetryEmitRef.current > 90) {
+        lastTelemetryEmitRef.current = now;
+        emitLiveTelemetry(0);
+      }
+    });
+
+    // Plot Hover & Click Picking (active only when a corridor location is selected)
+    const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
+    let lastHoverPickMs = 0;
+    handler.setInputAction((movement: Cesium.ScreenSpaceEventHandler.MotionEvent) => {
+      if (viewer.isDestroyed()) return;
+      if (!selectedLocationRef.current) {
+        if (hoveredPlotRef.current) {
+          hoveredPlotRef.current = null;
+          setHoveredPlot(null);
+        }
+        scene.canvas.style.cursor = 'grab';
+        return;
+      }
+
+      const now = performance.now();
+      if (now - lastHoverPickMs < 75) return;
+      lastHoverPickMs = now;
+
+      try {
+        const picked = scene.pick(movement.endPosition);
+        const pickedEntity = Cesium.defined(picked) ? (picked.id as Cesium.Entity | undefined) : undefined;
+        const plotNum = pickedEntity?.properties?.plotNumber?.getValue?.(Cesium.JulianDate.now()) as
+          | string
+          | undefined;
+
+        if (plotNum && plotsMapRef.current.has(String(plotNum))) {
+          const rec = plotsMapRef.current.get(String(plotNum)) || null;
+          scene.canvas.style.cursor = 'pointer';
+          setCursorPos({ x: movement.endPosition.x, y: movement.endPosition.y });
+          if (hoveredPlotRef.current?.plotNumber !== rec?.plotNumber) {
+            hoveredPlotRef.current = rec;
+            setHoveredPlot(rec);
+          }
+        } else {
+          scene.canvas.style.cursor = 'grab';
+          if (hoveredPlotRef.current) {
+            hoveredPlotRef.current = null;
+            setHoveredPlot(null);
+          }
+        }
+      } catch {
+        // Ignore transient pick error during camera flight
+      }
+    }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+    handler.setInputAction((click: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
+      if (viewer.isDestroyed() || !selectedLocationRef.current) return;
+      try {
+        const picked = scene.pick(click.position);
+        const pickedEntity = Cesium.defined(picked) ? (picked.id as Cesium.Entity | undefined) : undefined;
+        const plotNum = pickedEntity?.properties?.plotNumber?.getValue?.(Cesium.JulianDate.now()) as
+          | string
+          | undefined;
+        if (!plotNum) return;
+
+        const record = plotsMapRef.current.get(String(plotNum));
+        if (record) {
+          onSelectPlotRef.current(record);
+        }
+      } catch {
+        // Ignore transient pick errors
+      }
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (!viewer.isDestroyed()) {
+        viewer.resize();
+      }
+    });
+    resizeObserver.observe(container);
+
+    const handleResize = () => {
+      if (!viewer.isDestroyed()) viewer.resize();
+    };
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      disposed = true;
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', handleResize);
+      if (typeof removeRenderError === 'function') removeRenderError();
+      canvasEl.removeEventListener('webglcontextlost', handleContextLost);
+      canvasEl.removeEventListener('webglcontextrestored', handleContextRestored);
+      handler.destroy();
+      removeTileListener();
+      removeCamChanged();
+      setViewerInstance(null);
+      if (!viewer.isDestroyed()) {
+        viewer.destroy();
+      }
+      viewerRef.current = null;
+    };
+  }, [loadSatelliteLayers, retrySeq]);
+
+  // Render clean subtle corridor ring when a DB location without polygons is opened
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+
+    const ringId = 'home-selected-corridor-ring';
+    viewer.entities.removeById(ringId);
+
+    if (selectedLocation && venturePlots.length === 0) {
+      viewer.entities.add({
+        id: ringId,
+        position: Cesium.Cartesian3.fromDegrees(selectedLocation.longitude, selectedLocation.latitude, 8),
+        point: {
+          pixelSize: 12,
+          color: Cesium.Color.fromCssColorString('#31C6E8'),
+          outlineColor: Cesium.Color.WHITE,
+          outlineWidth: 2,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+        ellipse: {
+          height: 2,
+          semiMajorAxis: 85,
+          semiMinorAxis: 85,
+          material: Cesium.Color.fromCssColorString('#31C6E8').withAlpha(0.14),
+          outline: true,
+          outlineColor: Cesium.Color.fromCssColorString('#38BDF8').withAlpha(0.95),
+          outlineWidth: 2,
+        },
+      });
+    }
+
+    return () => {
+      if (!viewer.isDestroyed()) {
+        viewer.entities.removeById(ringId);
+      }
+    };
+  }, [selectedLocation, venturePlots.length, viewerInstance]);
+
+  // Drive Camera, Cloud Layer, and Labels on scrollProgress updates
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+
+    const p = Math.max(0, Math.min(1, scrollProgress));
+    const prevP = prevScrollAppliedRef.current;
+    const scrollChanged = Math.abs(p - prevP) > 0.0005;
+    prevScrollAppliedRef.current = p;
+
+    const pose = sampleHomeCameraJourney(p);
+
+    if (p < 0.89 && prevP >= 0.89 && (selectedLocationRef.current || selectedPlotRef.current)) {
+      if (selectedPlotRef.current) onSelectPlotRef.current(null);
+      if (selectedLocationRef.current) onSelectLocationRef.current(null);
+    }
+
+    if (scrollChanged && !selectedLocationRef.current && (!selectedPlotRef.current || p < 0.94)) {
+      applyCameraPose(viewer, pose, mapMode);
+    }
+
+    if (cloudLayerRef.current) {
+      if (mapMode === '2d' || pose.altitude < 80_000 || selectedLocationRef.current) {
+        cloudLayerRef.current.alpha = 0.0;
+      } else {
+        const tCloud = Math.min(1, Math.max(0, (pose.altitude - 80_000) / 1_200_000));
+        cloudLayerRef.current.alpha = 0.36 * tCloud;
+      }
+    }
+
+    if (labelsLayerRef.current) {
+      let labelAlpha = 0;
+      if (mapMode === '2d') {
+        labelAlpha = selectedLocationRef.current ? 0.35 : pose.altitude < 12_000_000 ? 0.88 : 0.42;
+      } else if (!selectedLocationRef.current && p > 0.38 && pose.altitude < 8_000_000 && pose.altitude > 2_500) {
+        const fadeIn = Math.min(1, (8_000_000 - pose.altitude) / 2_800_000);
+        const fadeOut = Math.min(1, (pose.altitude - 2_500) / 10_000);
+        labelAlpha = 0.9 * fadeIn * fadeOut;
+      }
+      labelsLayerRef.current.alpha = labelAlpha;
+    }
+
+    onTelemetryRef.current({
+      pose,
+      liveCoords: readLiveCameraCoords(viewer),
+      tileLoadPending: 0,
+      imageryReady: viewer.imageryLayers.length > 0,
+      loadingStage,
+      isInteractingFree: p >= 0.78 || Boolean(selectedLocationRef.current),
+    });
+  }, [scrollProgress, mapMode, loadingStage, selectedLocation]);
+
+  // Smooth Camera Flight when visitor clicks a Location Pin (or returns to overview)
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    const prevLocId = prevSelectedLocationIdRef.current;
+    const nextLocId = selectedLocation?.id ?? null;
+    prevSelectedLocationIdRef.current = nextLocId;
+
+    if (!viewer || viewer.isDestroyed() || viewer.scene.mode === Cesium.SceneMode.MORPHING) return;
+
+    if (selectedLocation && prevLocId !== nextLocId) {
+      if (selectedPlotRef.current) return;
+      if (mapMode === '2d') {
+        viewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(
+            selectedLocation.longitude,
+            selectedLocation.latitude,
+            Math.max(280, selectedLocation.cameraAltitudeM)
+          ),
+          orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+          duration: reducedMotion ? 0.25 : 1.35,
+        });
+      } else {
+        const targetCart = Cesium.Cartesian3.fromDegrees(
+          selectedLocation.longitude,
+          selectedLocation.latitude,
+          0
+        );
+        viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(targetCart, 95), {
+          offset: new Cesium.HeadingPitchRange(
+            Cesium.Math.toRadians(selectedLocation.cameraHeadingDeg),
+            Cesium.Math.toRadians(selectedLocation.cameraPitchDeg),
+            selectedLocation.cameraAltitudeM
+          ),
+          duration: reducedMotion ? 0.25 : 1.45,
+        });
+      }
+    } else if (!selectedLocation && prevLocId !== null && scrollProgressRef.current >= 0.89) {
+      const targetPose = sampleHomeCameraJourney(scrollProgressRef.current);
+      if (mapMode === '2d') {
+        viewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(
+            targetPose.longitude,
+            targetPose.latitude,
+            targetPose.altitude
+          ),
+          orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+          duration: reducedMotion ? 0.25 : 1.05,
+        });
+      } else {
+        const worldEye = computeEnuCameraEye(
+          targetPose.longitude,
+          targetPose.latitude,
+          targetPose.altitude,
+          targetPose.headingDeg,
+          targetPose.pitchDeg
+        );
+        viewer.camera.flyTo({
+          destination: worldEye,
+          orientation: {
+            heading: Cesium.Math.toRadians(targetPose.headingDeg),
+            pitch: Cesium.Math.toRadians(targetPose.pitchDeg),
+            roll: 0,
+          },
+          duration: reducedMotion ? 0.25 : 1.15,
+        });
+      }
+    }
+  }, [selectedLocation, mapMode, reducedMotion]);
+
+  // Smooth Camera Focus on Plot Selection
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed() || !selectedPlot || !activePropertyAnchor) return;
+    flyHomeCameraToPlot(viewer, selectedPlot, activePropertyAnchor, mapMode, reducedMotion);
+  }, [selectedPlot, activePropertyAnchor, mapMode, reducedMotion]);
+
+  // Return to Active Venture View or Reset Regional Locations View
+  useEffect(() => {
+    if (returnToVentureTrigger === 0) return;
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+
+    const loc = selectedLocationRef.current;
+    if (!loc) {
+      const targetPose = sampleHomeCameraJourney(scrollProgressRef.current);
+      if (mapMode === '2d') {
+        viewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(
+            targetPose.longitude,
+            targetPose.latitude,
+            Math.max(240, targetPose.altitude)
+          ),
+          orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+          duration: reducedMotion ? 0.2 : 0.85,
+        });
+      } else {
+        const worldEye = computeEnuCameraEye(
+          targetPose.longitude,
+          targetPose.latitude,
+          targetPose.altitude,
+          targetPose.headingDeg,
+          targetPose.pitchDeg
+        );
+        viewer.camera.flyTo({
+          destination: worldEye,
+          orientation: {
+            heading: Cesium.Math.toRadians(targetPose.headingDeg),
+            pitch: Cesium.Math.toRadians(targetPose.pitchDeg),
+            roll: 0,
+          },
+          duration: reducedMotion ? 0.2 : 0.85,
+        });
+      }
+      return;
+    }
+
+    if (mapMode === '2d') {
+      viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(
+          loc.longitude,
+          loc.latitude,
+          Math.max(280, loc.cameraAltitudeM)
+        ),
+        orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+        duration: reducedMotion ? 0.2 : 0.85,
+      });
+    } else {
+      const targetCart = Cesium.Cartesian3.fromDegrees(loc.longitude, loc.latitude, 0);
+      viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(targetCart, 95), {
+        offset: new Cesium.HeadingPitchRange(
+          Cesium.Math.toRadians(loc.cameraHeadingDeg),
+          Cesium.Math.toRadians(loc.cameraPitchDeg),
+          loc.cameraAltitudeM
+        ),
+        duration: reducedMotion ? 0.2 : 0.95,
+      });
+    }
+  }, [returnToVentureTrigger, mapMode, reducedMotion]);
+
+  // True 2D <-> 3D Map Mode Switching preserving coordinates
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+    if (lastMorphModeRef.current === mapMode) return;
+    lastMorphModeRef.current = mapMode;
+
+    const currentPose = sampleHomeCameraJourney(scrollProgressRef.current);
+    const activeLoc = selectedLocationRef.current;
+    const inVenture = Boolean(activeLoc);
+    const targetLat =
+      selectedPlotRef.current?.anchorCentroid?.[1] ??
+      (activeLoc ? activeLoc.latitude : currentPose.latitude);
+    const targetLon =
+      selectedPlotRef.current?.anchorCentroid?.[0] ??
+      (activeLoc ? activeLoc.longitude : currentPose.longitude);
+    const targetAlt =
+      inVenture && activeLoc
+        ? selectedPlotRef.current
+          ? 145
+          : mapMode === '2d'
+          ? 300
+          : activeLoc.cameraAltitudeM
+        : currentPose.altitude;
+
+    const ctrl = viewer.scene.screenSpaceCameraController;
+    ctrl.enableTilt = mapMode === '3d';
+
+    const onMorphDone = () => {
+      if (viewer.isDestroyed()) return;
+      const poseToApply: CameraPose = {
+        ...currentPose,
+        longitude: targetLon,
+        latitude: targetLat,
+        altitude: targetAlt,
+        headingDeg: activeLoc ? activeLoc.cameraHeadingDeg : currentPose.headingDeg,
+        pitchDeg: mapMode === '2d' ? -90 : activeLoc ? activeLoc.cameraPitchDeg : currentPose.pitchDeg,
+      };
+      applyCameraPose(viewer, poseToApply, mapMode);
+      viewer.scene.morphComplete.removeEventListener(onMorphDone);
+    };
+
+    viewer.scene.morphComplete.addEventListener(onMorphDone);
+    if (mapMode === '2d') {
+      viewer.scene.morphTo2D(0.45);
+    } else {
+      viewer.scene.morphTo3D(0.45);
+    }
+  }, [mapMode]);
+
+  // Manual + / - Zoom In / Zoom Out buttons
+  useEffect(() => {
+    if (!zoomStepTrigger) return;
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+    if (viewer.scene.mode === Cesium.SceneMode.MORPHING) return;
+
+    const carto = viewer.camera.positionCartographic;
+    const currentHeight = Math.max(45, carto?.height || 1000);
+    const step = currentHeight * 0.35;
+
+    if (zoomStepTrigger.direction === 'in') {
+      viewer.camera.zoomIn(Math.min(step, Math.max(20, currentHeight - 45)));
+    } else {
+      viewer.camera.zoomOut(Math.min(step * 1.35, 22_000_000 - currentHeight));
+    }
+  }, [zoomStepTrigger]);
+
+  const showLocationPins = !introActive && !selectedLocation && scrollProgress >= 0.78;
+
+  const loadingText =
+    loadingStage === 'initializing'
+      ? 'Loading Global Experience'
+      : loadingStage === 'loading_imagery'
+      ? 'Loading Satellite Imagery'
+      : 'Preparing Geographical View';
+
+  return (
+    <div
+      className={`relative h-full w-full overflow-hidden bg-[#000000] ${
+        scrollProgress < 0.14 ? 'hero-hide-credits' : ''
+      }`}
+    >
+      <div
+        ref={containerRef}
+        className="h-full w-full"
+        aria-label="GRACE SRK Interactive 3D Earth and Venture Map"
+      />
+
+      {/* Interactive Regional Corridor Location Pins */}
+      <HomeLocationPinsOverlay
+        viewer={viewerInstance}
+        locations={locations}
+        highlightedLocationId={highlightedLocationId}
+        visible={showLocationPins}
+        onHoverLocation={onHoverLocation}
+        onSelectLocation={(loc) => {
+          onHoverLocation(loc.id);
+          onSelectLocation(loc);
+        }}
+      />
+
+      {/* Live 3D Venture & Plots Render STRICTLY after clicking a Location Pin */}
+      {viewerInstance && selectedLocation && activePropertyAnchor && venturePlots.length > 0 && (
+        <CesiumVentureLayer
+          viewer={viewerInstance}
+          propertyAnchor={activePropertyAnchor}
+          plots={venturePlots}
+          roads={ventureRoads}
+          parks={ventureParks}
+          ventureBounds={ventureBounds}
+          layoutObjects={ventureLayoutObjects}
+          selectedPlotNumber={selectedPlot?.plotNumber || null}
+          hoveredPlotNumber={hoveredPlot?.plotNumber || null}
+          matchingPlotSet={null}
+          isFilterActive={false}
+          detailTier="near"
+          onTerrainInfoChange={() => {}}
+        />
+      )}
+
+      {/* Subtle Loading Banner (only shown past Hero if imagery/scene is still preparing) */}
+      {!introActive && scrollProgress >= 0.14 && loadingStage !== 'ready' && loadingStage !== 'error' && (
+        <div className="pointer-events-none fixed left-1/2 top-24 z-30 -translate-x-1/2">
+          <div className="flex items-center gap-2.5 rounded-full border border-white/15 bg-[#050505]/85 px-4 py-2 text-xs font-medium tracking-wide text-white shadow-xl backdrop-blur-md">
+            <span className="h-2 w-2 animate-ping rounded-full bg-[#31C6E8]" />
+            <span>{loadingText}…</span>
+          </div>
+        </div>
+      )}
+
+      {/* Explicit Error & Retry Overlay */}
+      {imageryError && loadingStage === 'error' && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#050505]/85 px-6 backdrop-blur-md">
+          <div className="max-w-md rounded-2xl border border-white/15 bg-[#0A0F1A] p-6 text-center text-white shadow-2xl">
+            <AlertTriangle className="mx-auto h-9 w-9 text-[#31C6E8]" />
+            <h3 className="mt-3 font-display text-2xl font-semibold">
+              Geographical Imagery Interrupted
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-white/75">{imageryError}</p>
+            <button
+              type="button"
+              onClick={() => setRetrySeq((s) => s + 1)}
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#142F80] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#1a3da1]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry Map Load
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Plot Hover Tooltip */}
+      {hoveredPlot && selectedLocation && !introActive && (
+        <div
+          className="pointer-events-none fixed z-30 rounded-lg border border-white/15 bg-[#050505]/90 px-3 py-2 text-xs text-white shadow-2xl backdrop-blur-md"
+          style={{
+            left: Math.min(window.innerWidth - 210, cursorPos.x + 16),
+            top: Math.max(16, cursorPos.y - 50),
+          }}
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{
+                backgroundColor:
+                  hoveredPlot.status === 'available'
+                    ? '#00C853'
+                    : hoveredPlot.status === 'booked'
+                    ? '#FFD600'
+                    : hoveredPlot.status === 'sold'
+                    ? '#F44336'
+                    : hoveredPlot.status === 'registered'
+                    ? '#2196F3'
+                    : '#FF9800',
+              }}
+            />
+            <span>Plot {hoveredPlot.plotNumber}</span>
+            <span className="text-[10px] uppercase tracking-wider text-[#31C6E8]">
+              {hoveredPlot.availabilityStatus || hoveredPlot.status}
+            </span>
+          </div>
+          <div className="mt-0.5 text-[11px] text-white/75">
+            {hoveredPlot.dimensions || 'Plot'} · {hoveredPlot.areaSqYards} {hoveredPlot.unit || 'sq.yd'} · {hoveredPlot.facing}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

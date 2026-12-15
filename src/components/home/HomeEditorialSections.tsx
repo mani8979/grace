@@ -1,0 +1,601 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle2,
+  Loader2,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Sparkles,
+} from 'lucide-react';
+import { useSiteData } from '../../context/SiteDataContext';
+import { dispatchEnquiryPayload, validateContactBasics } from '../../utils/enquirySubmission';
+import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
+import type { HomeCorridorPin } from './homeJourneyConfig';
+
+interface HomeEditorialSectionsProps {
+  locations: HomeCorridorPin[];
+  enquireContext: {
+    plotNumber: string;
+    propertyTitle: string;
+    propertyId?: string;
+  } | null;
+  onOpenVentureMap: (mode?: '3d' | '2d', locationId?: string) => void;
+}
+
+export function HomeEditorialSections({
+  locations,
+  enquireContext,
+  onOpenVentureMap,
+}: HomeEditorialSectionsProps) {
+  const { settings, properties, loading } = useSiteData();
+
+  const [formName, setFormName] = useState('');
+  const [formPhone, setFormPhone] = useState('');
+  const [formEmail, setFormEmail] = useState('');
+  const [formMessage, setFormMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!enquireContext) return;
+    setSubmitted(false);
+    setSubmitError(null);
+    setFieldErrors({});
+    setFormMessage(
+      `I would like official dimensions, tariff, and availability details for Plot ${enquireContext.plotNumber} in ${enquireContext.propertyTitle}.`
+    );
+  }, [enquireContext]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+
+    const errors = validateContactBasics({
+      name: formName,
+      phone: formPhone,
+      email: formEmail,
+      message: formMessage,
+    });
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    setFieldErrors({});
+    setSubmitting(true);
+    try {
+      await dispatchEnquiryPayload({
+        name: formName.trim(),
+        phone: formPhone.trim(),
+        email: formEmail.trim(),
+        message: formMessage.trim(),
+        sourcePage: 'home',
+        enquiryType: 'Property Enquiry',
+        propertyId: enquireContext?.propertyId,
+        projectTitle: enquireContext?.propertyTitle,
+        plotNo: enquireContext?.plotNumber,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to record your enquiry right now. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const featuredCards = locations.slice(0, 3);
+  const contact = settings?.contact;
+  const homeCopy = settings?.home;
+  const brand = settings?.brand;
+
+  const whatsappDigits = contact?.whatsappNumber?.replace(/\D/g, '') || '';
+  const whatsappUrl = whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+        contact?.whatsappDefaultMessage ||
+          'Hello Grace SRK Builders & Developers, I would like information about your residential plots in Visakhapatnam.'
+      )}`
+    : null;
+
+  return (
+    <div id="editorial-content" className="relative z-30 bg-white">
+      {/* SECTION 2: ABOUT GRACE SRK */}
+      <section
+        id="about"
+        className="home-cinematic-shell border-t border-[#142F80]/10 bg-white py-24 text-[#050505] sm:py-32"
+      >
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-12 lg:px-10">
+          <div className="lg:col-span-5">
+            <div className="rounded-3xl border border-[#142F80]/10 bg-[#F4F6F8] p-10 sm:p-12">
+              <img
+                src="/brand/logo-stacked-color.png"
+                alt="GRACE SRK Builders & Developers Official Crest"
+                className="mx-auto max-h-64 w-auto object-contain"
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#142F80]">
+              {homeCopy?.companyIntroEyebrow || 'About GRACE SRK'}
+            </p>
+            <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[#050505] sm:text-5xl">
+              {homeCopy?.companyIntroHeading ||
+                'Grounded in real geography. Built for generations.'}
+            </h2>
+            <p className="mt-6 text-base leading-relaxed text-[#050505]/75 sm:text-lg">
+              {homeCopy?.companyIntroText ||
+                'GRACE SRK Builders & Developers approaches real-estate development with architectural discipline and geospatial clarity. Rather than abstract brochures, we invite every landowner and investor to experience each venture from orbit down to the exact street width, facing, and plot boundary.'}
+            </p>
+
+            <div className="mt-8 grid gap-4 sm:grid-cols-3">
+              <div className="rounded-2xl border border-[#142F80]/10 bg-[#F4F6F8] p-5">
+                <div className="font-display text-3xl font-semibold text-[#142F80]">100%</div>
+                <div className="mt-1 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
+                  Survey-Led Layouts
+                </div>
+              </div>
+              <div className="rounded-2xl border border-[#142F80]/10 bg-[#F4F6F8] p-5">
+                <div className="font-display text-3xl font-semibold text-[#142F80]">3D + 2D</div>
+                <div className="mt-1 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
+                  Live GeoJSON Inspection
+                </div>
+              </div>
+              <div className="rounded-2xl border border-[#142F80]/10 bg-[#F4F6F8] p-5">
+                <div className="font-display text-3xl font-semibold text-[#142F80]">
+                  {properties.length > 0 ? properties.length : 'AP'}
+                </div>
+                <div className="mt-1 text-xs font-medium uppercase tracking-wider text-[#050505]/65">
+                  {properties.length > 0
+                    ? 'Active Vizag Developments'
+                    : `${brand?.state || 'Andhra Pradesh'} Focus`}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link
+                to="/about"
+                className="inline-flex items-center gap-2 rounded-full border border-[#142F80]/20 bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#142F80] transition hover:border-[#142F80] hover:bg-[#F4F6F8]"
+              >
+                <span>Our Vision &amp; Engineering Standards</span>
+                <ArrowUpRight className="h-4 w-4 text-[#31C6E8]" />
+              </Link>
+              <Link
+                to="/land-development"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#050505]/70 transition hover:text-[#142F80]"
+              >
+                <span>Development Standards</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* PRESERVED SECTION: VISAKHAPATNAM LAND SHOWCASE (UNCHANGED) */}
+      <div id="showcase" className="border-t border-[#142F80]/10 bg-white text-[#55565A]">
+        <LandMarqueeShowcase />
+      </div>
+
+      {/* SECTION 3: OUR DEVELOPMENTS */}
+      <section id="projects" className="home-cinematic-shell bg-[#F4F6F8] py-24 text-[#050505] sm:py-28">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div className="max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#142F80]">
+                Our Developments
+              </p>
+              <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[#050505] sm:text-5xl">
+                Curated Residential &amp; Plotted Ventures
+              </h2>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <Link
+                to="/properties"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#142F80]/20 bg-white px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#142F80] transition hover:border-[#142F80]"
+              >
+                View All Properties
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => onOpenVentureMap('3d')}
+                className="inline-flex items-center gap-2 rounded-full bg-[#142F80] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-[#1a3da1]"
+              >
+                Launch 3D Venture View
+                <ArrowUpRight className="h-4 w-4 text-[#31C6E8]" />
+              </button>
+            </div>
+          </div>
+
+          {loading && featuredCards.length === 0 ? (
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {[0, 1, 2].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="h-80 animate-pulse rounded-3xl border border-[#142F80]/10 bg-white/80 p-7"
+                />
+              ))}
+            </div>
+          ) : featuredCards.length === 0 ? (
+            <div className="mt-12 rounded-3xl border border-[#142F80]/10 bg-white p-10 text-center">
+              <h3 className="font-display text-2xl font-semibold text-[#050505]">
+                New Visakhapatnam Developments Publishing Soon
+              </h3>
+              <p className="mt-2 text-sm text-[#050505]/70">
+                Browse the properties catalog or submit an advisory enquiry below.
+              </p>
+              <Link
+                to="/properties"
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#142F80] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white"
+              >
+                Explore Properties Directory
+                <ArrowUpRight className="h-4 w-4 text-[#31C6E8]" />
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {featuredCards.map((loc, i) => (
+                <article
+                  key={loc.id}
+                  className="flex flex-col justify-between rounded-3xl border border-[#142F80]/10 bg-white p-7 shadow-[0_14px_40px_rgba(5,5,5,0.04)] transition hover:-translate-y-1 hover:border-[#31C6E8]/60"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#142F80]">
+                        Location {loc.code} · {loc.name}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                          i === 0
+                            ? 'bg-[#31C6E8]/15 text-[#142F80]'
+                            : 'bg-[#F4F6F8] text-[#050505]/70'
+                        }`}
+                      >
+                        {loc.hasInteractiveLayout ? 'Interactive 3D Pin' : loc.status}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 font-display text-3xl font-semibold text-[#050505]">
+                      {loc.ventureTitle}
+                    </h3>
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#050505]/60">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#31C6E8]" />
+                      {loc.subtitle}
+                    </p>
+                    <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-[#050505]/75">
+                      {loc.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 border-t border-[#142F80]/10 pt-5">
+                    <div className="flex flex-wrap gap-2">
+                      {loc.highlights.map((spec) => (
+                        <span
+                          key={spec}
+                          className="rounded-lg bg-[#F4F6F8] px-2.5 py-1 text-[11px] font-medium text-[#050505]/75"
+                        >
+                          {spec}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpenVentureMap('3d', loc.id)}
+                        className="flex-1 rounded-xl bg-[#050505] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#142F80]"
+                      >
+                        Load 3D Property
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenVentureMap('2d', loc.id)}
+                        className="rounded-xl border border-[#142F80]/20 px-4 py-2.5 text-xs font-semibold text-[#142F80] transition hover:bg-[#F4F6F8]"
+                      >
+                        2D Map
+                      </button>
+                      <Link
+                        to={`/properties/${loc.slug}`}
+                        className="inline-flex items-center justify-center rounded-xl border border-[#142F80]/20 px-3 py-2.5 text-xs font-semibold text-[#050505]/80 transition hover:border-[#142F80] hover:text-[#142F80]"
+                        aria-label={`View full details for ${loc.ventureTitle}`}
+                        title="Open full property page"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* SECTION 4: CONTACT AND ENQUIRY */}
+      <section id="contact" className="home-cinematic-shell bg-white py-24 text-[#050505] sm:py-28">
+        <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-12 lg:px-10">
+          <div className="lg:col-span-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[#142F80]">
+              Contact &amp; Enquiry
+            </p>
+            <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[#050505] sm:text-5xl">
+              Schedule a Site Briefing or Request Official Survey Files
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-[#050505]/75">
+              Connect with the GRACE SRK advisory team in Visakhapatnam for verified plot
+              availability, site visits, or layout documentation.
+            </p>
+
+            <div className="mt-8 space-y-4 text-sm text-[#050505]/80">
+              <div className="flex items-start gap-3">
+                <Phone className="mt-0.5 h-4 w-4 text-[#142F80]" />
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#050505]/50">
+                    Advisory Desk
+                  </div>
+                  <div>
+                    {contact?.phone ? (
+                      <a href={`tel:${contact.phone.replace(/\s+/g, '')}`} className="hover:text-[#142F80]">
+                        {contact.phone}
+                      </a>
+                    ) : (
+                      'Request a call via the enquiry form'
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Mail className="mt-0.5 h-4 w-4 text-[#142F80]" />
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#050505]/50">
+                    Email
+                  </div>
+                  <div>
+                    {contact?.email ? (
+                      <a href={`mailto:${contact.email}`} className="hover:text-[#142F80]">
+                        {contact.email}
+                      </a>
+                    ) : (
+                      'Online Advisory Portal Active'
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <MapPin className="mt-0.5 h-4 w-4 text-[#142F80]" />
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#050505]/50">
+                    Office
+                  </div>
+                  <div>
+                    {contact?.officeAddress ||
+                      'Visakhapatnam, Andhra Pradesh — Appointments & Guided Site Visits'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  WhatsApp Enquiry
+                </a>
+              )}
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#142F80]/20 px-4 py-2 text-xs font-semibold text-[#142F80] transition hover:bg-[#F4F6F8]"
+              >
+                Schedule Site Visit
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="rounded-3xl border border-[#142F80]/12 bg-[#F4F6F8] p-7 sm:p-10"
+            >
+              {submitted ? (
+                <div className="flex flex-col items-center py-10 text-center">
+                  <CheckCircle2 className="h-12 w-12 text-[#22C55E]" />
+                  <h3 className="mt-4 font-display text-3xl font-semibold text-[#050505]">
+                    Enquiry Received
+                  </h3>
+                  <p className="mt-2 max-w-md text-sm text-[#050505]/70">
+                    Thank you{formName ? `, ${formName}` : ''}. Your enquiry has been recorded and
+                    routed to the GRACE SRK advisory team.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmitted(false);
+                      setFormMessage('');
+                    }}
+                    className="mt-6 rounded-full bg-[#142F80] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#1a3ca1]"
+                  >
+                    Submit Another Enquiry
+                  </button>
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="home-enquiry-name"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[#050505]/65"
+                    >
+                      Full Name
+                    </label>
+                    <input
+                      id="home-enquiry-name"
+                      type="text"
+                      required
+                      value={formName}
+                      onChange={(e) => setFormName(e.target.value)}
+                      placeholder="Your name"
+                      className="mt-1.5 w-full rounded-xl border border-[#142F80]/15 bg-white px-4 py-3 text-sm text-[#050505] focus:border-[#31C6E8] focus:outline-none"
+                    />
+                    {fieldErrors.name && (
+                      <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="home-enquiry-phone"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[#050505]/65"
+                    >
+                      Phone Number
+                    </label>
+                    <input
+                      id="home-enquiry-phone"
+                      type="tel"
+                      required
+                      value={formPhone}
+                      onChange={(e) => setFormPhone(e.target.value)}
+                      placeholder="+91 98XXX XXXXX"
+                      className="mt-1.5 w-full rounded-xl border border-[#142F80]/15 bg-white px-4 py-3 text-sm text-[#050505] focus:border-[#31C6E8] focus:outline-none"
+                    />
+                    {fieldErrors.phone && (
+                      <p className="mt-1 text-xs text-red-600">{fieldErrors.phone}</p>
+                    )}
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="home-enquiry-email"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[#050505]/65"
+                    >
+                      Email Address
+                    </label>
+                    <input
+                      id="home-enquiry-email"
+                      type="email"
+                      required
+                      value={formEmail}
+                      onChange={(e) => setFormEmail(e.target.value)}
+                      placeholder="you@domain.com"
+                      className="mt-1.5 w-full rounded-xl border border-[#142F80]/15 bg-white px-4 py-3 text-sm text-[#050505] focus:border-[#31C6E8] focus:outline-none"
+                    />
+                    {fieldErrors.email && (
+                      <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>
+                    )}
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="home-enquiry-message"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[#050505]/65"
+                    >
+                      Plot / Project Enquiry
+                    </label>
+                    <textarea
+                      id="home-enquiry-message"
+                      rows={4}
+                      required
+                      value={formMessage}
+                      onChange={(e) => setFormMessage(e.target.value)}
+                      placeholder="Specify plot number, preferred dimensions, or site visit schedule..."
+                      className="mt-1.5 w-full rounded-xl border border-[#142F80]/15 bg-white px-4 py-3 text-sm text-[#050505] focus:border-[#31C6E8] focus:outline-none"
+                    />
+                    {fieldErrors.message && (
+                      <p className="mt-1 text-xs text-red-600">{fieldErrors.message}</p>
+                    )}
+                  </div>
+
+                  {submitError && (
+                    <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700 sm:col-span-2">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
+                  <div className="sm:col-span-2">
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#142F80] px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-white transition hover:bg-[#1a3ca1] disabled:opacity-60"
+                    >
+                      {submitting ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[#31C6E8]" />
+                      ) : (
+                        <Sparkles className="h-4 w-4 text-[#31C6E8]" />
+                      )}
+                      {submitting ? 'Submitting Enquiry...' : 'Request Property Consultation'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </form>
+          </div>
+        </div>
+      </section>
+
+      {/* MINIMAL DARK FOOTER */}
+      <footer className="home-cinematic-shell border-t border-white/10 bg-[#050505] py-14 text-white">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-6 sm:flex-row sm:items-center lg:px-10">
+          <div>
+            <div className="inline-block rounded-xl bg-white px-4 py-2 shadow-sm">
+              <img
+                src="/brand/logo-horizontal-color.png"
+                alt="GRACE SRK Builders & Developers"
+                className="h-10 w-auto object-contain"
+              />
+            </div>
+            <p className="mt-3 max-w-md text-xs text-white/55">
+              {brand?.legalName || 'GRACE SRK Builders & Developers'} ·{' '}
+              {brand?.primaryMarket || 'Visakhapatnam'}, {brand?.state || 'Andhra Pradesh'}.
+              Geospatial 3D Real-Estate &amp; Survey-Led Residential Layouts.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-5 text-xs text-white/65">
+            <button
+              type="button"
+              onClick={() => onOpenVentureMap('3d')}
+              className="hover:text-[#31C6E8]"
+            >
+              3D Venture Map
+            </button>
+            <a href="#about" className="hover:text-[#31C6E8]">
+              About
+            </a>
+            <a href="#showcase" className="hover:text-[#31C6E8]">
+              Vizag Horizons
+            </a>
+            <Link to="/properties" className="hover:text-[#31C6E8]">
+              Properties
+            </Link>
+            <Link to="/land-development" className="hover:text-[#31C6E8]">
+              Engineering
+            </Link>
+            <Link to="/gallery" className="hover:text-[#31C6E8]">
+              Gallery
+            </Link>
+            <Link to="/join" className="hover:text-[#31C6E8]">
+              Join Us
+            </Link>
+            <Link to="/contact" className="hover:text-[#31C6E8]">
+              Contact
+            </Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
