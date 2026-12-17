@@ -7,7 +7,6 @@ import { AlertTriangle } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import type { GisPlot } from '../gis/types';
 import { usePageMeta } from '../utils/usePageMeta';
-import type { EnquiryType } from '../components/EnquiryForm';
 import { MobileQuickActionBar } from '../components/MobileQuickActionBar';
 import { HomeCinematicIntro } from '../components/home/HomeCinematicIntro';
 import { HomeEditorialSections } from '../components/home/HomeEditorialSections';
@@ -72,7 +71,6 @@ export function HomePage() {
   const [isStageOffscreen, setIsStageOffscreen] = useState(false);
   const [isLightSection, setIsLightSection] = useState(false);
   const [showMobileActionBar, setShowMobileActionBar] = useState(false);
-  const [mobileEnquiryType, setMobileEnquiryType] = useState<EnquiryType>('Plot Enquiry');
   const [activeSection, setActiveSection] = useState('home');
 
   const [highlightedLocationId, setHighlightedLocationId] = useState<string>('');
@@ -568,20 +566,13 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Preserved Visakhapatnam Land Showcase + Minimal Footer */}
-      <HomeEditorialSections defaultEnquiryType={mobileEnquiryType} />
+      {/* Preserved Visakhapatnam Land Showcase + Office Location + Minimal Footer */}
+      <HomeEditorialSections />
 
       {/* Sticky Mobile Action Bar (appears when Showcase rises after Globe view; hidden over cloud scroll animation) */}
       <MobileQuickActionBar
         visible={isMobileActionBarVisible}
-        onCallFallback={() => {
-          setMobileEnquiryType('Plot Enquiry');
-          scrollToElement('contact');
-        }}
-        onBookVisit={() => {
-          setMobileEnquiryType('Site Visit');
-          scrollToElement('contact-enquiry-card');
-        }}
+        onCallFallback={() => scrollToElement('contact')}
       />
     </div>
   );

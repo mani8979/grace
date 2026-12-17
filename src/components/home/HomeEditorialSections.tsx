@@ -1,41 +1,73 @@
-import { memo } from 'react';
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ArrowRight, Clock, ExternalLink, Loader2, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { siteConfig } from '../../config/siteConfig';
 import { useSiteData } from '../../context/SiteDataContext';
-import { EnquiryForm, type EnquiryType } from '../EnquiryForm';
 import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
 import { useWhatsApp } from '../WhatsAppWidget';
 import { cleanPublicText } from '../../utils/cleanPublicCopy';
 import { ResponsivePicture } from '../ResponsivePicture';
 import { SocialChannelButtons } from '../SocialChannelButtons';
+import { isValidGoogleMapsUrl } from '../../../lib/propertyMediaValidation';
+
+const VizagOfficeMap = lazy(() => import('./VizagOfficeMap'));
+
+const DUMMY_VIZAG_ADDRESS =
+  'Sample Desk Address: 3rd Floor, MVP Double Road, Sector 4, MVP Colony, Visakhapatnam — 530017, Andhra Pradesh';
+const DUMMY_VIZAG_DIRECTIONS_URL =
+  'https://www.google.com/maps/search/?api=1&query=17.7413,83.3324';
 
 /**
  * Home lower band:
  * 1. Visakhapatnam Land Showcase (synced dynamically with live Properties section listings)
- * 2. Enquiry / Query Form
- * 3. Minimal Dark Footer linking cleanly to /about, /properties, /join, /contact
+ * 2. Visakhapatnam Location Map + Office & Direct Desk
+ * 3. Minimal Dark Footer featuring Hero transparent lockup and monochrome social channels
  */
-interface HomeEditorialSectionsProps {
-  defaultEnquiryType?: EnquiryType;
-}
-
-export const HomeEditorialSections = memo(function HomeEditorialSections({
-  defaultEnquiryType = 'Plot Enquiry',
-}: HomeEditorialSectionsProps) {
+export const HomeEditorialSections = memo(function HomeEditorialSections() {
   const { settings } = useSiteData();
   const { openWhatsApp } = useWhatsApp();
+  const mapHostRef = useRef<HTMLDivElement | null>(null);
+  const [mapActive, setMapActive] = useState(false);
 
   const brand = settings?.brand;
   const contactInfo = settings?.contact;
   const phone = contactInfo?.phone || siteConfig.contact.phone;
   const email = contactInfo?.email || siteConfig.contact.email;
-  const officeAddress = contactInfo?.officeAddress || siteConfig.contact.officeAddress;
+  const officeAddress =
+    contactInfo?.officeAddress || siteConfig.contact.officeAddress || DUMMY_VIZAG_ADDRESS;
   const officeHours =
     cleanPublicText(contactInfo?.officeHours || siteConfig.contact.officeHours) ||
     'By appointment — Visakhapatnam';
   const whatsappDefault =
     contactInfo?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
+
+  const customEmbedUrl =
+    contactInfo?.googleMapsEmbedUrl && isValidGoogleMapsUrl(contactInfo.googleMapsEmbedUrl)
+      ? contactInfo.googleMapsEmbedUrl
+      : null;
+  const customDirectionsUrl =
+    contactInfo?.googleMapsDirectionsUrl &&
+    isValidGoogleMapsUrl(contactInfo.googleMapsDirectionsUrl)
+      ? contactInfo.googleMapsDirectionsUrl
+      : null;
+  const activeDirectionsUrl = customDirectionsUrl || DUMMY_VIZAG_DIRECTIONS_URL;
+  const isDummyMap = !customEmbedUrl;
+
+  useEffect(() => {
+    const el = mapHostRef.current;
+    if (!el || mapActive) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setMapActive(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '420px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [mapActive]);
 
   return (
     <div className="relative z-10 bg-white">
@@ -68,36 +100,73 @@ export const HomeEditorialSections = memo(function HomeEditorialSections({
         </div>
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-10 max-w-2xl space-y-3">
-            <div className="flex items-center gap-3">
-              <span className="h-[2px] w-6 bg-[#20B7D5]" aria-hidden="true" />
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                Enquiries &amp; Site Visits
-              </p>
-            </div>
-            <h2 className="font-heading text-3xl font-bold tracking-[-0.025em] text-[#1C2733] sm:text-4xl">
-              Have a Query? Reach Out to Us.
-            </h2>
-            <p className="text-sm leading-relaxed text-[#55565A] sm:text-[15px]">
-              Ask about plot availability, dimensions, pricing details, documentation updates, or
-              schedule a guided site visit in Visakhapatnam.
-            </p>
-          </div>
+          <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
+            {/* Representative Visakhapatnam Location Card (before Office & Direct Desk) */}
+            <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[#E2E8EF] bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                    Visakhapatnam Presence
+                  </p>
+                  <h2 className="mt-1 font-heading text-2xl font-bold tracking-[-0.02em] text-[#1C2733] sm:text-[26px]">
+                    Visakhapatnam Office Location
+                  </h2>
+                </div>
+                {isDummyMap && (
+                  <span className="rounded-full border border-[#1264A0]/25 bg-[#F7F9FB] px-3 py-1 font-heading text-[11px] font-semibold text-[#1264A0]">
+                    Sample Vizag Pin
+                  </span>
+                )}
+              </div>
 
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-            {/* Enquiry Form Card */}
-            <div
-              id="contact-enquiry-card"
-              className="rounded-2xl border border-[#E2E8EF] bg-white p-6 shadow-sm sm:p-8 lg:col-span-7 lg:p-10"
-            >
-              <EnquiryForm
-                heading="Send an Enquiry or Site Visit Request"
-                defaultEnquiryType={defaultEnquiryType}
-              />
+              <div ref={mapHostRef} className="flex-1 min-h-[290px] sm:min-h-[340px] w-full">
+                {customEmbedUrl ? (
+                  <div className="h-full min-h-[290px] sm:min-h-[340px] w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#F5F7FA]">
+                    <iframe
+                      title="Grace SRK Builders & Developers — Visakhapatnam Location Map"
+                      src={customEmbedUrl}
+                      className="h-full min-h-[290px] sm:min-h-[340px] w-full border-0"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  </div>
+                ) : mapActive ? (
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full min-h-[290px] sm:min-h-[340px] w-full items-center justify-center rounded-xl border border-[#E2E8EF] bg-[#EEF3F8] gap-2 text-[13px] text-[#173B70]">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#176BA0]" />
+                        <span>Loading Visakhapatnam Map...</span>
+                      </div>
+                    }
+                  >
+                    <VizagOfficeMap />
+                  </Suspense>
+                ) : (
+                  <div className="flex h-full min-h-[290px] sm:min-h-[340px] w-full items-center justify-center rounded-xl border border-[#E2E8EF] bg-[#EEF3F8] text-[13px] text-[#55565A]">
+                    Visakhapatnam Office Map
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8EF] bg-[#F7F9FB] px-4 py-3 text-[13px]">
+                <div className="flex items-start gap-2 text-[#55565A]">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1264A0]" />
+                  <span>{officeAddress}</span>
+                </div>
+                <a
+                  href={activeDirectionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1.5 font-heading text-[12.5px] font-semibold text-[#1264A0] hover:text-[#164B78] hover:underline"
+                >
+                  <span>Open in Google Maps</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
 
             {/* Direct Contact Summary Card */}
-            <div className="space-y-6 rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] p-6 sm:p-8 lg:col-span-5">
+            <div className="flex flex-col justify-between space-y-6 rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] p-6 sm:p-8 lg:col-span-5">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   Office &amp; Direct Desk
@@ -157,7 +226,7 @@ export const HomeEditorialSections = memo(function HomeEditorialSections({
                       Office Address
                     </p>
                     <p className="mt-0.5 leading-relaxed text-[#1C2733]">
-                      {officeAddress || 'Visakhapatnam, Andhra Pradesh'}
+                      {officeAddress}
                     </p>
                   </div>
                 </div>
@@ -199,15 +268,15 @@ export const HomeEditorialSections = memo(function HomeEditorialSections({
       <footer className="home-cinematic-shell border-t border-white/10 bg-[#050505] pt-14 pb-28 text-white md:py-14">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-6 sm:flex-row sm:items-center lg:px-10">
           <div>
-            <div className="inline-block rounded-xl bg-white px-4 py-2 shadow-sm">
+            <Link to="/" aria-label="Grace SRK Builders & Developers" className="inline-block">
               <ResponsivePicture
-                src="/brand/logo-horizontal-color.png"
+                src="/brand/grace-srk-logo-transparent.png"
                 alt="GRACE SRK Builders & Developers"
-                sizes="160px"
+                sizes="190px"
                 loading="lazy"
-                className="h-10 w-auto object-contain"
+                className="h-16 sm:h-20 w-auto object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
               />
-            </div>
+            </Link>
             <p className="mt-3 max-w-md text-xs text-white/55">
               {brand?.legalName || 'GRACE SRK Builders & Developers'} ·{' '}
               {brand?.primaryMarket || 'Visakhapatnam'}, {brand?.state || 'Andhra Pradesh'}.

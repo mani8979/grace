@@ -125,19 +125,22 @@ export function LightboxModal({
           </button>
         )}
 
-        <figure className="w-full max-h-full flex flex-col items-center justify-center min-h-0">
-          <div className="flex items-center justify-center max-h-[68vh] w-full">
+        <figure className="w-full flex flex-col items-center justify-center min-h-0">
+          <div className="w-full max-w-[min(90vw,900px)] h-[44svh] sm:h-[56vh] lg:h-[62vh] overflow-hidden rounded-xl border border-white/15 bg-[#09121F] shadow-2xl">
             <ResponsivePicture
+              key={current.src}
               src={current.src}
               alt={current.caption || current.title}
-              sizes="96vw"
+              sizes="(max-width: 640px) 92vw, 900px"
               fetchPriority="high"
-              className="max-h-[68vh] w-auto max-w-full object-contain rounded-xl border border-white/15 shadow-2xl"
+              loading="eager"
+              decoding="sync"
+              className="h-full w-full object-cover"
             />
           </div>
-          <figcaption className="mt-4 text-center max-w-2xl px-2">
+          <figcaption className="mt-4 min-h-[44px] flex flex-col items-center justify-start text-center max-w-2xl px-2">
             {current.caption && (
-              <p className="text-[14px] text-white/90 font-sans leading-relaxed">
+              <p className="text-[14px] text-white/90 font-sans leading-relaxed line-clamp-2">
                 {current.caption}
               </p>
             )}
@@ -199,10 +202,11 @@ export function LightboxModal({
                     : 'border-white/20 opacity-55 hover:opacity-90'
                 }`}
               >
-                <img
+                <ResponsivePicture
                   src={img.src}
                   alt=""
-                  loading="lazy"
+                  sizes="80px"
+                  loading="eager"
                   className="h-full w-full object-cover"
                 />
               </button>

@@ -5,7 +5,7 @@ import {
 } from '../utils/responsiveImage';
 
 export interface ResponsivePictureProps
-  extends React.ImgHTMLAttributes<HTMLImageElement> {
+  extends React.ComponentPropsWithRef<'img'> {
   src: string;
   alt: string;
   sizes?: string;
@@ -13,6 +13,8 @@ export interface ResponsivePictureProps
   cloudinaryWidths?: readonly number[];
   fallbackSrc?: string;
 }
+
+const FAILED_REMOTE_SRCS = new Set<string>();
 
 export function ResponsivePicture({
   src,
@@ -30,7 +32,9 @@ export function ResponsivePicture({
   const [failedRemoteSrc, setFailedRemoteSrc] = useState<string | null>(null);
   const resolvedFallback =
     explicitFallbackSrc || resolveCloudinaryLocalFallback(src);
-  const isFallbackActive = failedRemoteSrc === src && Boolean(resolvedFallback);
+  const isFallbackActive =
+    Boolean(resolvedFallback) &&
+    (failedRemoteSrc === src || FAILED_REMOTE_SRCS.has(src));
   const activeSrc =
     isFallbackActive && resolvedFallback ? resolvedFallback : src;
 
@@ -40,7 +44,8 @@ export function ResponsivePicture({
   const effectiveSizes = sizes ?? '100vw';
 
   const handleImgError: React.ReactEventHandler<HTMLImageElement> = (e) => {
-    if (resolvedFallback && failedRemoteSrc !== src) {
+    if (resolvedFallback && (!FAILED_REMOTE_SRCS.has(src) || failedRemoteSrc !== src)) {
+      FAILED_REMOTE_SRCS.add(src);
       setFailedRemoteSrc(src);
     }
     onError?.(e);

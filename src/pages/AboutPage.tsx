@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Compass,
   ShieldCheck,
@@ -8,6 +8,8 @@ import {
   Building2,
   Images,
   MapPin,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { usePageMeta } from '../utils/usePageMeta';
 import { SectionHeading } from '../components/SectionHeading';
@@ -44,47 +46,54 @@ const coreValues = [
   },
 ];
 
-type AlbumMainCategoryId = 'all' | 'office' | 'developments' | 'locations';
+type AlbumMainCategoryId = 'office' | 'developments' | 'engineering' | 'locations';
+
+interface AlbumCategoryDefinition {
+  id: AlbumMainCategoryId;
+  label: string;
+  subtitle: string;
+  icon: typeof Images;
+  subCategories: readonly string[];
+}
 
 interface AboutAlbumPhoto {
   id: string;
   src: string;
   title: string;
   caption: string;
-  mainCategoryId: Exclude<AlbumMainCategoryId, 'all'>;
+  mainCategoryId: AlbumMainCategoryId;
   mainCategoryLabel: string;
-  subCategory: string;
+  subCategory: string | null;
 }
 
-const MAIN_ALBUM_CATEGORIES: ReadonlyArray<{
-  id: AlbumMainCategoryId;
-  label: string;
-  subtitle: string;
-  icon: typeof Images;
-}> = [
-  {
-    id: 'all',
-    label: 'All Albums',
-    subtitle: 'Complete office, site & corridor archive',
-    icon: FolderOpen,
-  },
+const MAIN_ALBUM_CATEGORIES: ReadonlyArray<AlbumCategoryDefinition> = [
   {
     id: 'office',
     label: 'Office Photos',
     subtitle: 'Reception, consultation & planning studio',
     icon: Building2,
+    subCategories: ['Reception & Lounge', 'Client Consultation', 'Planning Studio'],
   },
   {
     id: 'developments',
-    label: 'Development Photos',
-    subtitle: 'Roads, portals, parks & site progress',
+    label: 'Layout Developments',
+    subtitle: 'Internal roads, avenues, parks & portals',
     icon: Layers,
+    subCategories: ['Internal Roads & Avenues', 'Parks & Entrance Portals'],
+  },
+  {
+    id: 'engineering',
+    label: 'Site Engineering & Survey',
+    subtitle: 'Sub-base earthworks, grading & survey marking',
+    icon: Compass,
+    subCategories: [],
   },
   {
     id: 'locations',
     label: 'Visakhapatnam Corridors',
-    subtitle: 'Coastal & Eastern Ghats regional views',
+    subtitle: 'Coastal & Eastern Ghats regional perspectives',
     icon: MapPin,
+    subCategories: [],
   },
 ];
 
@@ -136,7 +145,7 @@ const ABOUT_ALBUM_PHOTOS: ReadonlyArray<AboutAlbumPhoto> = [
     caption:
       'Grid-aligned internal roads, corner plot demarcation, and central landscaped open spaces set against hills.',
     mainCategoryId: 'developments',
-    mainCategoryLabel: 'Development Photos',
+    mainCategoryLabel: 'Layout Developments',
     subCategory: 'Internal Roads & Avenues',
   },
   {
@@ -146,7 +155,7 @@ const ABOUT_ALBUM_PHOTOS: ReadonlyArray<AboutAlbumPhoto> = [
     caption:
       'Paved residential carriageways with precast kerbs, plantation strips, and crisp plot boundary pegs.',
     mainCategoryId: 'developments',
-    mainCategoryLabel: 'Development Photos',
+    mainCategoryLabel: 'Layout Developments',
     subCategory: 'Internal Roads & Avenues',
   },
   {
@@ -156,7 +165,7 @@ const ABOUT_ALBUM_PHOTOS: ReadonlyArray<AboutAlbumPhoto> = [
     caption:
       'Heavy-duty carriageway laying and surfacing across primary layout entrance avenues.',
     mainCategoryId: 'developments',
-    mainCategoryLabel: 'Development Photos',
+    mainCategoryLabel: 'Layout Developments',
     subCategory: 'Internal Roads & Avenues',
   },
   {
@@ -166,7 +175,7 @@ const ABOUT_ALBUM_PHOTOS: ReadonlyArray<AboutAlbumPhoto> = [
     caption:
       'Stone and architectural concrete entry gate structure built for structured vehicular and pedestrian access.',
     mainCategoryId: 'developments',
-    mainCategoryLabel: 'Development Photos',
+    mainCategoryLabel: 'Layout Developments',
     subCategory: 'Parks & Entrance Portals',
   },
   {
@@ -176,28 +185,38 @@ const ABOUT_ALBUM_PHOTOS: ReadonlyArray<AboutAlbumPhoto> = [
     caption:
       'Open green recreation zones featuring turf lawns, mature avenue trees, and shaded pergola seating.',
     mainCategoryId: 'developments',
-    mainCategoryLabel: 'Development Photos',
+    mainCategoryLabel: 'Layout Developments',
     subCategory: 'Parks & Entrance Portals',
   },
   {
-    id: 'about-dev-6',
+    id: 'about-eng-1',
     src: '/images/site-progress-earthworks.jpg',
     title: 'Site Grading & Sub-Base Works',
     caption:
       'Compacted red-earth sub-base road formation and ground-level survey marking prior to surfacing.',
-    mainCategoryId: 'developments',
-    mainCategoryLabel: 'Development Photos',
-    subCategory: 'Site Earthworks & Surveying',
+    mainCategoryId: 'engineering',
+    mainCategoryLabel: 'Site Engineering & Survey',
+    subCategory: null,
   },
   {
-    id: 'about-dev-7',
+    id: 'about-eng-2',
+    src: '/images/land-surveying.jpg',
+    title: 'Precision Total Station Surveying',
+    caption:
+      'Field survey instrumentation establishing accurate contours, corner points, and boundary benchmarks.',
+    mainCategoryId: 'engineering',
+    mainCategoryLabel: 'Site Engineering & Survey',
+    subCategory: null,
+  },
+  {
+    id: 'about-eng-3',
     src: '/images/vizag-corridor-aerial.jpg',
     title: 'Suburban Layout Expansion Corridor',
     caption:
       'Developing residential belts positioned near arterial Visakhapatnam road links.',
-    mainCategoryId: 'developments',
-    mainCategoryLabel: 'Development Photos',
-    subCategory: 'Site Earthworks & Surveying',
+    mainCategoryId: 'engineering',
+    mainCategoryLabel: 'Site Engineering & Survey',
+    subCategory: null,
   },
   {
     id: 'about-loc-1',
@@ -207,7 +226,7 @@ const ABOUT_ALBUM_PHOTOS: ReadonlyArray<AboutAlbumPhoto> = [
       'Aerial view across Rushikonda and Visakhapatnam’s coastal residential corridor.',
     mainCategoryId: 'locations',
     mainCategoryLabel: 'Visakhapatnam Corridors',
-    subCategory: 'Coastal & City Growth',
+    subCategory: null,
   },
   {
     id: 'about-loc-2',
@@ -217,40 +236,58 @@ const ABOUT_ALBUM_PHOTOS: ReadonlyArray<AboutAlbumPhoto> = [
       'Broad landscape framing Visakhapatnam’s foothills and emerging residential destinations.',
     mainCategoryId: 'locations',
     mainCategoryLabel: 'Visakhapatnam Corridors',
-    subCategory: 'Coastal & City Growth',
+    subCategory: null,
+  },
+  {
+    id: 'about-loc-3',
+    src: '/images/golden-coastal-valley-development.png',
+    title: 'Coastal Corridor Sunset Outlook',
+    caption:
+      'Sunlight over Visakhapatnam’s coastal valley corridor and planned residential pockets.',
+    mainCategoryId: 'locations',
+    mainCategoryLabel: 'Visakhapatnam Corridors',
+    subCategory: null,
   },
 ];
 
 export function AboutPage() {
   const { settings } = useSiteData();
   const about = settings?.about;
-  const [activeMainCategory, setActiveMainCategory] = useState<AlbumMainCategoryId>('all');
-  const [activeSubCategory, setActiveSubCategory] = useState<string>('All');
+  const [activeMainCategory, setActiveMainCategory] = useState<AlbumMainCategoryId | null>(null);
+  const [activeSubCategory, setActiveSubCategory] = useState<string | null>(null);
+  const [loadedPhotoIds, setLoadedPhotoIds] = useState<Record<string, boolean>>({});
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const albumPanelRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedAlbumMeta = useMemo(
+    () => MAIN_ALBUM_CATEGORIES.find((cat) => cat.id === activeMainCategory) ?? null,
+    [activeMainCategory]
+  );
 
   const subCategoriesForActiveMain = useMemo(() => {
-    const matching =
-      activeMainCategory === 'all'
-        ? ABOUT_ALBUM_PHOTOS
-        : ABOUT_ALBUM_PHOTOS.filter((item) => item.mainCategoryId === activeMainCategory);
-    return ['All', ...Array.from(new Set(matching.map((item) => item.subCategory)))];
-  }, [activeMainCategory]);
+    if (!selectedAlbumMeta) return [];
+    return selectedAlbumMeta.subCategories;
+  }, [selectedAlbumMeta]);
 
   const filteredAlbumPhotos = useMemo(() => {
+    if (!activeMainCategory) return [];
     return ABOUT_ALBUM_PHOTOS.filter((item) => {
-      const mainMatch =
-        activeMainCategory === 'all' || item.mainCategoryId === activeMainCategory;
-      const subMatch = activeSubCategory === 'All' || item.subCategory === activeSubCategory;
-      return mainMatch && subMatch;
+      if (item.mainCategoryId !== activeMainCategory) return false;
+      if (subCategoriesForActiveMain.length > 0) {
+        return item.subCategory === activeSubCategory;
+      }
+      return true;
     });
-  }, [activeMainCategory, activeSubCategory]);
+  }, [activeMainCategory, activeSubCategory, subCategoriesForActiveMain.length]);
 
   const albumLightboxImages: LightboxImage[] = useMemo(
     () =>
       filteredAlbumPhotos.map((item) => ({
         src: item.src,
         title: item.title,
-        caption: `${item.mainCategoryLabel} · ${item.subCategory} — ${item.caption}`,
+        caption: item.subCategory
+          ? `${item.mainCategoryLabel} · ${item.subCategory} — ${item.caption}`
+          : `${item.mainCategoryLabel} — ${item.caption}`,
         provenance: '',
       })),
     [filteredAlbumPhotos]
@@ -258,9 +295,9 @@ export function AboutPage() {
 
   const categoryCounts = useMemo(() => {
     const map: Record<AlbumMainCategoryId, number> = {
-      all: ABOUT_ALBUM_PHOTOS.length,
       office: 0,
       developments: 0,
+      engineering: 0,
       locations: 0,
     };
     for (const photo of ABOUT_ALBUM_PHOTOS) {
@@ -269,11 +306,32 @@ export function AboutPage() {
     return map;
   }, []);
 
+  const markPhotoSettled = useCallback((photoId: string) => {
+    setLoadedPhotoIds((prev) => (prev[photoId] ? prev : { ...prev, [photoId]: true }));
+  }, []);
+
   const handleSelectMainCategory = (catId: AlbumMainCategoryId) => {
+    if (activeMainCategory === catId) {
+      setActiveMainCategory(null);
+      setActiveSubCategory(null);
+      setLightboxIdx(null);
+      return;
+    }
+    const meta = MAIN_ALBUM_CATEGORIES.find((cat) => cat.id === catId);
     setActiveMainCategory(catId);
-    setActiveSubCategory('All');
+    setActiveSubCategory(meta && meta.subCategories.length > 0 ? meta.subCategories[0] : null);
     setLightboxIdx(null);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      requestAnimationFrame(() => {
+        albumPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   };
+
+  const loadedInCurrentView = useMemo(
+    () => filteredAlbumPhotos.filter((item) => loadedPhotoIds[item.id]).length,
+    [filteredAlbumPhotos, loadedPhotoIds]
+  );
 
   usePageMeta({
     title: 'About Us | Grace SRK Builders & Developers — Visakhapatnam',
@@ -546,7 +604,7 @@ export function AboutPage() {
             </div>
           </ScrollReveal>
 
-          {/* Main Category Album Folder Cards */}
+          {/* 4 Main Category Album Folder Cards (No Photos Loaded Directly Until Clicked) */}
           <div
             role="tablist"
             aria-label="Main album categories"
@@ -561,6 +619,7 @@ export function AboutPage() {
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
+                  aria-expanded={isSelected}
                   onClick={() => handleSelectMainCategory(cat.id)}
                   className={`group rounded-2xl border p-4 text-left transition-all cursor-pointer flex items-start gap-3.5 ${
                     isSelected
@@ -603,94 +662,185 @@ export function AboutPage() {
                     >
                       {cat.subtitle}
                     </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Sub-Category Filter Strip */}
-          <div className="rounded-2xl border border-[#E2E8EF] bg-white px-4 py-3.5 sm:px-5 flex flex-wrap items-center gap-2">
-            <span className="font-heading text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#55565A] mr-1">
-              Sub-Category:
-            </span>
-            {subCategoriesForActiveMain.map((sub) => {
-              const isSubSelected = activeSubCategory === sub;
-              const subCount =
-                sub === 'All'
-                  ? categoryCounts[activeMainCategory]
-                  : ABOUT_ALBUM_PHOTOS.filter(
-                      (p) =>
-                        (activeMainCategory === 'all' || p.mainCategoryId === activeMainCategory) &&
-                        p.subCategory === sub
-                    ).length;
-              return (
-                <button
-                  key={sub}
-                  type="button"
-                  onClick={() => {
-                    setActiveSubCategory(sub);
-                    setLightboxIdx(null);
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-heading text-[12.5px] font-semibold border transition-colors cursor-pointer ${
-                    isSubSelected
-                      ? 'bg-[#176BA0] border-[#176BA0] text-white'
-                      : 'bg-[#F5F7FA] border-[#E2E8EF] text-[#1C2733] hover:border-[#176BA0]/45 hover:text-[#176BA0]'
-                  }`}
-                >
-                  <span>{sub === 'All' ? `All (${subCount})` : sub}</span>
-                  {sub !== 'All' && (
-                    <span
-                      className={`text-[11px] ${
-                        isSubSelected ? 'text-[#DDF5FA]' : 'text-[#55565A]'
+                    <div
+                      className={`mt-2.5 flex items-center justify-between text-[11px] font-semibold ${
+                        isSelected ? 'text-[#DDF5FA]' : 'text-[#176BA0]'
                       }`}
                     >
-                      ({subCount})
-                    </span>
-                  )}
+                      <span>
+                        {cat.subCategories.length > 0
+                          ? `${cat.subCategories.length} Sub-Albums`
+                          : 'Direct Album'}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5">
+                        {isSelected ? 'Viewing' : 'Load Album'}
+                        <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Album Photo Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredAlbumPhotos.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setLightboxIdx(idx)}
-                className="group rounded-2xl border border-[#E2E8EF] bg-white overflow-hidden text-left shadow-xs hover:border-[#176BA0]/55 hover:shadow-md transition-all cursor-pointer flex flex-col"
-              >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8EDF2]">
-                  <ResponsivePicture
-                    src={item.src}
-                    alt={`${item.title} — ${item.mainCategoryLabel}`}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                  />
-                  <span className="absolute top-3 left-3 rounded-full bg-[#173B70]/85 px-3 py-1 font-heading text-[11px] font-semibold text-white backdrop-blur-xs">
-                    {item.mainCategoryLabel}
-                  </span>
+          {/* Initial Closed Prompt OR Expanded Album Panel */}
+          {!selectedAlbumMeta ? (
+            <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-white/80 px-6 py-10 text-center space-y-2.5">
+              <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#EEF5FA] text-[#176BA0]">
+                <Images className="w-5 h-5" />
+              </div>
+              <p className="font-heading text-[16px] font-bold text-[#173B70]">
+                Select an Album Category Above
+              </p>
+              <p className="mx-auto max-w-lg text-[13.5px] leading-relaxed text-[#55565A]">
+                Choose one of the four albums above to load and view its photographs directly inside
+                this section. Albums with sub-albums allow focused browsing by sub-category.
+              </p>
+            </div>
+          ) : (
+            <div
+              ref={albumPanelRef}
+              role="tabpanel"
+              aria-label={selectedAlbumMeta.label}
+              className="rounded-2xl border border-[#E2E8EF] bg-white p-5 sm:p-6 shadow-xs space-y-5 scroll-mt-24"
+            >
+              {/* Album Panel Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8EF] pb-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#173B70]">
+                      {selectedAlbumMeta.label}
+                    </h3>
+                    <span className="rounded-full bg-[#EEF5FA] px-2.5 py-0.5 font-heading text-[11.5px] font-semibold text-[#176BA0]">
+                      {subCategoriesForActiveMain.length > 0 && activeSubCategory
+                        ? `${activeSubCategory} · ${filteredAlbumPhotos.length} ${
+                            filteredAlbumPhotos.length === 1 ? 'Photo' : 'Photos'
+                          }`
+                        : `${filteredAlbumPhotos.length} Photos`}
+                    </span>
+                  </div>
+                  <p className="text-[13px] text-[#55565A]">
+                    {loadedInCurrentView < filteredAlbumPhotos.length
+                      ? `Loading album photos (${loadedInCurrentView} / ${filteredAlbumPhotos.length})...`
+                      : selectedAlbumMeta.subtitle}
+                  </p>
                 </div>
 
-                <div className="p-5 flex-1 flex flex-col justify-between gap-2">
-                  <div className="space-y-1.5">
-                    <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.11em] text-[#176BA0]">
-                      {item.subCategory}
-                    </p>
-                    <h3 className="font-heading text-[18px] font-bold text-[#1C2733] leading-snug group-hover:text-[#176BA0] transition-colors">
-                      {item.title}
-                    </h3>
-                    <p className="text-[13.5px] leading-relaxed text-[#55565A]">
-                      {item.caption}
-                    </p>
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMainCategory(null);
+                    setActiveSubCategory(null);
+                    setLightboxIdx(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8EF] bg-[#F7F9FB] px-3.5 py-1.5 font-heading text-[12px] font-semibold text-[#1C2733] hover:border-[#176BA0] hover:text-[#176BA0] transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Close Album</span>
+                </button>
+              </div>
+
+              {/* Sub-Category Strip (Rendered ONLY when selected album has sub-categories, showing ONLY its sub-categories) */}
+              {subCategoriesForActiveMain.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Sub-categories"
+                  className="rounded-xl border border-[#E2E8EF] bg-[#F7F9FB] px-4 py-3 flex flex-wrap items-center gap-2"
+                >
+                  <span className="font-heading text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#55565A] mr-1">
+                    Sub-Categories:
+                  </span>
+                  {subCategoriesForActiveMain.map((sub) => {
+                    const isSubSelected = activeSubCategory === sub;
+                    const subCount = ABOUT_ALBUM_PHOTOS.filter(
+                      (p) => p.mainCategoryId === selectedAlbumMeta.id && p.subCategory === sub
+                    ).length;
+                    return (
+                      <button
+                        key={sub}
+                        type="button"
+                        onClick={() => {
+                          setActiveSubCategory(sub);
+                          setLightboxIdx(null);
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-heading text-[12.5px] font-semibold border transition-colors cursor-pointer ${
+                          isSubSelected
+                            ? 'bg-[#176BA0] border-[#176BA0] text-white'
+                            : 'bg-white border-[#E2E8EF] text-[#1C2733] hover:border-[#176BA0]/45 hover:text-[#176BA0]'
+                        }`}
+                      >
+                        <span>{sub}</span>
+                        <span
+                          className={`text-[11px] ${
+                            isSubSelected ? 'text-[#DDF5FA]' : 'text-[#55565A]'
+                          }`}
+                        >
+                          ({subCount})
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-              </button>
-            ))}
-          </div>
+              )}
+
+              {/* Loaded Album Photo Cards Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredAlbumPhotos.map((item, idx) => {
+                  const isLoaded = Boolean(loadedPhotoIds[item.id]);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setLightboxIdx(idx)}
+                      className="group rounded-2xl border border-[#E2E8EF] bg-white overflow-hidden text-left shadow-xs hover:border-[#176BA0]/55 hover:shadow-md transition-all cursor-pointer flex flex-col"
+                    >
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8EDF2]">
+                        {!isLoaded && (
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 animate-pulse bg-[#E2E8EF]"
+                          />
+                        )}
+                        <ResponsivePicture
+                          ref={(node) => {
+                            if (node && node.complete && node.naturalWidth > 0 && !isLoaded) {
+                              markPhotoSettled(item.id);
+                            }
+                          }}
+                          src={item.src}
+                          alt={`${item.title} — ${item.mainCategoryLabel}`}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+                          loading="eager"
+                          onLoad={() => markPhotoSettled(item.id)}
+                          onError={() => markPhotoSettled(item.id)}
+                          className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.04] ${
+                            isLoaded ? 'opacity-100' : 'opacity-0'
+                          }`}
+                        />
+                        <span className="absolute top-3 left-3 rounded-full bg-[#173B70]/85 px-3 py-1 font-heading text-[11px] font-semibold text-white backdrop-blur-xs">
+                          {item.mainCategoryLabel}
+                        </span>
+                      </div>
+
+                      <div className="p-5 flex-1 flex flex-col justify-between gap-2">
+                        <div className="space-y-1.5">
+                          <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.11em] text-[#176BA0]">
+                            {item.subCategory || item.mainCategoryLabel}
+                          </p>
+                          <h4 className="font-heading text-[18px] font-bold text-[#1C2733] leading-snug group-hover:text-[#176BA0] transition-colors">
+                            {item.title}
+                          </h4>
+                          <p className="text-[13.5px] leading-relaxed text-[#55565A]">
+                            {item.caption}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
