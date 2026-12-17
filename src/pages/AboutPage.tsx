@@ -126,12 +126,124 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* Vision & Mission */}
+      {/* Leadership / Founder Profile */}
       <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-16 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            {/* Left: Portrait Card */}
+            <div className="lg:col-span-5">
+              <ScrollReveal clipImage>
+                <figure className="mx-auto max-w-md lg:max-w-none overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-sm">
+                  <div className="aspect-[3/4] overflow-hidden bg-[#EEF2F6]">
+                    <img
+                      src="/images/about-leadership-portrait.jpg"
+                      alt="Grace SRK Builders & Developers leadership portrait"
+                      width={864}
+                      height={1152}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <figcaption className="px-5 py-3.5 border-t border-[#E2E8EF] bg-white flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-heading text-[15px] font-bold text-[#1C2733]">
+                        Founder Name
+                      </p>
+                      <p className="text-[12px] text-[#55565A]">
+                        Founder &amp; Managing Director
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-[#1264A0]/20 bg-[#F7F9FB] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
+                      Sample Profile
+                    </span>
+                  </figcaption>
+                </figure>
+              </ScrollReveal>
+            </div>
+
+            {/* Right: Editorial Biography & Message */}
+            <div className="lg:col-span-7 space-y-6">
+              <ScrollReveal delay={0.08}>
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                      Leadership &amp; Perspective
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.15]">
+                      Founder &amp; Managing Director
+                    </h2>
+                    <p className="text-[14px] font-medium text-[#1264A0]">
+                      Grace SRK Builders &amp; Developers · Visakhapatnam
+                    </p>
+                  </div>
+
+                  <div className="brand-rule-pair w-20" aria-hidden="true">
+                    <span />
+                    <span />
+                  </div>
+
+                  <blockquote className="border-l-2 border-[#20B7D5] pl-4 py-0.5 text-[16px] sm:text-[17px] italic leading-[1.65] text-[#1C2733]">
+                    &ldquo;Real estate is never just about land parcels—it is about earning trust
+                    through careful planning, honest communication, and lasting value for every
+                    family.&rdquo;
+                  </blockquote>
+
+                  <p className="text-[15px] leading-[1.75] text-[#55565A]">
+                    This is placeholder biography text prepared for previewing the leadership
+                    layout. Replace this paragraph with the founder&apos;s background, journey into
+                    real estate and plotted land development, and hands-on role guiding projects
+                    across Visakhapatnam.
+                  </p>
+
+                  <p className="text-[15px] leading-[1.75] text-[#55565A]">
+                    Dedicated to disciplined site evaluation, transparent documentation practices,
+                    and well-organized residential infrastructure, our leadership focuses on
+                    long-term relationships with landowners, homebuilders, and plot buyers—from
+                    initial corridor assessment through on-site walkthroughs and final handover.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+                    {[
+                      { label: 'Focus Area', value: 'Plotted Layouts' },
+                      { label: 'Approach', value: 'Site-First Planning' },
+                      { label: 'Primary Market', value: 'Visakhapatnam' },
+                    ].map((item) => (
+                      <div
+                        key={item.label}
+                        className="rounded-xl border border-[#E2E8EF] bg-white px-4 py-3 shadow-xs"
+                      >
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
+                          {item.label}
+                        </p>
+                        <p className="mt-1 font-heading text-[15px] font-semibold text-[#1C2733]">
+                          {item.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="text-[12px] text-[#55565A]/80 pt-1">
+                    Placeholder profile copy shown for design preview — update with the final name
+                    and verified biography when ready.
+                  </p>
+                </div>
+              </ScrollReveal>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Vision & Mission */}
+      <section className="bg-white border-b border-[#E2E8EF] py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
             <ScrollReveal delay={0} className="flex">
-              <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-8 sm:p-10 space-y-4 shadow-sm">
+              <div className="w-full rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-8 sm:p-10 space-y-4 shadow-sm">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   Our Vision
                 </p>
@@ -146,7 +258,7 @@ export function AboutPage() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.12} className="flex">
-              <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-8 sm:p-10 space-y-4 shadow-sm">
+              <div className="w-full rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-8 sm:p-10 space-y-4 shadow-sm">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   Our Mission
                 </p>
@@ -164,7 +276,7 @@ export function AboutPage() {
       </section>
 
       {/* Business Focus & Approach */}
-      <section className="bg-white border-b border-[#E2E8EF] py-16 sm:py-20">
+      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <SectionHeading
             eyebrow="Business Focus"
@@ -196,7 +308,7 @@ export function AboutPage() {
               },
             ].map((item, idx) => (
               <ScrollReveal key={item.title} delay={idx * 0.1} className="flex">
-                <div className="w-full rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] p-6 space-y-3 transition-all hover:border-[#1264A0]/40 hover:bg-white hover:shadow-sm">
+                <div className="w-full rounded-2xl border border-[#E2E8EF] bg-white p-6 space-y-3 transition-all hover:border-[#1264A0]/40 hover:shadow-sm">
                   <item.icon className="w-5 h-5 text-[#1264A0]" />
                   <h3 className="font-heading text-xl font-semibold text-[#1C2733]">{item.title}</h3>
                   <p className="text-[14px] leading-relaxed text-[#55565A]">{item.text}</p>
@@ -208,7 +320,7 @@ export function AboutPage() {
       </section>
 
       {/* Core Values */}
-      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-16 sm:py-20">
+      <section className="bg-white border-b border-[#E2E8EF] py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-6">
@@ -220,7 +332,7 @@ export function AboutPage() {
 
               {/* Official Stacked Brand Lockup showcased on pure white */}
               <ScrollReveal delay={0.12}>
-                <div className="rounded-2xl bg-white border border-[#E2E8EF] p-8 flex justify-center shadow-sm">
+                <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-8 flex justify-center shadow-sm">
                   <ResponsivePicture
                     src="/brand/logo-stacked.png"
                     alt="Grace SRK Builders & Developers Official Stacked Emblem"
@@ -234,7 +346,7 @@ export function AboutPage() {
               </ScrollReveal>
             </div>
 
-            <div className="lg:col-span-7 divide-y divide-[#E2E8EF] rounded-2xl border border-[#E2E8EF] bg-white px-6 sm:px-8 shadow-sm">
+            <div className="lg:col-span-7 divide-y divide-[#E2E8EF] rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] px-6 sm:px-8 shadow-sm">
               {coreValues.map((val, idx) => (
                 <ScrollReveal key={val.code} delay={idx * 0.09} y={16}>
                   <div className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 items-baseline">
