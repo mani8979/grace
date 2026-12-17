@@ -63,7 +63,10 @@ export function ContactPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             {/* Form Column */}
             <ScrollReveal className="lg:col-span-7" delay={0}>
-              <div className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 lg:p-10 shadow-sm">
+              <div
+                id="contact-enquiry-card"
+                className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 lg:p-10 shadow-sm scroll-mt-24"
+              >
                 <EnquiryForm
                   heading="Send an Enquiry or Site Visit Request"
                   defaultProjectSlug={projectParam}

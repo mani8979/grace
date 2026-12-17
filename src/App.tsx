@@ -6,6 +6,7 @@ import { WhatsAppProvider } from './components/WhatsAppWidget';
 import { ScrollToTop } from './components/ScrollToTop';
 import { Navbar, NavbarBridgeProvider } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { MobileQuickActionBar } from './components/MobileQuickActionBar';
 
 const HomePage = lazy(() =>
   import('./pages/HomePage').then((m) => ({ default: m.HomePage }))
@@ -135,6 +136,7 @@ function PublicSiteShell() {
           </Suspense>
         </main>
         {!isHomeRoute && <Footer />}
+        {!isHomeRoute && <MobileQuickActionBar visible />}
       </div>
     </NavbarBridgeProvider>
   );

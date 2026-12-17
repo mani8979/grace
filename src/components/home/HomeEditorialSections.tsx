@@ -240,7 +240,7 @@ export const HomeEditorialSections = memo(function HomeEditorialSections({
               </Link>
             </div>
 
-            <SocialChannelButtons variant="dark" whatsappMessage={whatsappDefault} />
+            <SocialChannelButtons variant="dark" monochrome whatsappMessage={whatsappDefault} />
           </div>
         </div>
       </footer>

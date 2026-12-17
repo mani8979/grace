@@ -64,9 +64,9 @@ export function WhatsAppProvider({
     <WhatsAppContext.Provider value={{ openWhatsApp }}>
       {children}
 
-      {/* Floating WhatsApp Action with Tooltip & Micro-Interaction */}
+      {/* Floating WhatsApp Action on desktop/tablet (mobile uses shared bottom Call/WhatsApp/Book Visit bar) */}
       {!hideFloatingButton && (
-        <div className="fixed bottom-5 right-4 sm:right-6 z-40 group">
+        <div className="hidden md:block fixed bottom-5 right-6 z-40 group">
           <div
             role="tooltip"
             className="pointer-events-none hidden sm:block absolute bottom-full right-0 mb-2.5 whitespace-nowrap bg-[#1C2733] text-white text-[12px] font-medium px-3 py-1.5 rounded-[2px] shadow-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"

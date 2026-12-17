@@ -59,6 +59,8 @@ import {
   parseYouTubeUrl,
 } from '../../lib/propertyMediaValidation';
 
+const PLOT_REGISTER_BATCH = 10;
+
 const VenturePlotExplorer = lazy(() =>
   import('../gis/components/VenturePlotExplorer').then((m) => ({
     default: m.VenturePlotExplorer,
@@ -224,12 +226,14 @@ export function PropertyDetailPage() {
   const [landSharedFeedback, setLandSharedFeedback] = useState<'copied' | 'shared' | null>(null);
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>('');
   const [plotFilter, setPlotFilter] = useState<string>('All');
+  const [plotDisplayLimit, setPlotDisplayLimit] = useState<number>(PLOT_REGISTER_BATCH);
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
   const [gisLoading, setGisLoading] = useState<boolean>(false);
   const [gisError, setGisError] = useState<string | null>(null);
   const layoutSectionRef = useRef<HTMLElement | null>(null);
   const videoSectionRef = useRef<HTMLElement | null>(null);
   const devScrollerRef = useRef<HTMLDivElement | null>(null);
+  const plotTableScrollRef = useRef<HTMLDivElement | null>(null);
   const activeGisSlugRef = useRef<string | undefined>(slug);
   const shareTimerRef = useRef<number | null>(null);
 
@@ -239,12 +243,21 @@ export function PropertyDetailPage() {
     setGisError(null);
     setGisLoading(false);
     setSelectedPlotNo('');
+    setPlotFilter('All');
+    setPlotDisplayLimit(PLOT_REGISTER_BATCH);
     setBrochurePendingNotice(false);
     setToolbarNotice(null);
     setLandSharedFeedback(null);
     setLightboxIdx(null);
     setLightboxCustomImages(null);
   }, [slug]);
+
+  useEffect(() => {
+    setPlotDisplayLimit(PLOT_REGISTER_BATCH);
+    if (plotTableScrollRef.current) {
+      plotTableScrollRef.current.scrollTop = 0;
+    }
+  }, [plotFilter]);
 
   useEffect(() => {
     return () => {
@@ -614,6 +627,16 @@ export function PropertyDetailPage() {
     plotFilter === 'All'
       ? realPlotRows
       : realPlotRows.filter((p) => p.availability === plotFilter);
+  const displayedPlots = visiblePlots.slice(0, plotDisplayLimit);
+  const hasMorePlots = visiblePlots.length > displayedPlots.length;
+
+  const handlePlotTableScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (!hasMorePlots) return;
+    const el = e.currentTarget;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 72) {
+      setPlotDisplayLimit((prev) => Math.min(prev + PLOT_REGISTER_BATCH, visiblePlots.length));
+    }
+  };
 
   const quickSpecs = [
     { label: 'Plot Dimensions', value: cleanPublicText(project.plotDimensionsSummary), accent: false },
@@ -1044,7 +1067,16 @@ export function PropertyDetailPage() {
                   amenities={(gisPayload?.ventureGeo?.amenities || []) as VentureAmenity[]}
                   ventureBounds={gisPayload?.ventureGeo?.ventureBounds || null}
                   selectedPlotNumber={selectedPlotNo || null}
-                  onSelectPlotNumber={(num) => setSelectedPlotNo(num || '')}
+                  onSelectPlotNumber={(num) => {
+                    const nextNum = num || '';
+                    setSelectedPlotNo(nextNum);
+                    if (nextNum) {
+                      const matchIdx = visiblePlots.findIndex((p) => p.plotNo === nextNum);
+                      if (matchIdx >= plotDisplayLimit) {
+                        setPlotDisplayLimit(Math.min(visiblePlots.length, matchIdx + PLOT_REGISTER_BATCH));
+                      }
+                    }
+                  }}
                   onEnquirePlot={(gp) => jumpToPlotEnquiry(gp.plotNumber)}
                   onScheduleSiteVisit={(gp) => jumpToPlotSiteVisit(gp.plotNumber)}
                   heightClass="h-[72svh] min-h-[460px] sm:h-[600px] lg:h-[640px]"
@@ -1196,72 +1228,110 @@ export function PropertyDetailPage() {
                   </Link>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-[#E2E8EF]">
-                  <table className="w-full text-left border-collapse text-[13px]">
-                    <thead>
-                      <tr className="bg-[#F5F7FA] border-b border-[#E2E8EF] text-[#173B70]">
-                        <th className="py-3 px-4 font-heading font-semibold">Plot Ref.</th>
-                        <th className="py-3 px-4 font-heading font-semibold">Dimensions</th>
-                        <th className="py-3 px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
-                        <th className="py-3 px-4 font-heading font-semibold">Facing</th>
-                        <th className="py-3 px-4 font-heading font-semibold">Availability</th>
-                        <th className="py-3 px-4 font-heading font-semibold">Pricing</th>
-                        <th className="py-3 px-4 font-heading font-semibold text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E2E8EF]">
-                      {visiblePlots.map((row) => (
-                        <tr
-                          key={row.plotNo}
-                          onClick={() => hasInteractiveGisMap && setSelectedPlotNo(row.plotNo)}
-                          className={`transition-colors ${
-                            hasInteractiveGisMap ? 'cursor-pointer' : ''
-                          } ${
-                            selectedPlotNo === row.plotNo
-                              ? 'bg-sky-50'
-                              : 'hover:bg-[#F7F9FB]/70'
-                          }`}
-                        >
-                          <td className="py-3 px-4 font-semibold text-[#1C2733]">{row.plotNo}</td>
-                          <td className="py-3 px-4 text-[#55565A]">{row.dimensions}</td>
-                          <td className="py-3 px-4 text-[#55565A]">{row.areaSqYds}</td>
-                          <td className="py-3 px-4 text-[#55565A]">{row.facing}</td>
-                          <td className="py-3 px-4 font-medium">
-                            <span
-                              className={
-                                row.availability === 'Available'
-                                  ? 'text-[#1264A0]'
-                                  : row.availability === 'Sold'
-                                    ? 'text-red-700'
-                                    : row.availability === 'Registered'
-                                      ? 'text-blue-700'
-                                      : 'text-amber-700'
-                              }
-                            >
-                              {row.availability}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-[#55565A]">{row.priceNote}</td>
-                          <td className="py-3 px-4 text-right">
-                            {row.availability === 'Available' ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  jumpToPlotEnquiry(row.plotNo);
-                                }}
-                                className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
-                              >
-                                Enquire
-                              </button>
-                            ) : (
-                              <span className="text-[11px] text-[#55565A]/70">—</span>
-                            )}
-                          </td>
+                <div className="rounded-xl border border-[#E2E8EF] overflow-hidden bg-white">
+                  <div
+                    ref={plotTableScrollRef}
+                    onScroll={handlePlotTableScroll}
+                    className={`overflow-x-auto ${
+                      visiblePlots.length > PLOT_REGISTER_BATCH ? 'max-h-[420px] overflow-y-auto' : ''
+                    }`}
+                  >
+                    <table className="w-full text-left border-collapse text-[13px]">
+                      <thead className="sticky top-0 z-10 bg-[#F5F7FA] shadow-[inset_0_-1px_0_#E2E8EF]">
+                        <tr className="text-[#173B70]">
+                          <th className="py-3 px-4 font-heading font-semibold">Plot Ref.</th>
+                          <th className="py-3 px-4 font-heading font-semibold">Dimensions</th>
+                          <th className="py-3 px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
+                          <th className="py-3 px-4 font-heading font-semibold">Facing</th>
+                          <th className="py-3 px-4 font-heading font-semibold">Availability</th>
+                          <th className="py-3 px-4 font-heading font-semibold">Pricing</th>
+                          <th className="py-3 px-4 font-heading font-semibold text-right">Action</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8EF]">
+                        {displayedPlots.map((row) => (
+                          <tr
+                            key={row.plotNo}
+                            onClick={() => hasInteractiveGisMap && setSelectedPlotNo(row.plotNo)}
+                            className={`transition-colors ${
+                              hasInteractiveGisMap ? 'cursor-pointer' : ''
+                            } ${
+                              selectedPlotNo === row.plotNo
+                                ? 'bg-sky-50'
+                                : 'hover:bg-[#F7F9FB]/70'
+                            }`}
+                          >
+                            <td className="py-3 px-4 font-semibold text-[#1C2733]">{row.plotNo}</td>
+                            <td className="py-3 px-4 text-[#55565A]">{row.dimensions}</td>
+                            <td className="py-3 px-4 text-[#55565A]">{row.areaSqYds}</td>
+                            <td className="py-3 px-4 text-[#55565A]">{row.facing}</td>
+                            <td className="py-3 px-4 font-medium">
+                              <span
+                                className={
+                                  row.availability === 'Available'
+                                    ? 'text-[#1264A0]'
+                                    : row.availability === 'Sold'
+                                      ? 'text-red-700'
+                                      : row.availability === 'Registered'
+                                        ? 'text-blue-700'
+                                        : 'text-amber-700'
+                                }
+                              >
+                                {row.availability}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-[#55565A]">{row.priceNote}</td>
+                            <td className="py-3 px-4 text-right">
+                              {row.availability === 'Available' ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    jumpToPlotEnquiry(row.plotNo);
+                                  }}
+                                  className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
+                                >
+                                  Enquire
+                                </button>
+                              ) : (
+                                <span className="text-[11px] text-[#55565A]/70">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {visiblePlots.length > PLOT_REGISTER_BATCH && (
+                    <div className="border-t border-[#E2E8EF] bg-[#F7F9FB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#55565A]">
+                      <span>
+                        Showing{' '}
+                        <strong className="text-[#173B70] font-semibold">
+                          {displayedPlots.length}
+                        </strong>{' '}
+                        of{' '}
+                        <strong className="text-[#173B70] font-semibold">
+                          {visiblePlots.length}
+                        </strong>{' '}
+                        plots
+                        {hasMorePlots ? ' · Scroll inside list to load more plots' : ''}
+                      </span>
+                      {hasMorePlots && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPlotDisplayLimit((prev) =>
+                              Math.min(prev + PLOT_REGISTER_BATCH, visiblePlots.length)
+                            )
+                          }
+                          className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
+                        >
+                          Show next {Math.min(PLOT_REGISTER_BATCH, visiblePlots.length - displayedPlots.length)} plots
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

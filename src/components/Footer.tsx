@@ -176,7 +176,7 @@ export function Footer() {
       </div>
 
       {/* Deep Blue Legal Copyright Strip */}
-      <div className="bg-[#164B78] text-white/90">
+      <div className="bg-[#164B78] text-white/90 pb-20 md:pb-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12px]">
           <p>
             © {new Date().getFullYear()} {legalName}. All rights reserved.
