@@ -21,13 +21,41 @@ function formatAltitude(meters: number): string {
 }
 
 export function CoordinateBar({ onToggleLegend }: { onToggleLegend: () => void }) {
-  const { selectedLocation, isNearPropertyScale } = useSharedMapState();
+  const { isAdmin, selectedLocation, isNearPropertyScale } = useSharedMapState();
   const hudTelemetry = useHudTelemetry();
   const pointerCoords = usePointerCoords();
 
   const activeCoords = pointerCoords || hudTelemetry;
   const zoomDisplay = `${hudTelemetry.zoom.toFixed(2)} (${formatAltitude(hudTelemetry.altitudeMeters)})`;
   const scaleDisplay = computeScaleDisplay(hudTelemetry.zoom, hudTelemetry.lat);
+
+  if (!isAdmin) {
+    return (
+      <footer
+        data-testid="coordinate-bar"
+        onWheel={(e) => e.stopPropagation()}
+        className="relative z-30 shrink-0 border-t border-white/10 bg-[#0D2136] px-3 sm:px-5 py-1.5 text-[11px] text-slate-200 flex items-center justify-between gap-3"
+      >
+        <button
+          type="button"
+          onClick={onToggleLegend}
+          className="inline-flex items-center gap-2 rounded-md bg-white/10 px-2.5 py-1 font-semibold text-white transition hover:bg-white/15 cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-1" aria-hidden="true">
+            <span className="h-2 w-2 rounded-full bg-[#00C853]" />
+            <span className="h-2 w-2 rounded-full bg-[#FFD600]" />
+            <span className="h-2 w-2 rounded-full bg-[#F44336]" />
+          </span>
+          <span className="text-[#20B7D5]">Legend</span>
+        </button>
+
+        <span className="truncate text-[11px] text-slate-300">
+          <span className="sm:hidden">Tap any plot to inspect details</span>
+          <span className="hidden sm:inline">Click any plot parcel for dimensions, pricing &amp; availability</span>
+        </span>
+      </footer>
+    );
+  }
 
   return (
     <footer

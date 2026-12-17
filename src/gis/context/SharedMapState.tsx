@@ -46,6 +46,7 @@ export interface HudTelemetrySnapshot {
 }
 
 interface SharedMapContextValue {
+  isAdmin: boolean;
   propertyAnchor: GeoAnchor;
   adminMoveMode: AdminMoveMode;
   setAdminMoveMode: React.Dispatch<React.SetStateAction<AdminMoveMode>>;
@@ -153,12 +154,14 @@ export function SharedMapStateProvider({
   initialAnchor = VIZAG_DEFAULT_ANCHOR,
   anchorFocusSeq = 0,
   defaultMode,
+  isAdmin = false,
   onAnchorCommit,
   children,
 }: {
   initialAnchor?: GeoAnchor;
   anchorFocusSeq?: number;
   defaultMode?: MapViewMode;
+  isAdmin?: boolean;
   onAnchorCommit?: (anchor: GeoAnchor) => void;
   children: React.ReactNode;
 }) {
@@ -720,6 +723,7 @@ export function SharedMapStateProvider({
 
   const value = useMemo<SharedMapContextValue>(
     () => ({
+      isAdmin,
       propertyAnchor,
       adminMoveMode,
       setAdminMoveMode,
@@ -761,6 +765,7 @@ export function SharedMapStateProvider({
       resetToWorld,
     }),
     [
+      isAdmin,
       propertyAnchor,
       adminMoveMode,
       dragPreviewDelta,

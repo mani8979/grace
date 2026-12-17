@@ -124,24 +124,24 @@ export function PublicLayoutExplorerDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={`Interactive Layout Explorer for ${project.title}`}
-      className="fixed inset-0 z-[70] flex flex-col bg-[#081726]/85 backdrop-blur-xs p-2 sm:p-4 lg:p-6 overflow-hidden"
+      className="fixed inset-0 z-[70] flex flex-col bg-[#081726]/90 backdrop-blur-xs p-0 sm:p-3 lg:p-5 overflow-hidden"
     >
-      <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col overflow-hidden rounded-sm border border-[#E2E8EF] bg-white shadow-2xl">
+      <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col overflow-hidden rounded-none sm:rounded-xl border-0 sm:border sm:border-white/15 bg-slate-950 shadow-2xl">
         {/* Top Modal Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8EF] bg-[#F7F9FB] px-4 py-3 shrink-0">
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0D2136] px-3 py-2 sm:px-4 sm:py-2.5 text-white shrink-0">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-              Interactive Property Layout Explorer · {project.status}
+            <p className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#20B7D5]">
+              Interactive Property Layout · {project.status}
             </p>
-            <h2 className="font-heading text-lg sm:text-xl font-bold tracking-[-0.015em] text-[#1C2733] truncate">
+            <h2 className="font-heading text-sm sm:text-lg font-bold tracking-[-0.015em] text-white truncate">
               {project.title}
-              <span className="ml-2 font-sans text-[12px] font-normal text-[#55565A]">
+              <span className="hidden sm:inline ml-2 font-sans text-[12px] font-normal text-slate-300">
                 ({project.location})
               </span>
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               to={
                 defaultMapMode === '3d'
@@ -149,16 +149,17 @@ export function PublicLayoutExplorerDrawer({
                   : `/properties/${project.slug}`
               }
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#CBD6E2] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1264A0] hover:border-[#1264A0] transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-[11px] sm:text-[12px] font-semibold text-white hover:bg-white/20 transition"
             >
-              <span>Full Project Page</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="sm:hidden">Details</span>
+              <span className="hidden sm:inline">Full Project Page</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[#20B7D5]" />
             </Link>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close Interactive Layout Explorer"
-              className="inline-flex items-center gap-1 rounded-[2px] border border-[#CBD6E2] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#1C2733] hover:bg-slate-100 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-[11px] sm:text-[12px] font-semibold text-white hover:bg-white/20 cursor-pointer"
             >
               <X className="w-4 h-4" />
               <span className="hidden sm:inline">Close</span>
@@ -167,7 +168,7 @@ export function PublicLayoutExplorerDrawer({
         </div>
 
         {/* Explorer Body */}
-        <div className="relative flex-1 min-h-0 flex overflow-hidden bg-[#F7F9FB]">
+        <div className="relative flex-1 min-h-0 flex overflow-hidden bg-slate-950">
           <div className="relative flex-1 min-w-0 min-h-0 flex flex-col">
             {loading ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-slate-950 text-white p-6 text-center">
@@ -260,11 +261,10 @@ export function PublicLayoutExplorerDrawer({
                   amenities={(gisData?.ventureGeo?.amenities || []) as VentureAmenity[]}
                   ventureBounds={gisData?.ventureGeo?.ventureBounds || null}
                   selectedPlotNumber={selectedPlotNo}
-                  defaultLegendOpen
                   onSelectPlotNumber={(num) => setSelectedPlotNo(num)}
                   onEnquirePlot={(gp) => openPlotAction(gp.plotNumber, 'Plot Enquiry')}
                   onScheduleSiteVisit={(gp) => openPlotAction(gp.plotNumber, 'Site Visit')}
-                  heightClass="h-full min-h-[440px]"
+                  heightClass="h-full min-h-[380px]"
                 />
               </Suspense>
             )}

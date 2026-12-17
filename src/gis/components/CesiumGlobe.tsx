@@ -123,6 +123,7 @@ export default function CesiumGlobe({
   isVisibleRef.current = isVisible;
 
   const {
+    isAdmin,
     viewState,
     propertyAnchor,
     adminMoveMode,
@@ -1273,65 +1274,87 @@ export default function CesiumGlobe({
         </div>
       )}
 
-      <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-slate-900/92 px-2.5 py-1 text-[11px] font-semibold text-white shadow">
-          <Globe className="h-3.5 w-3.5 text-[#20B7D5]" />
-          <span>3D Earth &amp; Venture</span>
-        </span>
-        <span className="hidden lg:inline-flex items-center rounded-lg border border-white/15 bg-slate-900/85 px-2 py-1 text-[10px] text-slate-300">
-          {terrainLabel}
-        </span>
-      </div>
+      {isAdmin && (
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-slate-900/92 px-2.5 py-1 text-[11px] font-semibold text-white shadow">
+            <Globe className="h-3.5 w-3.5 text-[#20B7D5]" />
+            <span>3D Earth &amp; Venture</span>
+          </span>
+          <span className="hidden lg:inline-flex items-center rounded-lg border border-white/15 bg-slate-900/85 px-2 py-1 text-[10px] text-slate-300">
+            {terrainLabel}
+          </span>
+        </div>
+      )}
 
-      <div
-        onWheel={(e) => e.stopPropagation()}
-        className="absolute right-3 top-3 z-10 flex items-center gap-1"
-      >
-        <button
-          type="button"
-          onClick={handleResetNorth}
-          title="Align Globe North Up"
-          className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-900/92 px-2 py-1 text-[11px] font-medium text-white shadow hover:bg-slate-800 cursor-pointer"
+      {isAdmin ? (
+        <div
+          onWheel={(e) => e.stopPropagation()}
+          className="absolute right-3 top-3 z-10 flex items-center gap-1"
         >
-          <Compass
-            ref={compassIconRef}
-            className="h-3.5 w-3.5 text-[#20B7D5] transition-transform"
-          />
-          N
-        </button>
-        <button
-          type="button"
-          onClick={handleToggleTilt}
-          title="Toggle Camera Tilt"
-          className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-900/92 px-2 py-1 text-[11px] font-medium text-white shadow hover:bg-slate-800 cursor-pointer"
-        >
-          <RotateCw className="h-3.5 w-3.5 text-sky-400" />
-          <span className="hidden sm:inline">{isTilted ? 'Top' : 'Tilt'}</span>
-        </button>
-        {isCesiumNearProperty ? (
           <button
             type="button"
-            onClick={resetToWorld}
-            title="Zoom Back Out to Earth Globe"
-            className="inline-flex items-center gap-1 rounded-lg border border-sky-400/40 bg-[#1264A0]/95 px-2.5 py-1 text-[11px] font-semibold text-white shadow hover:bg-[#164B78] cursor-pointer"
+            onClick={handleResetNorth}
+            title="Align Globe North Up"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-900/92 px-2 py-1 text-[11px] font-medium text-white shadow hover:bg-slate-800 cursor-pointer"
           >
-            <Globe className="h-3.5 w-3.5" />
-            World Globe
+            <Compass
+              ref={compassIconRef}
+              className="h-3.5 w-3.5 text-[#20B7D5] transition-transform"
+            />
+            N
           </button>
-        ) : (
           <button
             type="button"
-            onClick={() => focusProperty('oblique')}
-            title="Fly to 3D Venture on Earth"
-            className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-700/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow hover:bg-emerald-600 cursor-pointer"
+            onClick={handleToggleTilt}
+            title="Toggle Camera Tilt"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-900/92 px-2 py-1 text-[11px] font-medium text-white shadow hover:bg-slate-800 cursor-pointer"
           >
-            <MapPin className="h-3.5 w-3.5" />
-            Venture 3D
+            <RotateCw className="h-3.5 w-3.5 text-sky-400" />
+            <span className="hidden sm:inline">{isTilted ? 'Top' : 'Tilt'}</span>
           </button>
-        )}
-      </div>
+          {isCesiumNearProperty ? (
+            <button
+              type="button"
+              onClick={resetToWorld}
+              title="Zoom Back Out to Earth Globe"
+              className="inline-flex items-center gap-1 rounded-lg border border-sky-400/40 bg-[#1264A0]/95 px-2.5 py-1 text-[11px] font-semibold text-white shadow hover:bg-[#164B78] cursor-pointer"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              World Globe
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => focusProperty('oblique')}
+              title="Fly to 3D Venture on Earth"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-700/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow hover:bg-emerald-600 cursor-pointer"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              Venture 3D
+            </button>
+          )}
+        </div>
+      ) : (
+        <div
+          onWheel={(e) => e.stopPropagation()}
+          className="absolute right-3 top-3 z-10 flex items-center"
+        >
+          <button
+            type="button"
+            onClick={handleResetNorth}
+            title="Align North Up"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-900/90 px-2 py-1 text-[11px] font-medium text-white shadow hover:bg-slate-800 cursor-pointer"
+          >
+            <Compass
+              ref={compassIconRef}
+              className="h-3.5 w-3.5 text-[#20B7D5] transition-transform"
+            />
+            N
+          </button>
+        </div>
+      )}
 
-      {isCesiumNearProperty && (
+      {isAdmin && isCesiumNearProperty && (
         <div
           onWheel={(e) => e.stopPropagation()}
           className="hidden sm:flex items-center gap-1 absolute bottom-8 right-3 z-20 rounded-xl border border-white/20 bg-slate-900/88 p-1 shadow-xl backdrop-blur-md"

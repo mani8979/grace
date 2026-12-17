@@ -14,6 +14,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  Layers,
 } from 'lucide-react';
 import { GEO_SCALE_PRESETS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 import { SharedMapStateProvider, useSharedMapState } from '../context/SharedMapState';
@@ -110,7 +111,7 @@ function VentureExplorerInner({
   const [sortBy, setSortBy] = useState('plotNumber');
   const [queryDrawerOpen, setQueryDrawerOpen] = useState(false);
   const [showLegendPopover, setShowLegendPopover] = useState(
-    () => (defaultLegendOpen !== undefined ? defaultLegendOpen : !isAdmin)
+    () => (defaultLegendOpen !== undefined ? defaultLegendOpen : false)
   );
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -290,88 +291,152 @@ function VentureExplorerInner({
   return (
     <div
       ref={rootRef}
-      className={`relative w-full flex flex-col overflow-hidden bg-slate-950 border border-[#E2E8EF] select-none ${
-        isFullscreen ? 'h-screen' : heightClass
-      }`}
+      className={`relative w-full flex flex-col overflow-hidden bg-slate-950 select-none ${
+        isAdmin ? 'border border-[#E2E8EF]' : 'border-0'
+      } ${isFullscreen ? 'h-screen' : heightClass}`}
     >
       {/* Top Venture GIS Header */}
-      <header className="relative z-30 bg-gradient-to-r from-[#164B78] via-[#1264A0] to-[#1264A0] text-white border-b border-[#20B7D5]/30 px-3 sm:px-4 py-2 shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="leading-tight min-w-0">
-            <div className="flex items-center gap-2">
+      <header className="relative z-30 bg-gradient-to-r from-[#164B78] via-[#1264A0] to-[#1264A0] text-white border-b border-[#20B7D5]/30 px-3 sm:px-5 py-2 shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="leading-tight min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
               <h3 className="font-heading text-sm sm:text-base font-bold tracking-tight text-white truncate">
                 {ventureName}
               </h3>
-              <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-950/50 border border-[#20B7D5]/35 text-[9px] font-bold uppercase tracking-wider text-sky-200">
-                2D / 3D GIS Explorer
-              </span>
+              {isAdmin && (
+                <span className="hidden sm:inline-block shrink-0 px-1.5 py-0.5 rounded bg-slate-950/50 border border-[#20B7D5]/35 text-[9px] font-bold uppercase tracking-wider text-sky-200">
+                  2D / 3D GIS Explorer
+                </span>
+              )}
             </div>
-            <p className="admin-num hidden md:block text-[10px] text-sky-100/80">
-              Anchor: {propertyAnchor.lat.toFixed(6)}°N, {propertyAnchor.lng.toFixed(6)}°E
-            </p>
+            {isAdmin && (
+              <p className="admin-num hidden md:block text-[10px] text-sky-100/80">
+                Anchor: {propertyAnchor.lat.toFixed(6)}°N, {propertyAnchor.lng.toFixed(6)}°E
+              </p>
+            )}
           </div>
 
-          <div className="hidden xl:flex items-center gap-1 bg-slate-950/35 border border-white/15 rounded-xl px-2 py-1 text-[11px]">
-            <HeaderStatChip
-              label="Total"
-              count={statistics.total}
-              dot="#f8fafc"
-              onClick={() => {
-                setStatusFilter('all');
-                setQueryDrawerOpen(true);
-              }}
-            />
-            <HeaderStatChip
-              label="Avail"
-              count={statistics.available}
-              dot="#00C853"
-              onClick={() => {
-                setStatusFilter('available');
-                setQueryDrawerOpen(true);
-              }}
-            />
-            <HeaderStatChip
-              label="Booked"
-              count={statistics.booked}
-              dot="#FFD600"
-              onClick={() => {
-                setStatusFilter('booked');
-                setQueryDrawerOpen(true);
-              }}
-            />
-            <HeaderStatChip
-              label="Reserved"
-              count={statistics.reserved}
-              dot="#FF9800"
-              onClick={() => {
-                setStatusFilter('reserved');
-                setQueryDrawerOpen(true);
-              }}
-            />
-            <HeaderStatChip
-              label="Sold"
-              count={statistics.sold}
-              dot="#F44336"
-              onClick={() => {
-                setStatusFilter('sold');
-                setQueryDrawerOpen(true);
-              }}
-            />
-            <HeaderStatChip
-              label="Reg"
-              count={statistics.registered}
-              dot="#2196F3"
-              onClick={() => {
-                setStatusFilter('registered');
-                setQueryDrawerOpen(true);
-              }}
-            />
-          </div>
+          {isAdmin && (
+            <div className="hidden xl:flex items-center gap-1 bg-slate-950/35 border border-white/15 rounded-xl px-2 py-1 text-[11px]">
+              <HeaderStatChip
+                label="Total"
+                count={statistics.total}
+                dot="#f8fafc"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setQueryDrawerOpen(true);
+                }}
+              />
+              <HeaderStatChip
+                label="Avail"
+                count={statistics.available}
+                dot="#00C853"
+                onClick={() => {
+                  setStatusFilter('available');
+                  setQueryDrawerOpen(true);
+                }}
+              />
+              <HeaderStatChip
+                label="Booked"
+                count={statistics.booked}
+                dot="#FFD600"
+                onClick={() => {
+                  setStatusFilter('booked');
+                  setQueryDrawerOpen(true);
+                }}
+              />
+              <HeaderStatChip
+                label="Reserved"
+                count={statistics.reserved}
+                dot="#FF9800"
+                onClick={() => {
+                  setStatusFilter('reserved');
+                  setQueryDrawerOpen(true);
+                }}
+              />
+              <HeaderStatChip
+                label="Sold"
+                count={statistics.sold}
+                dot="#F44336"
+                onClick={() => {
+                  setStatusFilter('sold');
+                  setQueryDrawerOpen(true);
+                }}
+              />
+              <HeaderStatChip
+                label="Reg"
+                count={statistics.registered}
+                dot="#2196F3"
+                onClick={() => {
+                  setStatusFilter('registered');
+                  setQueryDrawerOpen(true);
+                }}
+              />
+            </div>
+          )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Compact inline 2D / Split / 3D switcher in public view (removes second header bar) */}
+            {!isAdmin && (
+              <div className="flex items-center gap-0.5 bg-slate-950/40 border border-white/15 rounded-xl p-0.5">
+                <div className="hidden md:flex items-center gap-0.5">
+                  <ModePillButton
+                    active={appMode === '2d'}
+                    icon={MapIcon}
+                    label="2D"
+                    onClick={() => {
+                      setAppMode('2d');
+                      if (!isEngineNearProperty('2d')) focusProperty('oblique', null, null, { instant: true });
+                    }}
+                  />
+                  <ModePillButton
+                    active={appMode === 'split'}
+                    icon={Columns2}
+                    label="Split"
+                    onClick={() => {
+                      setAppMode('split');
+                      if (!isEngineNearProperty('split')) focusProperty('oblique', null, null, { instant: true });
+                    }}
+                  />
+                  <ModePillButton
+                    active={appMode === '3d'}
+                    icon={Globe2}
+                    label="3D"
+                    onClick={() => {
+                      setAppMode('3d');
+                      if (!isEngineNearProperty('3d')) focusProperty('oblique', null, null, { instant: true });
+                    }}
+                  />
+                </div>
+                <div className="flex md:hidden items-center gap-0.5">
+                  <ModePillButton
+                    active={appMode === '2d' || (appMode === 'split' && mobilePanel === '2d')}
+                    icon={MapIcon}
+                    label="2D"
+                    onClick={() => {
+                      setMobilePanel('2d');
+                      setAppMode('2d');
+                      if (!isEngineNearProperty('2d')) focusProperty('oblique', null, null, { instant: true });
+                    }}
+                  />
+                  <ModePillButton
+                    active={appMode === '3d' || (appMode === 'split' && mobilePanel === '3d')}
+                    icon={Box}
+                    label="3D"
+                    onClick={() => {
+                      setMobilePanel('3d');
+                      setAppMode('3d');
+                      if (!isEngineNearProperty('3d')) focusProperty('oblique', null, null, { instant: true });
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => setQueryDrawerOpen((v) => !v)}
+              aria-label={`Filter plots (${plots.length})`}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                 queryDrawerOpen
                   ? 'bg-white text-[#1264A0] border-white shadow'
@@ -379,7 +444,8 @@ function VentureExplorerInner({
               }`}
             >
               <Search className="w-3.5 h-3.5" />
-              <span>Query ({plots.length})</span>
+              <span className="sm:hidden">{plots.length}</span>
+              <span className="hidden sm:inline">{isAdmin ? `Query (${plots.length})` : `Plots (${plots.length})`}</span>
             </button>
 
             {isAdmin && (
@@ -401,98 +467,100 @@ function VentureExplorerInner({
         </div>
       </header>
 
-      {/* 2D / Split / 3D Switcher & Geographic Scale Navigation */}
-      <div className="relative z-20 shrink-0 bg-slate-900 border-b border-[#20B7D5]/20 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 bg-slate-800/90 border border-white/10 rounded-xl p-0.5">
-          <div className="hidden md:flex items-center gap-0.5">
-            <ModePillButton
-              active={appMode === '2d'}
-              icon={MapIcon}
-              label="2D Map"
-              onClick={() => {
-                setAppMode('2d');
-                if (!isEngineNearProperty('2d')) focusProperty('oblique', null, null, { instant: true });
-              }}
-            />
-            <ModePillButton
-              active={appMode === 'split'}
-              icon={Columns2}
-              label="Split View"
-              onClick={() => {
-                setAppMode('split');
-                if (!isEngineNearProperty('split')) focusProperty('oblique', null, null, { instant: true });
-              }}
-            />
-            <ModePillButton
-              active={appMode === '3d'}
-              icon={Globe2}
-              label="3D Globe"
-              onClick={() => {
-                setAppMode('3d');
-                if (!isEngineNearProperty('3d')) focusProperty('oblique', null, null, { instant: true });
-              }}
-            />
+      {/* Admin-only Secondary Switcher & Geographic Scale Presets */}
+      {isAdmin && (
+        <div className="relative z-20 shrink-0 bg-slate-900 border-b border-[#20B7D5]/20 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 bg-slate-800/90 border border-white/10 rounded-xl p-0.5">
+            <div className="hidden md:flex items-center gap-0.5">
+              <ModePillButton
+                active={appMode === '2d'}
+                icon={MapIcon}
+                label="2D Map"
+                onClick={() => {
+                  setAppMode('2d');
+                  if (!isEngineNearProperty('2d')) focusProperty('oblique', null, null, { instant: true });
+                }}
+              />
+              <ModePillButton
+                active={appMode === 'split'}
+                icon={Columns2}
+                label="Split View"
+                onClick={() => {
+                  setAppMode('split');
+                  if (!isEngineNearProperty('split')) focusProperty('oblique', null, null, { instant: true });
+                }}
+              />
+              <ModePillButton
+                active={appMode === '3d'}
+                icon={Globe2}
+                label="3D Globe"
+                onClick={() => {
+                  setAppMode('3d');
+                  if (!isEngineNearProperty('3d')) focusProperty('oblique', null, null, { instant: true });
+                }}
+              />
+            </div>
+
+            <div className="flex md:hidden items-center gap-0.5">
+              <ModePillButton
+                active={appMode === '2d' || (appMode === 'split' && mobilePanel === '2d')}
+                icon={MapIcon}
+                label="2D Map"
+                onClick={() => {
+                  setMobilePanel('2d');
+                  setAppMode('2d');
+                  if (!isEngineNearProperty('2d')) focusProperty('oblique', null, null, { instant: true });
+                }}
+              />
+              <ModePillButton
+                active={appMode === '3d' || (appMode === 'split' && mobilePanel === '3d')}
+                icon={Box}
+                label="3D View"
+                onClick={() => {
+                  setMobilePanel('3d');
+                  setAppMode('3d');
+                  if (!isEngineNearProperty('3d')) focusProperty('oblique', null, null, { instant: true });
+                }}
+              />
+            </div>
           </div>
 
-          <div className="flex md:hidden items-center gap-0.5">
-            <ModePillButton
-              active={appMode === '2d' || (appMode === 'split' && mobilePanel === '2d')}
-              icon={MapIcon}
-              label="2D Map"
-              onClick={() => {
-                setMobilePanel('2d');
-                setAppMode('2d');
-                if (!isEngineNearProperty('2d')) focusProperty('oblique', null, null, { instant: true });
-              }}
-            />
-            <ModePillButton
-              active={appMode === '3d' || (appMode === 'split' && mobilePanel === '3d')}
-              icon={Box}
-              label="3D View"
-              onClick={() => {
-                setMobilePanel('3d');
-                setAppMode('3d');
-                if (!isEngineNearProperty('3d')) focusProperty('oblique', null, null, { instant: true });
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1 overflow-x-auto max-w-full">
-          {GEO_SCALE_PRESETS.map((preset) => {
-            const active =
-              scaleKey === preset.key || (preset.key === 'property' && scaleKey === 'plot');
-            return (
+          <div className="flex items-center gap-1 overflow-x-auto max-w-full">
+            {GEO_SCALE_PRESETS.map((preset) => {
+              const active =
+                scaleKey === preset.key || (preset.key === 'property' && scaleKey === 'plot');
+              return (
+                <button
+                  key={preset.key}
+                  type="button"
+                  onClick={() => navigateToPreset(preset.key)}
+                  title={preset.description}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
+                    active
+                      ? 'bg-[#1264A0] text-white shadow-sm'
+                      : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+            {selectedPlot && (
               <button
-                key={preset.key}
                 type="button"
-                onClick={() => navigateToPreset(preset.key)}
-                title={preset.description}
+                onClick={() => handleFocusPlot(selectedPlot)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
-                  active
-                    ? 'bg-[#1264A0] text-white shadow-sm'
-                    : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white'
+                  scaleKey === 'plot'
+                    ? 'bg-[#20B7D5] text-slate-950'
+                    : 'bg-slate-800/80 text-sky-300 hover:bg-slate-700'
                 }`}
               >
-                {preset.label}
+                Plot {selectedPlot.plotNumber}
               </button>
-            );
-          })}
-          {selectedPlot && (
-            <button
-              type="button"
-              onClick={() => handleFocusPlot(selectedPlot)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
-                scaleKey === 'plot'
-                  ? 'bg-[#20B7D5] text-slate-950'
-                  : 'bg-slate-800/80 text-sky-300 hover:bg-slate-700'
-              }`}
-            >
-              Plot {selectedPlot.plotNumber}
-            </button>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Interactive Dual-Map Viewport */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
@@ -515,8 +583,13 @@ function VentureExplorerInner({
         />
 
         {/* Toolbar & Collapsible Query Drawer */}
-        <div className="absolute top-12 bottom-3 left-3 z-20 flex items-start gap-2 pointer-events-none">
+        <div
+          className={`absolute bottom-3 left-2.5 sm:left-3 z-20 flex items-start gap-2 pointer-events-none ${
+            isAdmin ? 'top-12' : 'top-3'
+          }`}
+        >
           <MapToolbar
+            isAdmin={isAdmin}
             appMode={appMode}
             isNearPropertyScale={isNearPropertyScale}
             cesiumViewStyle={cesiumViewStyle}
@@ -728,8 +801,22 @@ function VentureExplorerInner({
           </div>
         )}
 
+        {/* Quick Map Style Button on Bottom-Right when Legend is clean on Left (Public Mobile/Desktop) */}
+        {!isAdmin && !selectedPlot && (
+          <button
+            type="button"
+            onClick={cycleMapStyle}
+            title={`Map Style: ${mapStyleMode} (Switch Satellite / Streets)`}
+            aria-label="Switch Map Style"
+            className="hidden sm:inline-flex absolute bottom-3 right-3 z-20 items-center gap-1.5 rounded-lg border border-white/20 bg-slate-900/90 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-sm transition hover:bg-slate-800 cursor-pointer"
+          >
+            <Layers className="h-3.5 w-3.5 text-[#20B7D5]" />
+            <span>{mapStyleMode === 'streets' ? 'Streets' : 'Satellite'}</span>
+          </button>
+        )}
+
         {showLegendPopover && !queryDrawerOpen && (
-          <div className={`absolute bottom-3 left-3 z-20 ${selectedPlot ? 'hidden lg:block' : ''}`}>
+          <div className={`absolute bottom-2.5 left-2.5 sm:bottom-3 sm:left-3 z-20 ${selectedPlot ? 'hidden lg:block' : ''}`}>
             <MapLegend validation={validation} showValidation={isAdmin} />
           </div>
         )}
@@ -752,6 +839,7 @@ export function VenturePlotExplorer({
   anchorFocusSeq = 0,
   onAnchorCommit,
   defaultMode,
+  isAdmin = false,
   ...rest
 }: VenturePlotExplorerProps) {
   return (
@@ -760,8 +848,9 @@ export function VenturePlotExplorer({
       anchorFocusSeq={anchorFocusSeq}
       onAnchorCommit={onAnchorCommit}
       defaultMode={defaultMode}
+      isAdmin={isAdmin}
     >
-      <VentureExplorerInner {...rest} />
+      <VentureExplorerInner isAdmin={isAdmin} {...rest} />
     </SharedMapStateProvider>
   );
 }

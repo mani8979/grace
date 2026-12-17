@@ -369,14 +369,20 @@ export function PropertyDetailPage() {
         </div>
       </section>
 
-      {/* Dedicated Explore Layout Section (lazy-loaded on click) */}
+      {/* Dedicated Explore Layout Section (full-bleed edge-to-edge layout map with zero surrounding whitespace) */}
       <section
         id="explore-layout"
         ref={layoutSectionRef}
-        className="bg-white border-b border-[#E2E8EF] py-10 scroll-mt-20"
+        className={`bg-white border-b border-[#E2E8EF] scroll-mt-20 ${
+          gisExpanded ? 'pt-6 pb-0 sm:pt-8 sm:pb-0' : 'py-10'
+        }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        <div
+          className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
+            gisExpanded ? 'pb-4 sm:pb-5' : 'space-y-5'
+          }`}
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4 pr-12 md:pr-0">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                 Explore Layout
@@ -411,7 +417,7 @@ export function PropertyDetailPage() {
             )}
           </div>
 
-          {!gisExpanded ? (
+          {!gisExpanded && (
             <div className="border border-[#E2E8EF] bg-[#F7F9FB] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
                 <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
@@ -446,68 +452,73 @@ export function PropertyDetailPage() {
                 </button>
               </div>
             </div>
-          ) : gisLoading ? (
-            <div className="h-[540px] bg-slate-950 border border-[#E2E8EF] flex flex-col items-center justify-center text-white gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-[#20B7D5]" />
-              <div className="text-center">
-                <p className="text-sm font-semibold">Loading Interactive Plot Layout...</p>
-                <p className="text-xs text-slate-400 mt-1">
-                  Retrieving verified plot geometry &amp; availability from database
-                </p>
-              </div>
-            </div>
-          ) : gisError ? (
-            <div className="border border-red-200 bg-red-50 p-8 text-center space-y-3">
-              <AlertCircle className="w-7 h-7 text-red-600 mx-auto" />
-              <p className="text-sm font-semibold text-red-900">{gisError}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setGisPayload(null);
-                  loadInteractiveGis(false);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1264A0] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Retry Loading Map
-              </button>
-            </div>
-          ) : (
-            <Suspense
-              fallback={
-                <div className="h-[580px] bg-slate-950 border border-[#E2E8EF] flex items-center justify-center text-white text-sm gap-2">
-                  <Loader2 className="w-5 h-5 animate-spin text-[#20B7D5]" />
-                  Initializing 2D / 3D GIS Engine...
-                </div>
-              }
-            >
-              {publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && (
-                <div className="bg-[#164B78] text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 border border-[#E2E8EF] border-b-0">
-                  <span>
-                    <strong>Regional Location View:</strong> Synchronized 2D &amp; 3D terrain and
-                    corridor surroundings for {project.title}.
-                  </span>
-                </div>
-              )}
-              <VenturePlotExplorer
-                ventureName={project.title}
-                initialAnchor={publicVentureAnchor}
-                defaultMode={requestedMapMode}
-                rawPlots={publicGisPlots}
-                roads={(gisPayload?.ventureGeo?.roads || []) as VentureRoad[]}
-                parks={(gisPayload?.ventureGeo?.parks || []) as VenturePark[]}
-                amenities={(gisPayload?.ventureGeo?.amenities || []) as VentureAmenity[]}
-                ventureBounds={gisPayload?.ventureGeo?.ventureBounds || null}
-                selectedPlotNumber={selectedPlotNo || null}
-                defaultLegendOpen
-                onSelectPlotNumber={(num) => setSelectedPlotNo(num || '')}
-                onEnquirePlot={(gp) => jumpToPlotEnquiry(gp.plotNumber)}
-                onScheduleSiteVisit={(gp) => jumpToPlotSiteVisit(gp.plotNumber)}
-                heightClass="h-[560px] sm:h-[620px]"
-              />
-            </Suspense>
           )}
         </div>
+
+        {gisExpanded && (
+          <div className="w-full">
+            {gisLoading ? (
+              <div className="h-[72svh] min-h-[480px] sm:h-[620px] bg-slate-950 flex flex-col items-center justify-center text-white gap-3">
+                <Loader2 className="w-7 h-7 animate-spin text-[#20B7D5]" />
+                <div className="text-center">
+                  <p className="text-sm font-semibold">Loading Interactive Plot Layout...</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Retrieving verified plot geometry &amp; availability from database
+                  </p>
+                </div>
+              </div>
+            ) : gisError ? (
+              <div className="bg-red-50 border-t border-red-200 p-8 text-center space-y-3">
+                <AlertCircle className="w-7 h-7 text-red-600 mx-auto" />
+                <p className="text-sm font-semibold text-red-900">{gisError}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGisPayload(null);
+                    loadInteractiveGis(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1264A0] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Retry Loading Map
+                </button>
+              </div>
+            ) : (
+              <Suspense
+                fallback={
+                  <div className="h-[72svh] min-h-[480px] sm:h-[620px] bg-slate-950 flex items-center justify-center text-white text-sm gap-2">
+                    <Loader2 className="w-5 h-5 animate-spin text-[#20B7D5]" />
+                    Initializing 2D / 3D GIS Engine...
+                  </div>
+                }
+              >
+                {publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && (
+                  <div className="bg-[#164B78] text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      <strong>Regional Location View:</strong> Synchronized 2D &amp; 3D terrain and
+                      corridor surroundings for {project.title}.
+                    </span>
+                  </div>
+                )}
+                <VenturePlotExplorer
+                  ventureName={project.title}
+                  initialAnchor={publicVentureAnchor}
+                  defaultMode={requestedMapMode}
+                  rawPlots={publicGisPlots}
+                  roads={(gisPayload?.ventureGeo?.roads || []) as VentureRoad[]}
+                  parks={(gisPayload?.ventureGeo?.parks || []) as VenturePark[]}
+                  amenities={(gisPayload?.ventureGeo?.amenities || []) as VentureAmenity[]}
+                  ventureBounds={gisPayload?.ventureGeo?.ventureBounds || null}
+                  selectedPlotNumber={selectedPlotNo || null}
+                  onSelectPlotNumber={(num) => setSelectedPlotNo(num || '')}
+                  onEnquirePlot={(gp) => jumpToPlotEnquiry(gp.plotNumber)}
+                  onScheduleSiteVisit={(gp) => jumpToPlotSiteVisit(gp.plotNumber)}
+                  heightClass="h-[74svh] min-h-[480px] sm:h-[620px] lg:h-[660px]"
+                />
+              </Suspense>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Main Content + Sticky Enquiry Sidebar */}

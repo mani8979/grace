@@ -96,6 +96,7 @@ export default function MapLibreMap({
   const [isDraggingVenture, setIsDraggingVenture] = useState(false);
 
   const {
+    isAdmin,
     viewState,
     propertyAnchor,
     adminMoveMode,
@@ -560,38 +561,51 @@ export default function MapLibreMap({
         onHoverPlot={onHoverPlot}
       />
 
-      <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5 max-w-[calc(100%-9.5rem)] sm:max-w-none">
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#20B7D5]/40 bg-slate-900/90 px-2 sm:px-2.5 py-1 text-[11px] font-semibold text-white shadow">
-          <Compass className="h-3.5 w-3.5 text-[#20B7D5] shrink-0" />
-          <span className="sm:hidden">2D Map</span>
-          <span className="hidden sm:inline">2D Satellite &amp; Plot Layout</span>
-        </span>
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-white/15 bg-slate-900/88 px-2 py-1 text-[10px] font-medium text-slate-200">
-          <Layers className="h-3 w-3 text-sky-400" />
-          {basemapName}
-        </span>
-        {isLoadingTiles && (
-          <span className="inline-flex items-center gap-1 rounded-lg border border-sky-400/30 bg-slate-900/90 px-2 py-1 text-[10px] text-sky-200">
+      {isAdmin && (
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5 max-w-[calc(100%-9.5rem)] sm:max-w-none">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#20B7D5]/40 bg-slate-900/90 px-2 sm:px-2.5 py-1 text-[11px] font-semibold text-white shadow">
+            <Compass className="h-3.5 w-3.5 text-[#20B7D5] shrink-0" />
+            <span className="sm:hidden">2D Map</span>
+            <span className="hidden sm:inline">2D Satellite &amp; Plot Layout</span>
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-white/15 bg-slate-900/88 px-2 py-1 text-[10px] font-medium text-slate-200">
+            <Layers className="h-3 w-3 text-sky-400" />
+            {basemapName}
+          </span>
+          {isLoadingTiles && (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-sky-400/30 bg-slate-900/90 px-2 py-1 text-[10px] text-sky-200">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              <span className="hidden sm:inline">Loading imagery</span>
+            </span>
+          )}
+        </div>
+      )}
+
+      {!isAdmin && isLoadingTiles && (
+        <div className="pointer-events-none absolute right-3 top-3 z-10">
+          <span className="inline-flex items-center gap-1 rounded-lg border border-sky-400/30 bg-slate-900/85 px-2 py-1 text-[10px] text-sky-200">
             <Loader2 className="h-3 w-3 animate-spin" />
             <span className="hidden sm:inline">Loading imagery</span>
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div
-        onWheel={(e) => e.stopPropagation()}
-        className="absolute right-3 top-3 z-10 flex items-center gap-1.5"
-      >
-        <button
-          type="button"
-          onClick={() => focusProperty('oblique')}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#20B7D5]/40 bg-[#1264A0]/95 px-2.5 py-1 text-[11px] font-semibold text-white shadow transition hover:bg-[#164B78] cursor-pointer"
-          title="Center map onto this plotted development"
+      {isAdmin && (
+        <div
+          onWheel={(e) => e.stopPropagation()}
+          className="absolute right-3 top-3 z-10 flex items-center gap-1.5"
         >
-          <MapPin className="h-3.5 w-3.5" />
-          Focus Venture
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => focusProperty('oblique')}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#20B7D5]/40 bg-[#1264A0]/95 px-2.5 py-1 text-[11px] font-semibold text-white shadow transition hover:bg-[#164B78] cursor-pointer"
+            title="Center map onto this plotted development"
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            Focus Venture
+          </button>
+        </div>
+      )}
 
       {tileNotice && (
         <div className="absolute bottom-9 left-3 z-10 flex max-w-xs items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-950/92 px-3 py-2 text-[11px] text-amber-100 shadow-lg">
@@ -600,7 +614,7 @@ export default function MapLibreMap({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-2 right-2 z-10 rounded bg-slate-950/85 px-1.5 py-0.5 text-[9px] text-slate-300">
+      <div className="pointer-events-none absolute bottom-2 right-2 z-10 max-w-[calc(100%-8.5rem)] sm:max-w-none truncate rounded bg-slate-950/85 px-1.5 py-0.5 text-[9px] text-slate-300">
         {mapStyleMode === 'streets'
           ? TILE_PROVIDERS.streets.attribution
           : TILE_PROVIDERS.satellite.attribution}

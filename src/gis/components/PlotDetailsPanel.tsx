@@ -240,7 +240,7 @@ export function PlotDetailsPanel({
       <div
         aria-label={`Mobile details for Plot ${plot.plotNumber}`}
         onWheel={(e) => e.stopPropagation()}
-        className="lg:hidden absolute inset-x-2 bottom-9 z-30 pointer-events-auto"
+        className="lg:hidden absolute inset-x-2 bottom-2.5 z-30 pointer-events-auto"
       >
         <div className="bg-white/98 border border-[#E2E8EF] rounded-2xl shadow-2xl overflow-hidden">
           <div className="px-3.5 py-2.5 border-b border-slate-100">
