@@ -489,19 +489,39 @@ html.lenis body {
   }
 }
 
+@keyframes heroCloudsFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.hero-ambient-clouds-enter {
+  animation: heroCloudsFadeIn 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hero-ambient-sky-drift {
+  animation: heroAmbientMistLeft 52s linear infinite;
+  will-change: transform;
+}
+
 .hero-ambient-mist-a {
-  animation: heroAmbientMistRight 42s linear infinite;
+  animation: heroAmbientMistRight 28s linear infinite;
   will-change: transform;
 }
 
 .hero-ambient-mist-b {
-  animation: heroAmbientMistLeft 58s linear infinite;
+  animation: heroAmbientMistLeft 38s linear infinite;
   will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-sunrise-scale,
   .hero-brand-reveal,
+  .hero-ambient-clouds-enter,
+  .hero-ambient-sky-drift,
   .hero-ambient-mist-a,
   .hero-ambient-mist-b,
   .gallery-deck-card,

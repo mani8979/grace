@@ -8,12 +8,103 @@ interface HomeHeroOverlayProps {
   heroVisibility: number;
   heroImageUrl?: string;
   tagline?: string;
+  cloudsActive?: boolean;
   onScrollToExplore: () => void;
+}
+
+interface AmbientCloudBand {
+  id: string;
+  src: string;
+  sizes: string;
+  wrapperClass: string;
+  trackClass: string;
+  maskImage: string;
+  animationDelay?: string;
+  flipY?: boolean;
+}
+
+const HERO_AMBIENT_CLOUD_BANDS: AmbientCloudBand[] = [
+  {
+    id: 'upper-sky',
+    src: '/images/cumulus-veil.webp',
+    sizes: '(max-width: 640px) 100vw, 60vw',
+    wrapperClass:
+      'inset-x-0 top-[-2%] h-[32%] mix-blend-screen opacity-[0.24] sm:h-[36%] sm:opacity-[0.28]',
+    trackClass: 'hero-ambient-sky-drift',
+    maskImage:
+      'linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, #000 32%, rgba(0,0,0,0.65) 74%, transparent 100%)',
+  },
+  {
+    id: 'valley-ridge',
+    src: '/images/valley-mist-warm.webp',
+    sizes: '(max-width: 640px) 100vw, 65vw',
+    wrapperClass:
+      'inset-x-0 bottom-[22%] h-[34%] mix-blend-screen opacity-[0.28] sm:bottom-[20%] sm:h-[38%] sm:opacity-[0.32]',
+    trackClass: 'hero-ambient-mist-a',
+    maskImage:
+      'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.75) 30%, #000 58%, rgba(0,0,0,0.65) 80%, transparent 100%)',
+  },
+  {
+    id: 'lower-valley',
+    src: '/images/valley-mist-warm.webp',
+    sizes: '(max-width: 640px) 100vw, 65vw',
+    wrapperClass:
+      'inset-x-0 bottom-[0%] h-[30%] mix-blend-screen opacity-[0.22] sm:bottom-[-2%] sm:h-[34%] sm:opacity-[0.24]',
+    trackClass: 'hero-ambient-mist-b',
+    maskImage:
+      'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 30%, #000 58%, rgba(0,0,0,0.4) 85%, transparent 100%)',
+    animationDelay: '-14s',
+    flipY: true,
+  },
+];
+
+function AmbientCloudBandLayer({ band }: { band: AmbientCloudBand }) {
+  const baseTransform = band.flipY ? 'scaleY(-1)' : undefined;
+  const mirroredTransform = band.flipY ? 'scale(-1, -1)' : 'scaleX(-1)';
+
+  return (
+    <div
+      className={`pointer-events-none absolute overflow-hidden ${band.wrapperClass}`}
+      style={{
+        WebkitMaskImage: band.maskImage,
+        maskImage: band.maskImage,
+      }}
+      aria-hidden="true"
+    >
+      {/* Two identical half-tracks make linear translate3d(-50% <-> 0%) loops mathematically seamless */}
+      <div
+        className={`${band.trackClass} flex h-full w-[420%] items-center sm:w-[220%]`}
+        style={band.animationDelay ? { animationDelay: band.animationDelay } : undefined}
+      >
+        {[0, 1].map((periodIdx) => (
+          <div key={periodIdx} className="relative h-full w-1/2 shrink-0">
+            <ResponsivePicture
+              src={band.src}
+              alt=""
+              sizes={band.sizes}
+              className="absolute left-0 top-0 h-full w-[62%] max-w-none object-fill"
+              style={baseTransform ? { transform: baseTransform } : undefined}
+              decoding="async"
+            />
+            <ResponsivePicture
+              src={band.src}
+              alt=""
+              sizes={band.sizes}
+              className="absolute right-0 top-[6%] h-[92%] w-[62%] max-w-none object-fill opacity-90"
+              style={{ transform: mirroredTransform }}
+              decoding="async"
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /**
  * Scene 2: Full-Screen Edge-to-Edge Sunrise Hero
  * - Single primary 16:9 sunrise aerial landscape image (object-cover)
+ * - Soft ambient moving clouds activated smoothly once initial intro completes
  * - Wiped cleanly upward strictly inside the opaque belly of the moving cloud curtain
  */
 export const HomeHeroOverlay = memo(function HomeHeroOverlay({
@@ -21,6 +112,7 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
   heroVisibility,
   heroImageUrl = '/images/hero-sunrise-clouds.jpg',
   tagline = 'Building Better Tomorrow',
+  cloudsActive = false,
   onScrollToExplore,
 }: HomeHeroOverlayProps) {
   const cutVh = getCloudWipeCutVh(scrollProgress);
@@ -79,6 +171,15 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
                 'linear-gradient(180deg, rgba(8,14,26,0.16) 0%, rgba(8,14,26,0) 24%, rgba(8,14,26,0) 74%, rgba(5,10,20,0.24) 100%)',
             }}
           />
+
+          {/* Ambient GPU-composited moving clouds activated once initial loading completes */}
+          {cloudsActive && (
+            <div className="hero-ambient-clouds-enter pointer-events-none absolute inset-0 overflow-hidden">
+              {HERO_AMBIENT_CLOUD_BANDS.map((band) => (
+                <AmbientCloudBandLayer key={band.id} band={band} />
+              ))}
+            </div>
+          )}
         </div>
       )}
 

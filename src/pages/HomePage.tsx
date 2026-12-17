@@ -511,6 +511,7 @@ export function HomePage() {
                 heroVisibility={heroVisibility}
                 heroImageUrl="/images/hero-sunrise-clouds.jpg"
                 tagline={tagline}
+                cloudsActive={!introActive}
                 onScrollToExplore={() => scrollToProgress(1.0)}
               />
 
