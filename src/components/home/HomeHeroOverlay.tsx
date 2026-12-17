@@ -17,7 +17,7 @@ interface HomeHeroOverlayProps {
 export function HomeHeroOverlay({
   scrollProgress,
   heroVisibility,
-  heroImageUrl = '/images/hero-landscape.webp',
+  heroImageUrl = '/images/hero-vizag-panorama.webp',
   tagline = 'Building Better Tomorrow',
   onScrollToExplore,
 }: HomeHeroOverlayProps) {
