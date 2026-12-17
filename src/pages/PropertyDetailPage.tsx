@@ -71,7 +71,6 @@ export function PropertyDetailPage() {
   const shouldAutoOpenGis = Boolean(requestedMapMode) || location.hash === '#explore-layout';
 
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const [lightboxViewMode, setLightboxViewMode] = useState<'single' | 'grid'>('single');
   const [downloadingBrochure, setDownloadingBrochure] = useState(false);
   const [brochureError, setBrochureError] = useState<string | null>(null);
   const [formType, setFormType] = useState<EnquiryType>('Plot Enquiry');
@@ -262,8 +261,7 @@ export function PropertyDetailPage() {
     ? resolveApiUrl(`/api/properties/${encodeURIComponent(project.slug)}/brochure?download=1`)
     : '';
 
-  const openLightbox = (index: number, mode: 'single' | 'grid' = 'single') => {
-    setLightboxViewMode(mode);
+  const openLightbox = (index: number) => {
     setLightboxIdx(index);
   };
 
@@ -422,13 +420,13 @@ export function PropertyDetailPage() {
           {/* Hero Cover Photograph */}
           <figure className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#F5F7FA] shadow-[0_14px_40px_-24px_rgba(23,59,112,0.35)]">
             <div
-              onClick={() => openLightbox(0, 'single')}
+              onClick={() => openLightbox(0)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  openLightbox(0, 'single');
+                  openLightbox(0);
                 }
               }}
               aria-label={`Open full-screen photo view for ${project.title}`}
@@ -536,7 +534,7 @@ export function PropertyDetailPage() {
               <button
                 type="button"
                 disabled={allPropertyPhotos.length === 0}
-                onClick={() => openLightbox(0, 'grid')}
+                onClick={() => openLightbox(0)}
                 className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-2.5 sm:px-4 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <Images className="w-4 h-4 shrink-0" />
@@ -1142,7 +1140,7 @@ export function PropertyDetailPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => openLightbox(0, 'grid')}
+                        onClick={() => openLightbox(0)}
                         className="inline-flex items-center gap-1.5 rounded-full border border-[#176BA0]/30 bg-[#F5F7FA] px-3.5 py-1.5 font-heading text-[12px] font-semibold text-[#173B70] hover:bg-[#DDF5FA] cursor-pointer"
                       >
                         <Images className="w-3.5 h-3.5 text-[#176BA0]" />
@@ -1155,7 +1153,7 @@ export function PropertyDetailPage() {
                         <button
                           key={photo.src + index}
                           type="button"
-                          onClick={() => openLightbox(index, 'single')}
+                          onClick={() => openLightbox(index)}
                           className="group relative block w-full break-inside-avoid overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#F5F7FA] text-left transition-all hover:border-[#176BA0] hover:shadow-md cursor-pointer"
                         >
                           <div className="overflow-hidden">
@@ -1232,7 +1230,6 @@ export function PropertyDetailPage() {
       <LightboxModal
         images={lightboxImages}
         activeIndex={lightboxIdx}
-        initialViewMode={lightboxViewMode}
         onClose={() => setLightboxIdx(null)}
         onChangeIndex={(next) => setLightboxIdx(next)}
       />
