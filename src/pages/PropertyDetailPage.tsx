@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
-import { useParams, Link, useSearchParams, useLocation } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import {
   MapPin,
   MessageCircle,
   ShieldCheck,
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Compass,
   FileText,
@@ -16,6 +17,15 @@ import {
   Play,
   Images,
   ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  Route,
+  Lightbulb,
+  Droplets,
+  Trees,
+  Building2,
+  BadgeCheck,
+  Sparkles,
 } from 'lucide-react';
 import { PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
@@ -31,7 +41,6 @@ import {
   VentureRoad,
 } from '../gis/types';
 import { useSiteData } from '../context/SiteDataContext';
-import { EnquiryForm, EnquiryType } from '../components/EnquiryForm';
 import { LightboxModal, LightboxImage } from '../components/LightboxModal';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useWhatsApp } from '../components/WhatsAppWidget';
@@ -55,10 +64,145 @@ const VenturePlotExplorer = lazy(() =>
   }))
 );
 
+const SITE_DEVELOPMENT_FALLBACKS: ReadonlyArray<{ src: string; alt: string; caption: string }> = [
+  {
+    src: '/images/layout-internal-avenue.jpg',
+    alt: 'Completed internal residential concrete avenue roads',
+    caption: 'Planned Concrete Internal Avenues & Curbing',
+  },
+  {
+    src: '/images/layout-green-park.jpg',
+    alt: 'Landscaped open green park and pedestrian stone walkway',
+    caption: 'Landscaped Open Space & Avenue Plantation',
+  },
+  {
+    src: '/images/layout-entrance-portal.jpg',
+    alt: 'Architectural gated community entrance portal',
+    caption: 'Gated Entrance Portal & Demarcated Boundary',
+  },
+  {
+    src: '/images/road-paving-infra.jpg',
+    alt: 'Site road grading and drainage execution corridor',
+    caption: 'All-Weather Roadway & Drainage Infrastructure',
+  },
+  {
+    src: '/images/site-progress-earthworks.jpg',
+    alt: 'Layout levelling and surveyed parcel demarcation work',
+    caption: 'Surveyed Plot Parcels & Site Earthworks',
+  },
+];
+
+const VIZAG_CORRIDOR_TILES: ReadonlyArray<{ src: string; label: string }> = [
+  { src: '/images/vizag-coast-aerial.jpg', label: 'Visakhapatnam Coastal Belt' },
+  { src: '/images/vizag-corridor-aerial.jpg', label: 'Urban Growth Corridors' },
+  { src: '/images/vizag-hills-aerial.jpg', label: 'Eastern Ghats Foothills' },
+  { src: '/images/hero-plotted-layout.jpg', label: 'Planned Plotted Layouts' },
+  { src: '/images/layout-internal-avenue.jpg', label: 'Concrete Avenue Roads' },
+  { src: '/images/layout-entrance-portal.jpg', label: 'Gated Entrance Portals' },
+  { src: '/images/layout-green-park.jpg', label: 'Landscaped Open Parks' },
+  { src: '/images/road-paving-infra.jpg', label: 'All-Weather Roadways' },
+  { src: '/images/site-progress-earthworks.jpg', label: 'Site Grading & Earthworks' },
+];
+
+/** Normalize an image path/URL to its extensionless basename for cross-CDN deduplication. */
+function getAssetBaseKey(url: string): string {
+  const filename = url.split('?')[0].split('/').pop() || url;
+  return filename.replace(/\.(avif|webp|jpe?g|png)$/i, '').toLowerCase();
+}
+
+/** Detect unpopulated placeholder copy such as "Details Coming Soon". */
+function isPlaceholderCopy(value?: string | null): boolean {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return true;
+  return /details\s*coming\s*soon|populated\s+per\s+project|pending\s+(project\s+)?confirmation/i.test(
+    trimmed
+  );
+}
+
+/** Select a matching civic/engineering icon component for an amenity label. */
+function getAmenityIcon(label: string) {
+  const lower = label.toLowerCase();
+  if (/gate|portal|entrance|arch/.test(lower)) return Building2;
+  if (/secur|cctv|guard|compound|wall|fenc/.test(lower)) return ShieldCheck;
+  if (/road|avenue|cc |concrete|blacktop|footpath|walkway|kerb/.test(lower)) return Route;
+  if (/light|solar|power|electric|street/.test(lower)) return Lightbulb;
+  if (/water|drain|storm|harvest|sump|overhead|sewage/.test(lower)) return Droplets;
+  if (/park|green|tree|avenue plant|landscape|garden|play/.test(lower)) return Trees;
+  if (/approv|vmrda|muda|dtcp|rera|clear|title/.test(lower)) return BadgeCheck;
+  if (/vaastu|survey|demarc|corner|orient/.test(lower)) return Compass;
+  if (/club|community|recreation|wellness/.test(lower)) return Sparkles;
+  return CheckCircle2;
+}
+
+/** Graceful architectural double-rule divider anchored in Grace SRK blues. */
+function GraceSectionDivider() {
+  return (
+    <div className="mt-3 flex items-center justify-center gap-2" aria-hidden="true">
+      <span className="h-[3px] w-10 rounded-full bg-[#176BA0]" />
+      <span className="h-2 w-2 rotate-45 rounded-[2px] bg-[#20B7D5]" />
+      <span className="h-[3px] w-10 rounded-full bg-[#173B70]" />
+    </div>
+  );
+}
+
+/** Build ordered authentic location highlights combining DB items and project metadata. */
+function buildCorridorHighlights(
+  project: PropertyProject,
+  regionSummary: string
+): Array<{ label: string; detail?: string }> {
+  const items: Array<{ label: string; detail?: string }> = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (label: string, detail?: string) => {
+    const key = label.trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    items.push({ label: label.trim(), detail: detail?.trim() });
+  };
+
+  for (const loc of project.locationConnectivity || []) {
+    const cleanDetail = cleanPublicText(loc.detail);
+    pushUnique(loc.label, !isPlaceholderCopy(cleanDetail) ? cleanDetail : undefined);
+  }
+
+  pushUnique(
+    `${project.location}`,
+    regionSummary !== project.location ? regionSummary : undefined
+  );
+
+  const cleanStatus = cleanPublicText(project.approvalDetails?.verificationStatus);
+  const cleanAuthority = cleanPublicText(project.approvalDetails?.authority);
+  if (!isPlaceholderCopy(cleanStatus) || !isPlaceholderCopy(cleanAuthority)) {
+    pushUnique(
+      !isPlaceholderCopy(cleanStatus) ? cleanStatus : 'Planned Layout Compliance',
+      !isPlaceholderCopy(cleanAuthority)
+        ? `Framework governed by ${cleanAuthority}`
+        : undefined
+    );
+  } else {
+    pushUnique(
+      'Planned Layout & Survey Boundary Documentation',
+      'Surveyed internal avenues, plot numbering, and layout records verified at the project desk'
+    );
+  }
+
+  pushUnique(
+    'Structured Road Network & Demarcated Frontage',
+    'Direct approach access for residential homebuilders and site visitors'
+  );
+  pushUnique(
+    'Visakhapatnam Metropolitan Corridor Positioning',
+    'Set within an active residential expansion belt across coastal and suburban corridors'
+  );
+
+  return items;
+}
+
 export function PropertyDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { properties } = useSiteData();
   const cachedProject = properties.find((p) => p.slug === slug) || null;
   const [liveProject, setLiveProject] = useState<PropertyProject | null>(cachedProject);
@@ -68,30 +212,33 @@ export function PropertyDetailPage() {
   const mapParam = searchParams.get('map');
   const requestedMapMode: '2d' | 'split' | '3d' | undefined =
     mapParam === '3d' || mapParam === '2d' || mapParam === 'split' ? mapParam : undefined;
-  const shouldAutoOpenGis = Boolean(requestedMapMode) || location.hash === '#explore-layout';
+  const shouldAutoScrollToGis = Boolean(requestedMapMode) || location.hash === '#explore-layout';
 
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [lightboxCustomImages, setLightboxCustomImages] = useState<LightboxImage[] | null>(null);
   const [downloadingBrochure, setDownloadingBrochure] = useState(false);
   const [brochureError, setBrochureError] = useState<string | null>(null);
-  const [formType, setFormType] = useState<EnquiryType>('Plot Enquiry');
+  const [brochurePendingNotice, setBrochurePendingNotice] = useState(false);
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>('');
   const [plotFilter, setPlotFilter] = useState<string>('All');
-  const [gisExpanded, setGisExpanded] = useState<boolean>(shouldAutoOpenGis);
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
   const [gisLoading, setGisLoading] = useState<boolean>(false);
   const [gisError, setGisError] = useState<string | null>(null);
-  const formRef = useRef<HTMLDivElement | null>(null);
   const layoutSectionRef = useRef<HTMLElement | null>(null);
   const videoSectionRef = useRef<HTMLElement | null>(null);
+  const devScrollerRef = useRef<HTMLDivElement | null>(null);
+  const activeGisSlugRef = useRef<string | undefined>(slug);
 
   useEffect(() => {
-    setGisExpanded(shouldAutoOpenGis);
+    activeGisSlugRef.current = slug;
     setGisPayload(null);
     setGisError(null);
     setGisLoading(false);
     setSelectedPlotNo('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, shouldAutoOpenGis]);
+    setBrochurePendingNotice(false);
+    setLightboxIdx(null);
+    setLightboxCustomImages(null);
+  }, [slug]);
 
   useEffect(() => {
     let active = true;
@@ -132,18 +279,18 @@ export function PropertyDetailPage() {
   );
 
   useEffect(() => {
-    if (!project || !shouldAutoOpenGis) return;
-    void loadInteractiveGis(true);
+    if (!project?.slug) return;
+    void loadInteractiveGis(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project?.slug, shouldAutoOpenGis, requestedMapMode]);
+  }, [project?.slug]);
 
   useEffect(() => {
-    if (!shouldAutoOpenGis || !gisExpanded || gisLoading) return;
+    if (!shouldAutoScrollToGis || gisLoading) return;
     const t = setTimeout(() => {
       layoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 120);
     return () => clearTimeout(t);
-  }, [shouldAutoOpenGis, gisExpanded, gisLoading]);
+  }, [shouldAutoScrollToGis, gisLoading, project?.slug]);
 
   const hasInteractiveGisMap = Boolean(
     project?.hasInteractiveLayout ||
@@ -153,24 +300,28 @@ export function PropertyDetailPage() {
 
   const loadInteractiveGis = async (scrollIntoView = false) => {
     if (!project) return;
-    setGisExpanded(true);
+    const targetSlug = project.slug;
     if (scrollIntoView) {
       requestAnimationFrame(() => {
         layoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
-    if (gisPayload && gisPayload.slug === project.slug) return;
+    if (gisPayload && gisPayload.slug === targetSlug) return;
     setGisLoading(true);
     setGisError(null);
     try {
-      const payload = await fetchPropertyGisLayout(project.slug);
+      const payload = await fetchPropertyGisLayout(targetSlug);
+      if (activeGisSlugRef.current !== targetSlug) return;
       setGisPayload(payload);
     } catch (err) {
+      if (activeGisSlugRef.current !== targetSlug) return;
       setGisError(
         err instanceof Error ? err.message : 'Unable to load interactive plot layout.'
       );
     } finally {
-      setGisLoading(false);
+      if (activeGisSlugRef.current === targetSlug) {
+        setGisLoading(false);
+      }
     }
   };
 
@@ -261,8 +412,48 @@ export function PropertyDetailPage() {
     ? resolveApiUrl(`/api/properties/${encodeURIComponent(project.slug)}/brochure?download=1`)
     : '';
 
-  const openLightbox = (index: number) => {
+  const openLightbox = (index: number, customList?: LightboxImage[]) => {
+    setLightboxCustomImages(customList ?? null);
     setLightboxIdx(index);
+  };
+
+  const developmentShowcaseItems = (() => {
+    const items = allPropertyPhotos.map((photo) => ({
+      ...photo,
+      isCuratedStandard: false,
+    }));
+    const seenUrls = new Set(items.map((item) => item.src));
+    const seenBases = new Set(items.map((item) => getAssetBaseKey(item.src)));
+    if (items.length < 5) {
+      for (const fallback of SITE_DEVELOPMENT_FALLBACKS) {
+        if (items.length >= 5) break;
+        const baseKey = getAssetBaseKey(fallback.src);
+        if (seenUrls.has(fallback.src) || seenBases.has(baseKey)) continue;
+        seenUrls.add(fallback.src);
+        seenBases.add(baseKey);
+        items.push({
+          src: fallback.src,
+          alt: `${project.title} — ${fallback.alt}`,
+          caption: fallback.caption,
+          isCuratedStandard: true,
+        });
+      }
+    }
+    return items;
+  })();
+
+  const developmentLightboxImages: LightboxImage[] = developmentShowcaseItems.map((item) => ({
+    src: item.src,
+    title: project.title,
+    caption: item.caption,
+    provenance: item.isCuratedStandard ? 'Grace SRK Development Standards' : '',
+  }));
+
+  const scrollDevelopmentTrack = (direction: -1 | 1) => {
+    const el = devScrollerRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientWidth * 0.78));
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
   };
 
   const brochureDownloadFilename = `${(project.title || project.slug || 'Property')
@@ -330,10 +521,12 @@ export function PropertyDetailPage() {
   const cleanPriceDisplay = cleanPublicPrice(project.priceDisplay);
   const cleanRegionSummary =
     cleanPublicText(project.mapIntegration.regionSummary) || `${project.location}`;
-  const cleanInfrastructure = project.infrastructureDetails.map((infra) => ({
-    title: infra.title,
-    specification: cleanPublicText(infra.specification) || 'Specifications available on enquiry.',
-  }));
+  const cleanInfrastructure = project.infrastructureDetails
+    .map((infra) => ({
+      title: infra.title,
+      specification: cleanPublicText(infra.specification),
+    }))
+    .filter((infra) => !isPlaceholderCopy(infra.specification));
   const realPlotRows = project.plots.filter((p) => !isPlaceholderPlotRow(p.plotNo));
   const plotAvailabilities = Array.from(new Set(realPlotRows.map((p) => p.availability)));
   const visiblePlots =
@@ -354,14 +547,16 @@ export function PropertyDetailPage() {
 
   const jumpToPlotEnquiry = (plotNo: string) => {
     setSelectedPlotNo(plotNo);
-    setFormType('Plot Enquiry');
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    navigate(
+      `/contact?intent=plot-enquiry&project=${encodeURIComponent(project.slug)}&plot=${encodeURIComponent(plotNo)}`
+    );
   };
 
   const jumpToPlotSiteVisit = (plotNo: string) => {
     setSelectedPlotNo(plotNo);
-    setFormType('Site Visit');
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    navigate(
+      `/contact?intent=site-visit&project=${encodeURIComponent(project.slug)}&plot=${encodeURIComponent(plotNo)}`
+    );
   };
 
   return (
@@ -600,98 +795,33 @@ export function PropertyDetailPage() {
         </div>
       </section>
 
-      {/* Dedicated Explore Layout Section (full-bleed edge-to-edge layout map with zero surrounding whitespace) */}
+      {/* Dedicated Explore Layout Section (loads automatically with balanced left/right side space) */}
       <section
         id="explore-layout"
         ref={layoutSectionRef}
-        className={`bg-white border-b border-[#E2E8EF] scroll-mt-20 ${
-          gisExpanded ? 'pt-6 pb-0 sm:pt-8 sm:pb-0' : 'py-10'
-        }`}
+        className="bg-white border-b border-[#E2E8EF] py-8 sm:py-12 scroll-mt-20"
       >
-        <div
-          className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
-            gisExpanded ? 'pb-4 sm:pb-5' : 'space-y-5'
-          }`}
-        >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-4 pr-12 md:pr-0">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+              <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                 Explore Layout
               </p>
-              <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733] mt-0.5">
+              <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#173B70] mt-0.5">
                 Interactive 2D &amp; 3D Plot Explorer
               </h2>
             </div>
 
-            {gisExpanded ? (
-              <div className="flex items-center gap-3">
-                <p className="hidden md:block text-[13px] text-[#55565A]">
-                  Click any plot polygon to inspect area, dimensions, availability, and request details.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setGisExpanded(false)}
-                  className="px-3.5 py-2 border border-[#CBD6E2] text-[12px] font-semibold text-[#1C2733] hover:border-[#1264A0] rounded-[2px] cursor-pointer"
-                >
-                  Collapse Map
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => loadInteractiveGis(false)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] transition-colors cursor-pointer"
-              >
-                <Compass className="w-4 h-4" />
-                Explore Interactive Layout
-              </button>
-            )}
+            <p className="text-[13px] text-[#55565A]">
+              Click any plot polygon to inspect area, dimensions, availability, and request details.
+            </p>
           </div>
 
-          {!gisExpanded && (
-            <div className="border border-[#E2E8EF] bg-[#F7F9FB] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-2 max-w-2xl">
-                <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
-                  <span className="px-2.5 py-1 bg-white border border-[#E2E8EF] text-[#1C2733]">
-                    2D Satellite &amp; Street
-                  </span>
-                  <span className="px-2.5 py-1 bg-white border border-[#E2E8EF] text-[#1C2733]">
-                    3D Earth Globe
-                  </span>
-                  <span className="px-2.5 py-1 bg-white border border-[#E2E8EF] text-[#1C2733]">
-                    Split View
-                  </span>
-                  <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800">
-                    Live Plot Availability
-                  </span>
-                </div>
-                <p className="text-[14px] leading-relaxed text-[#55565A]">
-                  {hasInteractiveGisMap
-                    ? `Inspect individual plot parcels, internal roads, facing orientations, and real-time availability for ${project.title} across synchronized 2D and 3D views.`
-                    : `Interactive plot boundaries for ${project.title} are updated directly from the Grace SRK property ledger as phases are released.`}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => loadInteractiveGis(false)}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] transition-colors cursor-pointer"
-                >
-                  <Compass className="w-4 h-4" />
-                  Explore Interactive Layout
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {gisExpanded && (
-          <div className="w-full">
-            {gisLoading ? (
+          <div className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-[0_14px_38px_-24px_rgba(23,59,112,0.28)]">
+            {gisLoading || (!gisError && (!gisPayload || gisPayload.slug !== project.slug)) ? (
               <div className="h-[72svh] min-h-[480px] sm:h-[620px] bg-slate-950 flex flex-col items-center justify-center text-white gap-3">
                 <Loader2 className="w-7 h-7 animate-spin text-[#20B7D5]" />
-                <div className="text-center">
+                <div className="text-center px-4">
                   <p className="text-sm font-semibold">Loading Interactive Plot Layout...</p>
                   <p className="text-xs text-slate-400 mt-1">
                     Retrieving verified plot geometry &amp; availability from database
@@ -699,7 +829,7 @@ export function PropertyDetailPage() {
                 </div>
               </div>
             ) : gisError ? (
-              <div className="bg-red-50 border-t border-red-200 p-8 text-center space-y-3">
+              <div className="bg-red-50 p-8 text-center space-y-3">
                 <AlertCircle className="w-7 h-7 text-red-600 mx-auto" />
                 <p className="text-sm font-semibold text-red-900">{gisError}</p>
                 <button
@@ -708,7 +838,7 @@ export function PropertyDetailPage() {
                     setGisPayload(null);
                     loadInteractiveGis(false);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1264A0] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1264A0] text-white text-xs font-semibold rounded-lg cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Retry Loading Map
@@ -744,242 +874,65 @@ export function PropertyDetailPage() {
                   onSelectPlotNumber={(num) => setSelectedPlotNo(num || '')}
                   onEnquirePlot={(gp) => jumpToPlotEnquiry(gp.plotNumber)}
                   onScheduleSiteVisit={(gp) => jumpToPlotSiteVisit(gp.plotNumber)}
-                  heightClass="h-[74svh] min-h-[480px] sm:h-[620px] lg:h-[660px]"
+                  heightClass="h-[72svh] min-h-[460px] sm:h-[600px] lg:h-[640px]"
                 />
               </Suspense>
             )}
           </div>
-        )}
+        </div>
       </section>
 
-      {/* Main Content + Sticky Enquiry Sidebar */}
+      {/* Full-Width Project Details Band (Direct Desk sidebar removed) */}
       <section className="bg-[#F7F9FB] py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div className="lg:col-span-7 space-y-10">
-              <ScrollReveal>
-                <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4">
-                  <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                    Project Overview
-                  </h2>
-                  <div className="space-y-4 text-[15px] leading-[1.75] text-[#55565A]">
-                    {(cleanOverviewParagraphs.length > 0
-                      ? cleanOverviewParagraphs
-                      : [project.shortIntro]
-                    ).map((para, i) => (
-                      <p key={i}>{para}</p>
-                    ))}
-                  </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            <ScrollReveal className="lg:col-span-7 flex">
+              <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4 shadow-xs">
+                <p className="font-heading text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
+                  Project Overview
+                </p>
+                <h2 className="font-heading text-2xl sm:text-[26px] font-bold tracking-[-0.018em] text-[#173B70]">
+                  About {project.title}
+                </h2>
+                <div className="space-y-4 text-[15px] leading-[1.78] text-[#55565A]">
+                  {(cleanOverviewParagraphs.length > 0
+                    ? cleanOverviewParagraphs
+                    : [project.shortIntro]
+                  ).map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
                 </div>
-              </ScrollReveal>
+              </div>
+            </ScrollReveal>
 
-              <ScrollReveal>
-                <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                      Layout &amp; Master Plan
-                    </h2>
-                    <span className="px-3 py-1 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1264A0]">
-                      {project.layoutPlan.status}
+            {/* Verified Approval Information */}
+            <ScrollReveal className="lg:col-span-5 flex">
+              <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 flex flex-col justify-between gap-5 shadow-xs">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#DDF5FA]/70 text-[#173B70]">
+                      <ShieldCheck className="w-5 h-5 text-[#1264A0]" />
                     </span>
-                  </div>
-
-                  {project.layoutPlan.imageUrl ? (
-                    <div className="space-y-3">
-                      <div className="border border-[#E2E8EF] bg-[#F7F9FB] overflow-hidden">
-                        <ResponsivePicture
-                          src={project.layoutPlan.imageUrl}
-                          alt={`${project.title} Master Layout Plan`}
-                          sizes="(max-width: 1024px) 100vw, 680px"
-                          loading="lazy"
-                          className="w-full max-h-[460px] object-contain mx-auto"
-                        />
-                      </div>
-                      <p className="text-[13px] text-[#55565A]">{cleanPublicText(project.layoutPlan.caption)}</p>
-                    </div>
-                  ) : (
-                    <div className="bg-[#F7F9FB] border border-dashed border-[#CBD6E2] p-8 text-center space-y-3">
-                      <FileText className="w-8 h-8 text-[#1264A0] mx-auto" />
-                      <p className="font-heading text-lg font-medium text-[#1C2733]">
-                        {cleanPublicText(project.layoutPlan.caption) || 'Layout Plan Available on Request'}
+                    <div>
+                      <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
+                        Regulatory Brief
                       </p>
-                      <p className="text-[13px] text-[#55565A] max-w-md mx-auto">
-                        {cleanPublicText(project.layoutPlan.dimensionsNote) ||
-                          'Contact our Visakhapatnam desk to review the full layout drawing and plot dimensions.'}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </ScrollReveal>
-
-              {/* Plot Dimensions & Interactive Inventory Filter */}
-              <ScrollReveal>
-                <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <Maximize2 className="w-4 h-4 text-[#1264A0]" />
-                      <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                        Plot Information &amp; Register
+                      <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.018em] text-[#173B70]">
+                        Approval &amp; Governance
                       </h2>
                     </div>
-
-                    {plotAvailabilities.length > 1 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {['All', ...plotAvailabilities].map((status) => (
-                          <button
-                            key={status}
-                            type="button"
-                            onClick={() => setPlotFilter(status)}
-                            className={`px-2.5 py-1 text-[11px] font-semibold border rounded-[2px] cursor-pointer ${
-                              plotFilter === status
-                                ? 'bg-[#1264A0] text-white border-[#1264A0]'
-                                : 'bg-[#F7F9FB] text-[#55565A] border-[#E2E8EF]'
-                            }`}
-                          >
-                            {status}
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
-                  {cleanPublicText(project.plotInventoryNote) && (
-                    <p className="text-[13px] text-[#55565A] bg-[#F7F9FB] border-l-2 border-[#20B7D5] px-3.5 py-2.5">
-                      {cleanPublicText(project.plotInventoryNote)}
-                    </p>
-                  )}
-
-                  {visiblePlots.length === 0 ? (
-                    <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-6 text-[13.5px] text-[#55565A]">
-                      Plot-by-plot dimensions, facing, and pricing details are available directly
-                      from our Visakhapatnam desk. Submit an enquiry or request a site visit below.
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto border border-[#E2E8EF]">
-                      <table className="w-full text-left border-collapse text-[13px]">
-                        <thead>
-                          <tr className="bg-[#F7F9FB] border-b border-[#E2E8EF] text-[#1C2733]">
-                            <th className="py-3 px-3.5 font-semibold">Plot Ref.</th>
-                            <th className="py-3 px-3.5 font-semibold">Dimensions</th>
-                            <th className="py-3 px-3.5 font-semibold">Area (Sq. Yds.)</th>
-                            <th className="py-3 px-3.5 font-semibold">Facing</th>
-                            <th className="py-3 px-3.5 font-semibold">Availability</th>
-                            <th className="py-3 px-3.5 font-semibold">Pricing</th>
-                            <th className="py-3 px-3.5 font-semibold text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#E2E8EF]">
-                          {visiblePlots.map((row) => (
-                            <tr
-                              key={row.plotNo}
-                              onClick={() => hasInteractiveGisMap && setSelectedPlotNo(row.plotNo)}
-                              className={`transition-colors ${
-                                hasInteractiveGisMap ? 'cursor-pointer' : ''
-                              } ${
-                                selectedPlotNo === row.plotNo
-                                  ? 'bg-sky-50'
-                                  : 'hover:bg-[#F7F9FB]/50'
-                              }`}
-                            >
-                              <td className="py-3 px-3.5 font-medium text-[#1C2733]">{row.plotNo}</td>
-                              <td className="py-3 px-3.5 text-[#55565A]">{row.dimensions}</td>
-                              <td className="py-3 px-3.5 text-[#55565A]">{row.areaSqYds}</td>
-                              <td className="py-3 px-3.5 text-[#55565A]">{row.facing}</td>
-                              <td className="py-3 px-3.5 font-medium">
-                                <span
-                                  className={
-                                    row.availability === 'Available'
-                                      ? 'text-[#1264A0]'
-                                      : row.availability === 'Sold'
-                                        ? 'text-red-700'
-                                        : row.availability === 'Registered'
-                                          ? 'text-blue-700'
-                                          : 'text-amber-700'
-                                  }
-                                >
-                                  {row.availability}
-                                </span>
-                              </td>
-                              <td className="py-3 px-3.5 text-[#55565A]">{row.priceNote}</td>
-                              <td className="py-3 px-3.5 text-right">
-                                {row.availability === 'Available' ? (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      jumpToPlotEnquiry(row.plotNo);
-                                    }}
-                                    className="text-[12px] font-semibold text-[#1264A0] hover:underline cursor-pointer"
-                                  >
-                                    Enquire
-                                  </button>
-                                ) : (
-                                  <span className="text-[11px] text-[#55565A]/70">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </ScrollReveal>
-
-              {/* Amenities & Infrastructure */}
-              <ScrollReveal>
-                <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-6">
-                  <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                    Amenities &amp; Infrastructure Specifications
-                  </h2>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {project.amenities.map((amenity) => (
-                      <div
-                        key={amenity}
-                        className="flex items-start gap-2.5 text-[14px] text-[#1C2733]"
-                      >
-                        <CheckCircle2 className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
-                        <span>{amenity}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="border-t border-[#E2E8EF] pt-5 divide-y divide-[#E2E8EF]">
-                    {cleanInfrastructure.map((infra) => (
-                      <div key={infra.title} className="py-3.5 first:pt-0 last:pb-0">
-                        <h3 className="font-sans text-[14px] font-semibold text-[#1C2733]">
-                          {infra.title}
-                        </h3>
-                        <p className="text-[13px] text-[#55565A] mt-1 leading-relaxed">
-                          {infra.specification}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </ScrollReveal>
-
-              {/* Verified Approval Information */}
-              <ScrollReveal>
-                <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <ShieldCheck className="w-5 h-5 text-[#1264A0]" />
-                    <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                      Approval &amp; Regulatory Information
-                    </h2>
-                  </div>
-
-                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#F7F9FB] border border-[#E2E8EF] p-4 text-[13px]">
+                  <dl className="grid grid-cols-1 gap-3.5 rounded-xl bg-[#F5F7FA] border border-[#E2E8EF] p-4 text-[13px]">
                     <div>
                       <dt className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#55565A]">
-                        Authority
+                        Planning Authority
                       </dt>
-                      <dd className="text-[#1C2733] font-medium mt-1">
+                      <dd className="text-[#202A35] font-semibold mt-1">
                         {project.approvalDetails.authority}
                       </dd>
                     </div>
-                    <div>
+                    <div className="border-t border-[#E2E8EF] pt-3">
                       <dt className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#55565A]">
                         Verification &amp; Permit Ref.
                       </dt>
@@ -989,66 +942,506 @@ export function PropertyDetailPage() {
                       </dd>
                     </div>
                   </dl>
+
                   {cleanPublicText(project.approvalDetails.note) && (
-                    <p className="text-[13px] text-[#55565A] leading-relaxed">
+                    <p className="text-[13.5px] text-[#55565A] leading-relaxed">
                       {cleanPublicText(project.approvalDetails.note)}
                     </p>
                   )}
                 </div>
-              </ScrollReveal>
 
-              {/* Location Connectivity & Map Integration */}
-              <ScrollReveal>
-                <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5">
-                  <div className="flex items-center gap-2.5">
-                    <Compass className="w-5 h-5 text-[#1264A0]" />
-                    <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                      Location &amp; Map Integration
-                    </h2>
+                <div className="flex flex-wrap items-center gap-3 border-t border-[#E2E8EF] pt-4">
+                  <Link
+                    to={`/contact?intent=site-visit&project=${encodeURIComponent(project.slug)}`}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#176BA0] hover:bg-[#173B70] px-4 py-2.5 font-heading text-[13px] font-semibold text-white transition-colors"
+                  >
+                    <span>Book Guided Site Visit</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppEnquiry}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#176BA0]/30 bg-white hover:bg-[#DDF5FA] px-4 py-2.5 font-heading text-[13px] font-semibold text-[#173B70] transition-colors cursor-pointer"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-[#176BA0]" />
+                    <span>Ask on WhatsApp</span>
+                  </button>
+                </div>
+              </div>
+            </ScrollReveal>
+          </div>
+
+          <ScrollReveal>
+            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
+                    Site Blueprint
+                  </p>
+                  <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
+                    Layout &amp; Master Plan
+                  </h2>
+                </div>
+                <span className="rounded-full px-3.5 py-1 bg-[#F5F7FA] border border-[#E2E8EF] font-heading text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1264A0]">
+                  {project.layoutPlan.status}
+                </span>
+              </div>
+
+              {project.layoutPlan.imageUrl ? (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-[#E2E8EF] bg-[#F5F7FA] overflow-hidden">
+                    <ResponsivePicture
+                      src={project.layoutPlan.imageUrl}
+                      alt={`${project.title} Master Layout Plan`}
+                      sizes="(max-width: 1280px) 100vw, 1180px"
+                      loading="lazy"
+                      className="w-full max-h-[520px] object-contain mx-auto"
+                    />
                   </div>
+                  <p className="text-[13px] text-[#55565A]">{cleanPublicText(project.layoutPlan.caption)}</p>
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#F7F9FB] border border-dashed border-[#CBD6E2] p-8 text-center space-y-3">
+                  <FileText className="w-8 h-8 text-[#1264A0] mx-auto" />
+                  <p className="font-heading text-lg font-medium text-[#1C2733]">
+                    {cleanPublicText(project.layoutPlan.caption) || 'Layout Plan Available on Request'}
+                  </p>
+                  <p className="text-[13px] text-[#55565A] max-w-md mx-auto">
+                    {cleanPublicText(project.layoutPlan.dimensionsNote) ||
+                      'Contact our Visakhapatnam desk to review the full layout drawing and plot dimensions.'}
+                  </p>
+                </div>
+              )}
+            </div>
+          </ScrollReveal>
 
-                  <div className="divide-y divide-[#E2E8EF] border-y border-[#E2E8EF]">
-                    {project.locationConnectivity.map((loc) => (
-                      <div
-                        key={loc.label}
-                        className="py-3 flex flex-col sm:flex-row sm:justify-between gap-1 text-[13px]"
+          {/* Plot Dimensions & Interactive Inventory Filter */}
+          <ScrollReveal>
+            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Maximize2 className="w-4 h-4 text-[#1264A0]" />
+                  <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
+                    Plot Information &amp; Register
+                  </h2>
+                </div>
+
+                {plotAvailabilities.length > 1 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {['All', ...plotAvailabilities].map((status) => (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={() => setPlotFilter(status)}
+                        className={`px-3 py-1 text-[11px] font-semibold border rounded-full cursor-pointer transition-colors ${
+                          plotFilter === status
+                            ? 'bg-[#176BA0] text-white border-[#176BA0]'
+                            : 'bg-[#F5F7FA] text-[#55565A] border-[#E2E8EF] hover:border-[#176BA0]/40'
+                        }`}
                       >
-                        <span className="font-semibold text-[#1C2733]">{loc.label}</span>
-                        <span className="text-[#55565A]">{loc.detail}</span>
-                      </div>
+                        {status}
+                      </button>
                     ))}
                   </div>
+                )}
+              </div>
 
-                  {project.mapIntegration.googleMapsEmbedUrl ? (
-                    <div className="aspect-[16/9] border border-[#E2E8EF]">
-                      <iframe
-                        title={`${project.title} Location Map`}
-                        src={project.mapIntegration.googleMapsEmbedUrl}
-                        className="w-full h-full border-0"
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                      />
-                    </div>
-                  ) : hasInteractiveGisMap ||
-                    (typeof project.mapIntegration.latitude === 'number' &&
-                      typeof project.mapIntegration.longitude === 'number') ? (
-                    <div className="bg-[#F7F9FB] border border-[#E2E8EF] border-l-2 border-l-[#20B7D5] p-6 flex flex-wrap items-center justify-between gap-4 text-[13px]">
-                      <div className="space-y-1">
-                        <p className="font-semibold text-[#1C2733]">
-                          Verified 3D Global &amp; Satellite Coordinates Active
-                        </p>
-                        <p className="text-[#55565A]">
-                          Anchor: {publicVentureAnchor.lat.toFixed(6)}° N,{' '}
-                          {publicVentureAnchor.lng.toFixed(6)}° E · {cleanRegionSummary}
-                        </p>
+              {cleanPublicText(project.plotInventoryNote) && (
+                <p className="text-[13px] text-[#55565A] bg-[#F7F9FB] border-l-2 border-[#20B7D5] px-3.5 py-2.5 rounded-r-lg">
+                  {cleanPublicText(project.plotInventoryNote)}
+                </p>
+              )}
+
+              {visiblePlots.length === 0 ? (
+                <div className="rounded-xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 flex flex-wrap items-center justify-between gap-4 text-[13.5px] text-[#55565A]">
+                  <span>
+                    Plot-by-plot dimensions, facing, and pricing details are available directly
+                    from our Visakhapatnam desk.
+                  </span>
+                  <Link
+                    to={`/contact?intent=plot-enquiry&project=${encodeURIComponent(project.slug)}`}
+                    className="inline-flex items-center gap-1.5 font-heading text-[13px] font-semibold text-[#1264A0] hover:text-[#173B70]"
+                  >
+                    <span>Request Plot Availability</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-[#E2E8EF]">
+                  <table className="w-full text-left border-collapse text-[13px]">
+                    <thead>
+                      <tr className="bg-[#F5F7FA] border-b border-[#E2E8EF] text-[#173B70]">
+                        <th className="py-3 px-4 font-heading font-semibold">Plot Ref.</th>
+                        <th className="py-3 px-4 font-heading font-semibold">Dimensions</th>
+                        <th className="py-3 px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
+                        <th className="py-3 px-4 font-heading font-semibold">Facing</th>
+                        <th className="py-3 px-4 font-heading font-semibold">Availability</th>
+                        <th className="py-3 px-4 font-heading font-semibold">Pricing</th>
+                        <th className="py-3 px-4 font-heading font-semibold text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8EF]">
+                      {visiblePlots.map((row) => (
+                        <tr
+                          key={row.plotNo}
+                          onClick={() => hasInteractiveGisMap && setSelectedPlotNo(row.plotNo)}
+                          className={`transition-colors ${
+                            hasInteractiveGisMap ? 'cursor-pointer' : ''
+                          } ${
+                            selectedPlotNo === row.plotNo
+                              ? 'bg-sky-50'
+                              : 'hover:bg-[#F7F9FB]/70'
+                          }`}
+                        >
+                          <td className="py-3 px-4 font-semibold text-[#1C2733]">{row.plotNo}</td>
+                          <td className="py-3 px-4 text-[#55565A]">{row.dimensions}</td>
+                          <td className="py-3 px-4 text-[#55565A]">{row.areaSqYds}</td>
+                          <td className="py-3 px-4 text-[#55565A]">{row.facing}</td>
+                          <td className="py-3 px-4 font-medium">
+                            <span
+                              className={
+                                row.availability === 'Available'
+                                  ? 'text-[#1264A0]'
+                                  : row.availability === 'Sold'
+                                    ? 'text-red-700'
+                                    : row.availability === 'Registered'
+                                      ? 'text-blue-700'
+                                      : 'text-amber-700'
+                              }
+                            >
+                              {row.availability}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-[#55565A]">{row.priceNote}</td>
+                          <td className="py-3 px-4 text-right">
+                            {row.availability === 'Available' ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  jumpToPlotEnquiry(row.plotNo);
+                                }}
+                                className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
+                              >
+                                Enquire
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-[#55565A]/70">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </ScrollReveal>
+
+          {/* Property Video Section (rendered ONLY when valid YouTube URL is configured) */}
+          {parsedYouTube && (
+            <ScrollReveal>
+              <section
+                ref={videoSectionRef}
+                id="property-video"
+                className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5 shadow-xs scroll-mt-24"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <p className="font-heading text-[12px] font-semibold text-[#176BA0]">
+                      Video Walkthrough
+                    </p>
+                    <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#173B70]">
+                      Explore This Property
+                    </h2>
+                  </div>
+                  <a
+                    href={parsedYouTube.watchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#176BA0]/30 bg-[#F5F7FA] px-3.5 py-1.5 font-heading text-[12px] font-semibold text-[#173B70] hover:bg-[#DDF5FA]"
+                  >
+                    <Play className="w-3.5 h-3.5 text-[#176BA0]" />
+                    <span>Open on YouTube</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+
+                <div className="aspect-video w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-black shadow-sm">
+                  <iframe
+                    title={`${project.title} — YouTube Property Video`}
+                    src={parsedYouTube.embedUrl}
+                    className="w-full h-full border-0"
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                  />
+                </div>
+              </section>
+            </ScrollReveal>
+          )}
+        </div>
+      </section>
+
+      {/* Section 1: Centered Card-Grid Amenities (Grace SRK typography & blue visual identity) */}
+      <section className="bg-white py-14 sm:py-18 border-t border-[#E2E8EF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto">
+              <h2 className="font-heading text-3xl sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
+                Amenities
+              </h2>
+              <GraceSectionDivider />
+              <p className="mt-4 text-[14.5px] leading-relaxed text-[#55565A]">
+                Essential civic utilities, internal avenues, and community provisions planned for{' '}
+                {project.title}.
+              </p>
+            </div>
+          </ScrollReveal>
+
+          {(() => {
+            const amenityList =
+              project.amenities.length > 0
+                ? project.amenities
+                : ['Planned Internal Road Network', 'Street Lighting Infrastructure', 'Demarcated Plot Boundaries'];
+            const gridColsClass =
+              amenityList.length === 3
+                ? 'grid-cols-1 sm:grid-cols-3 max-w-5xl mx-auto'
+                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+            return (
+              <div className={`mt-10 grid ${gridColsClass} gap-5`}>
+                {amenityList.map((amenity) => {
+                  const displayAmenity = cleanPublicCaption(amenity) || amenity;
+                  const IconComponent = getAmenityIcon(displayAmenity);
+                  return (
+                    <ScrollReveal key={amenity}>
+                      <div className="group h-full min-h-[172px] rounded-2xl bg-white border border-[#E2E8EF] p-7 sm:p-8 flex flex-col items-center justify-center text-center gap-4 shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] hover:border-[#176BA0]/45 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(23,107,160,0.32)] transition-all duration-200">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F7FA] border border-[#E2E8EF] text-[#173B70] group-hover:bg-[#DDF5FA]/70 group-hover:border-[#20B7D5]/45 group-hover:text-[#1264A0] transition-colors">
+                          <IconComponent className="w-7 h-7 stroke-[1.75]" />
+                        </div>
+                        <h3 className="font-heading text-[15px] font-semibold text-[#202A35] leading-snug">
+                          {displayAmenity}
+                        </h3>
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                    </ScrollReveal>
+                  );
+                })}
+              </div>
+            );
+          })()}
+
+          {cleanInfrastructure.length > 0 && (
+            <ScrollReveal>
+              <div className="mt-10 rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 sm:p-8">
+                <p className="font-heading text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0] mb-4">
+                  Engineering &amp; Site Specifications
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  {cleanInfrastructure.map((infra) => (
+                    <div
+                      key={infra.title}
+                      className="rounded-xl bg-white border border-[#E2E8EF] p-4 sm:p-5 space-y-1.5"
+                    >
+                      <h3 className="font-heading text-[14px] font-semibold text-[#173B70]">
+                        {infra.title}
+                      </h3>
+                      <p className="text-[13px] text-[#55565A] leading-relaxed">
+                        {infra.specification}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </ScrollReveal>
+          )}
+        </div>
+      </section>
+
+      {/* Section 2: Project Development Multi-Card Carousel */}
+      <section
+        id="property-gallery"
+        className="bg-[#F5F7FA] py-14 sm:py-18 border-t border-[#E2E8EF] scroll-mt-20"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto">
+              <h2 className="font-heading text-3xl sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
+                Project Development
+              </h2>
+              <GraceSectionDivider />
+              <p className="mt-4 text-[14.5px] leading-relaxed text-[#55565A]">
+                Site formation visuals, internal road infrastructure, and layout execution views for{' '}
+                {project.title}.
+              </p>
+            </div>
+          </ScrollReveal>
+
+          <div className="relative mt-10">
+            <button
+              type="button"
+              onClick={() => scrollDevelopmentTrack(-1)}
+              aria-label="Previous development photo"
+              className="hidden md:flex absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-10 h-11 w-11 items-center justify-center rounded-full bg-white border border-[#176BA0]/30 text-[#173B70] shadow-md hover:bg-[#176BA0] hover:text-white transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => scrollDevelopmentTrack(1)}
+              aria-label="Next development photo"
+              className="hidden md:flex absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-10 h-11 w-11 items-center justify-center rounded-full bg-white border border-[#176BA0]/30 text-[#173B70] shadow-md hover:bg-[#176BA0] hover:text-white transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+
+            <div
+              ref={devScrollerRef}
+              className="flex gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 no-scrollbar"
+            >
+              {developmentShowcaseItems.map((photo, index) => (
+                <button
+                  key={`${photo.src}-${index}`}
+                  type="button"
+                  onClick={() => openLightbox(index, developmentLightboxImages)}
+                  className="group relative shrink-0 snap-start w-[82%] sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)] overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white text-left shadow-xs hover:border-[#176BA0] hover:shadow-md transition-all cursor-pointer"
+                >
+                  <div className="relative aspect-[4/4.3] w-full overflow-hidden bg-[#E8EDF2]">
+                    <ResponsivePicture
+                      src={photo.src}
+                      alt={photo.alt}
+                      sizes="(max-width: 640px) 82vw, (max-width: 1024px) 48vw, 290px"
+                      loading="eager"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#10294E]/85 via-[#10294E]/25 to-transparent"
+                      aria-hidden="true"
+                    />
+                    {photo.caption && (
+                      <p className="absolute inset-x-0 bottom-0 px-4 py-3 font-heading text-[12.5px] font-medium text-white leading-snug line-clamp-2">
+                        {photo.caption}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-5 flex items-center justify-between gap-3">
+              <div className="flex md:hidden items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollDevelopmentTrack(-1)}
+                  aria-label="Scroll development photos left"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#176BA0]/30 text-[#173B70] shadow-xs active:bg-[#176BA0] active:text-white cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollDevelopmentTrack(1)}
+                  aria-label="Scroll development photos right"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#176BA0]/30 text-[#173B70] shadow-xs active:bg-[#176BA0] active:text-white cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="ml-auto flex items-center gap-3">
+                {allPropertyPhotos.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => openLightbox(0)}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#176BA0]/35 bg-white hover:bg-[#173B70] hover:text-white px-4 py-2 font-heading text-[12.5px] font-semibold text-[#173B70] shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Images className="w-3.5 h-3.5" />
+                    <span>View Project Gallery ({allPropertyPhotos.length})</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: Location Highlights (Left Connectivity + Right 3x3 Visakhapatnam Visual Grid) */}
+      <section className="bg-white py-14 sm:py-18 border-t border-[#E2E8EF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto">
+              <h2 className="font-heading text-3xl sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
+                Location Highlights
+              </h2>
+              <GraceSectionDivider />
+              <p className="mt-4 text-[14.5px] leading-relaxed text-[#55565A]">
+                Corridor advantages and regional connectivity surrounding {project.location}.
+              </p>
+            </div>
+          </ScrollReveal>
+
+          {(() => {
+            const highlights = buildCorridorHighlights(project, cleanRegionSummary);
+            return (
+              <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+                <ScrollReveal className="lg:col-span-5">
+                  <div className="space-y-6">
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#DDF5FA] text-[#173B70]">
+                        <MapPin className="w-4 h-4 text-[#176BA0]" />
+                      </span>
+                      <h3 className="font-heading text-xl sm:text-[22px] font-bold tracking-[-0.015em] text-[#173B70]">
+                        Project Location Highlights
+                      </h3>
+                    </div>
+
+                    <ul className="space-y-3.5">
+                      {highlights.map((item) => (
+                        <li
+                          key={item.label}
+                          className="flex items-start gap-3 text-[14.5px] leading-relaxed text-[#202A35]"
+                        >
+                          <span
+                            className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#20B7D5] ring-4 ring-[#DDF5FA]"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <span className="font-medium text-[#1C2733]">{item.label}</span>
+                            {item.detail && (
+                              <p className="text-[13px] text-[#55565A] mt-0.5 leading-snug">
+                                {item.detail}
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="rounded-2xl bg-[#F5F7FA] border border-[#E2E8EF] p-4 sm:p-5 space-y-3.5">
+                      <div className="space-y-1 text-[13px]">
+                        <p className="font-heading font-semibold text-[#173B70]">
+                          Verified Location &amp; Map Navigation
+                        </p>
+                        {hasInteractiveGisMap ||
+                        (typeof project.mapIntegration.latitude === 'number' &&
+                          typeof project.mapIntegration.longitude === 'number') ? (
+                          <p className="text-[#55565A]">
+                            Anchor: {publicVentureAnchor.lat.toFixed(6)}° N,{' '}
+                            {publicVentureAnchor.lng.toFixed(6)}° E · {cleanRegionSummary}
+                          </p>
+                        ) : (
+                          <p className="text-[#55565A]">{cleanRegionSummary}</p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-2.5">
                         {validGoogleMapsLink && (
                           <a
                             href={validGoogleMapsLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-[#176BA0]/40 hover:bg-[#DDF5FA] text-[#173B70] text-[12px] font-heading font-semibold rounded-lg"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#176BA0]/35 hover:bg-[#DDF5FA] px-4 py-2 font-heading text-[12.5px] font-semibold text-[#173B70] transition-colors"
                           >
                             <MapPin className="w-3.5 h-3.5 text-[#176BA0]" />
                             <span>Open in Google Maps</span>
@@ -1057,180 +1450,182 @@ export function PropertyDetailPage() {
                         <button
                           type="button"
                           onClick={() => loadInteractiveGis(true)}
-                          className="inline-flex items-center gap-2 px-4 py-2 bg-[#176BA0] hover:bg-[#173B70] text-white text-[12px] font-heading font-semibold rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-2 rounded-xl bg-[#176BA0] hover:bg-[#173B70] px-4 py-2 font-heading text-[12.5px] font-semibold text-white transition-colors cursor-pointer"
                         >
                           <Compass className="w-3.5 h-3.5 text-[#DDF5FA]" />
-                          <span>Jump to 2D / 3D Map</span>
+                          <span>Explore 2D / 3D Map</span>
                         </button>
                       </div>
                     </div>
-                  ) : (
-                    <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-6 space-y-2 text-[13px]">
-                      <p className="font-semibold text-[#1C2733]">
-                        Regional Location Overview
-                      </p>
-                      <p className="text-[#55565A]">
-                        {cleanRegionSummary}. Contact our Visakhapatnam desk to
-                        request site directions and schedule a guided visit.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </ScrollReveal>
 
-              {/* Property Video Section (rendered ONLY when valid YouTube URL is configured) */}
-              {parsedYouTube && (
-                <ScrollReveal>
-                  <section
-                    ref={videoSectionRef}
-                    id="property-video"
-                    className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5 shadow-xs scroll-mt-24"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <p className="font-heading text-[12px] font-semibold text-[#176BA0]">
-                          Video Walkthrough
-                        </p>
-                        <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#202A35]">
-                          Explore This Property
-                        </h2>
+                    {project.mapIntegration.googleMapsEmbedUrl && (
+                      <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-[#E2E8EF]">
+                        <iframe
+                          title={`${project.title} Location Map`}
+                          src={project.mapIntegration.googleMapsEmbedUrl}
+                          className="w-full h-full border-0"
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                        />
                       </div>
-                      <a
-                        href={parsedYouTube.watchUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#176BA0]/30 bg-[#F5F7FA] px-3.5 py-1.5 font-heading text-[12px] font-semibold text-[#173B70] hover:bg-[#DDF5FA]"
-                      >
-                        <Play className="w-3.5 h-3.5 text-[#176BA0]" />
-                        <span>Open on YouTube</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-
-                    <div className="aspect-video w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-black shadow-sm">
-                      <iframe
-                        title={`${project.title} — YouTube Property Video`}
-                        src={parsedYouTube.embedUrl}
-                        className="w-full h-full border-0"
-                        loading="lazy"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        allowFullScreen
-                      />
-                    </div>
-                  </section>
-                </ScrollReveal>
-              )}
-
-              {/* Photo Gallery with Lightbox */}
-              {allPropertyPhotos.length > 0 && (
-                <ScrollReveal>
-                  <div
-                    id="property-gallery"
-                    className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5 shadow-xs scroll-mt-24"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <p className="font-heading text-[12px] font-semibold text-[#176BA0]">
-                          Visual Showcase
-                        </p>
-                        <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#202A35]">
-                          Property Photo Gallery
-                        </h2>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => openLightbox(0)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#176BA0]/30 bg-[#F5F7FA] px-3.5 py-1.5 font-heading text-[12px] font-semibold text-[#173B70] hover:bg-[#DDF5FA] cursor-pointer"
-                      >
-                        <Images className="w-3.5 h-3.5 text-[#176BA0]" />
-                        <span>View All ({allPropertyPhotos.length})</span>
-                      </button>
-                    </div>
-
-                    <div className="columns-1 sm:columns-2 gap-4 space-y-4">
-                      {allPropertyPhotos.map((photo, index) => (
-                        <button
-                          key={photo.src + index}
-                          type="button"
-                          onClick={() => openLightbox(index)}
-                          className="group relative block w-full break-inside-avoid overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#F5F7FA] text-left transition-all hover:border-[#176BA0] hover:shadow-md cursor-pointer"
-                        >
-                          <div className="overflow-hidden">
-                            <ResponsivePicture
-                              src={photo.src}
-                              alt={photo.alt}
-                              sizes="(max-width: 640px) 100vw, 340px"
-                              loading="lazy"
-                              className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                            />
-                          </div>
-                          {photo.caption && (
-                            <p className="px-3.5 py-2.5 text-[12px] text-[#55565A] leading-snug bg-white border-t border-[#E2E8EF]">
-                              {photo.caption}
-                            </p>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                    )}
                   </div>
                 </ScrollReveal>
-              )}
+
+                <ScrollReveal className="lg:col-span-7">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                    {VIZAG_CORRIDOR_TILES.map((tile, idx) => (
+                      <div
+                        key={tile.src}
+                        className={`group relative overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#10294E] shadow-xs ${
+                          idx === VIZAG_CORRIDOR_TILES.length - 1
+                            ? 'col-span-2 sm:col-span-1 aspect-[16/9] sm:aspect-[4/3]'
+                            : 'aspect-[4/3]'
+                        }`}
+                      >
+                        <ResponsivePicture
+                          src={tile.src}
+                          alt={tile.label}
+                          sizes="(max-width: 640px) 46vw, 240px"
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                        />
+                        <div
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#10294E]/85 via-[#10294E]/35 to-transparent"
+                          aria-hidden="true"
+                        />
+                        <span className="pointer-events-none absolute inset-x-0 bottom-0 px-3 py-2 font-heading text-[11.5px] sm:text-[12px] font-semibold text-white tracking-[-0.01em]">
+                          {tile.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollReveal>
+              </div>
+            );
+          })()}
+        </div>
+      </section>
+
+      {/* Section 4: Bottom Download Brochure CTA */}
+      <section className="bg-[#F7F9FB] py-12 sm:py-16 border-t border-[#E2E8EF]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollReveal>
+            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-7 sm:p-10 shadow-[0_16px_42px_-26px_rgba(23,59,112,0.3)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-xl">
+                <p className="font-heading text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
+                  Project Documentation
+                </p>
+                <h2 className="font-heading text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-[#173B70]">
+                  Download {project.title} Brochure
+                </h2>
+                <p className="text-[14.5px] leading-relaxed text-[#55565A]">
+                  {hasBrochure
+                    ? 'Save or preview the official PDF brochure containing layout highlights, road widths, and project overview details.'
+                    : 'Request or access the official project brochure covering layout highlights, plot sizes, and corridor connectivity details.'}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 shrink-0">
+                {hasBrochure ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={downloadingBrochure}
+                      onClick={handleDownloadBrochure}
+                      className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#176BA0] hover:bg-[#173B70] px-7 py-3.5 font-heading text-[14px] font-semibold text-white shadow-sm transition-colors cursor-pointer disabled:opacity-70"
+                    >
+                      {downloadingBrochure ? (
+                        <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                      ) : (
+                        <FileDown className="w-4 h-4 shrink-0 text-[#DDF5FA]" />
+                      )}
+                      <span>{downloadingBrochure ? 'Downloading Brochure...' : 'Download Brochure'}</span>
+                    </button>
+
+                    <a
+                      href={brochureViewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#176BA0]/35 bg-[#F5F7FA] hover:bg-[#DDF5FA] px-5 py-3.5 font-heading text-[13.5px] font-semibold text-[#173B70] transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4 text-[#176BA0]" />
+                      <span>Preview PDF</span>
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setBrochurePendingNotice((prev) => !prev)}
+                      className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#176BA0] hover:bg-[#173B70] px-7 py-3.5 font-heading text-[14px] font-semibold text-white shadow-sm transition-colors cursor-pointer"
+                    >
+                      <FileDown className="w-4 h-4 shrink-0 text-[#DDF5FA]" />
+                      <span>Download Brochure</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleWhatsAppEnquiry}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#176BA0]/35 bg-[#F5F7FA] hover:bg-[#DDF5FA] px-5 py-3.5 font-heading text-[13.5px] font-semibold text-[#173B70] transition-colors cursor-pointer"
+                    >
+                      <MessageCircle className="w-4 h-4 text-[#176BA0]" />
+                      <span>Request on WhatsApp</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
-            {/* Sticky Project Enquiry & Site Visit Form */}
-            <aside ref={formRef} className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
-              <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5">
-                <div className="border-b border-[#E2E8EF] pb-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                    Direct Project Desk
-                  </p>
-                  <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733] mt-0.5">
-                    Enquire About This Layout
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFormType('Plot Enquiry')}
-                    className={`py-2 px-3 text-[12px] font-semibold border rounded-[2px] cursor-pointer transition-colors ${
-                      formType !== 'Site Visit'
-                        ? 'bg-[#1264A0] text-white border-[#1264A0]'
-                        : 'bg-[#F7F9FB] text-[#55565A] border-[#E2E8EF]'
-                    }`}
-                  >
-                    Plot &amp; Price Details
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormType('Site Visit')}
-                    className={`py-2 px-3 text-[12px] font-semibold border rounded-[2px] cursor-pointer transition-colors ${
-                      formType === 'Site Visit'
-                        ? 'bg-[#1264A0] text-white border-[#1264A0]'
-                        : 'bg-[#F7F9FB] text-[#55565A] border-[#E2E8EF]'
-                    }`}
-                  >
-                    Schedule Site Visit
-                  </button>
-                </div>
-
-                <EnquiryForm
-                  defaultProjectSlug={project.slug}
-                  defaultEnquiryType={formType}
-                  defaultPlotNumber={selectedPlotNo}
-                  compact
-                />
+            {!hasBrochure && brochurePendingNotice && (
+              <div
+                role="status"
+                className="mt-3 rounded-xl border border-[#20B7D5]/40 bg-[#DDF5FA]/50 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#173B70]"
+              >
+                <span>
+                  The downloadable PDF brochure for <strong>{project.title}</strong> is currently
+                  being finalized. You can request the latest copy immediately via WhatsApp or our
+                  Contact Desk.
+                </span>
+                <Link
+                  to={`/contact?intent=plot-enquiry&project=${encodeURIComponent(project.slug)}`}
+                  className="inline-flex items-center gap-1.5 font-heading font-semibold text-[#1264A0] hover:underline"
+                >
+                  <span>Go to Contact Desk</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
-            </aside>
-          </div>
+            )}
+
+            {brochureError && (
+              <div
+                role="alert"
+                className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-[13px] text-red-800"
+              >
+                <span>{brochureError}</span>
+                {brochureViewUrl && (
+                  <a
+                    href={brochureViewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-heading font-semibold underline"
+                  >
+                    Open PDF in New Tab
+                  </a>
+                )}
+              </div>
+            )}
+          </ScrollReveal>
         </div>
       </section>
 
       <LightboxModal
-        images={lightboxImages}
+        images={lightboxCustomImages ?? lightboxImages}
         activeIndex={lightboxIdx}
-        onClose={() => setLightboxIdx(null)}
+        onClose={() => {
+          setLightboxIdx(null);
+          setLightboxCustomImages(null);
+        }}
         onChangeIndex={(next) => setLightboxIdx(next)}
       />
     </div>

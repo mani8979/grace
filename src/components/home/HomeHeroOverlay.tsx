@@ -196,24 +196,24 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
           {/* Upper Sky Transparent Brand Logo floating high above horizon ridge */}
           <div className="relative mt-0.5 flex flex-col items-center sm:mt-1">
             <div
-              className="pointer-events-none absolute -inset-x-12 -inset-y-5 -z-10 rounded-full"
+              className="pointer-events-none absolute -inset-x-16 -inset-y-6 -z-10 rounded-full"
               style={{
                 background:
-                  'radial-gradient(ellipse 58% 54% at 50% 52%, rgba(7,16,34,0.22) 0%, rgba(7,16,34,0.08) 52%, rgba(7,16,34,0) 80%)',
+                  'radial-gradient(ellipse 60% 56% at 50% 52%, rgba(7,16,34,0.24) 0%, rgba(7,16,34,0.09) 54%, rgba(7,16,34,0) 82%)',
               }}
               aria-hidden="true"
             />
             <ResponsivePicture
               src="/brand/grace-srk-logo-transparent.png"
               alt="GRACE SRK Builders & Developers"
-              sizes="(max-width: 640px) 70vw, (max-width: 1024px) 34vw, 325px"
+              sizes="(max-width: 640px) 84vw, (max-width: 1024px) 52vw, 540px"
               fetchPriority="high"
-              className="h-auto max-h-[24vh] w-[min(70vw,275px)] object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.52)] sm:max-h-[26vh] sm:w-[min(34vw,320px)] lg:max-h-[27vh] lg:w-[min(25vw,325px)]"
+              className="h-auto max-h-[34vh] w-[min(84vw,360px)] object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.55)] sm:max-h-[36vh] sm:w-[min(52vw,440px)] lg:max-h-[38vh] lg:w-[min(37vw,490px)] xl:max-h-[40vh] xl:w-[min(34vw,540px)]"
             />
 
-            <div className="mt-2 h-px w-20 bg-gradient-to-r from-transparent via-white/85 to-transparent sm:w-24" />
+            <div className="mt-2.5 h-px w-28 bg-gradient-to-r from-transparent via-white/85 to-transparent sm:mt-3 sm:w-36 lg:w-44" />
 
-            <p className="mt-1.5 font-display text-lg font-medium italic tracking-wide text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.88)] sm:text-2xl">
+            <p className="mt-2 font-display text-[23px] leading-snug font-medium italic tracking-wide text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)] sm:mt-2.5 sm:text-[31px] lg:text-[36px] xl:text-[42px]">
               &ldquo;{tagline}&rdquo;
             </p>
           </div>
