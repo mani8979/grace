@@ -233,7 +233,7 @@ export function PropertiesPage() {
       </section>
 
       {/* Overlapping Architectural Properties Portfolio Gallery */}
-      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_78%_60%_at_50%_22%,#3E4F63_0%,#2E3A49_52%,#212B37_100%)] pt-20 pb-12 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
+      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_78%_60%_at_50%_22%,#3E4F63_0%,#2E3A49_52%,#212B37_100%)] pt-28 pb-12 sm:pt-36 sm:pb-16 lg:pt-40 lg:pb-20">
         {/* Subtle edge-to-edge architectural accent sheen */}
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#20B7D5]/45 to-transparent"
@@ -243,22 +243,31 @@ export function PropertiesPage() {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
           aria-hidden="true"
         />
-        {/* Full-bleed edge-to-edge uppercase background typography (scaled cleanly inside mobile width with zero clipping) */}
+        {/* Soft optical backlight behind glass typography */}
         <div
-          className="pointer-events-none absolute inset-x-0 top-[3.5%] bottom-[11%] flex flex-col items-center justify-between overflow-hidden px-3 text-center font-heading font-medium uppercase leading-none tracking-[0.03em] text-white/[0.095] select-none sm:top-[4%] sm:bottom-[15%] sm:px-0 sm:tracking-[0.05em]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-60 bg-[radial-gradient(ellipse_62%_75%_at_50%_40%,rgba(125,211,252,0.14)_0%,rgba(255,255,255,0.03)_48%,transparent_76%)] sm:h-68"
+          aria-hidden="true"
+        />
+        {/* Single Frosted Glass Display Heading: VISAKHAPATNAM LANDS only, clear of fixed top navbar */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-[68px] flex justify-center overflow-hidden px-3 text-center select-none sm:top-[72px] lg:top-[74px]"
           aria-hidden="true"
         >
-          <span className="whitespace-nowrap text-[6.1vw] sm:text-[3.8rem] md:text-[5rem] lg:text-[6rem] xl:text-[6.6rem]">
+          <span
+            data-glass-backdrop-heading="true"
+            className="whitespace-nowrap font-heading font-bold uppercase tracking-[0.06em] leading-none text-[clamp(1.25rem,5.3vw,5.65rem)]"
+            style={{
+              color: 'transparent',
+              backgroundImage:
+                'linear-gradient(180deg, rgba(255,255,255,0.64) 0%, rgba(224,244,255,0.30) 44%, rgba(155,214,244,0.14) 53%, rgba(255,255,255,0.32) 100%)',
+              WebkitBackgroundClip: 'text',
+              backgroundClip: 'text',
+              WebkitTextStroke: '1px rgba(255, 255, 255, 0.34)',
+              filter:
+                'drop-shadow(0 10px 26px rgba(8, 16, 30, 0.48)) drop-shadow(0 0 24px rgba(49, 198, 232, 0.22))',
+            }}
+          >
             Visakhapatnam Lands
-          </span>
-          <span className="whitespace-nowrap text-[6.1vw] sm:text-[3.8rem] md:text-[5rem] lg:text-[6rem] xl:text-[6.6rem]">
-            Planned Layouts Where
-          </span>
-          <span className="whitespace-nowrap text-[6.1vw] sm:text-[3.8rem] md:text-[5rem] lg:text-[6rem] xl:text-[6.6rem]">
-            Space Meets Lasting
-          </span>
-          <span className="whitespace-nowrap text-[6.1vw] sm:text-[3.8rem] md:text-[5rem] lg:text-[6rem] xl:text-[6.6rem]">
-            Value &amp; Clarity
           </span>
         </div>
 

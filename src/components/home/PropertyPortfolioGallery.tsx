@@ -12,13 +12,13 @@ interface PropertyPortfolioGalleryProps {
 }
 
 interface GallerySlotItem {
-  key: string;
-  offset: -2 | -1 | 0 | 1 | 2;
+  slotId: number;
+  offset: number;
   propertyIndex: number;
   property: PropertyProject;
-  imageSrc: string;
-  imageAlt: string;
-  isSecondaryGalleryView: boolean;
+  heroSrc: string;
+  secondarySrc: string | null;
+  secondaryAlt: string;
 }
 
 function getConfiguredStartingPrice(property: PropertyProject): string | null {
@@ -107,16 +107,20 @@ export function PropertyPortfolioGallery({
 }: PropertyPortfolioGalleryProps) {
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  // Monotonic cursor preserves stable DOM keys across steps so cards glide smoothly from slot to slot
+  const [cursor, setCursor] = useState(0);
   const [inView, setInView] = useState(false);
 
   const count = properties.length;
+  const activeIndex = count > 0 ? mod(cursor, count) : 0;
 
   useEffect(() => {
-    if (count > 0 && activeIndex >= count) {
-      setActiveIndex(0);
+    if (count > 0) {
+      setCursor((prev) => mod(prev, count));
+    } else {
+      setCursor(0);
     }
-  }, [count, activeIndex]);
+  }, [count]);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -141,16 +145,29 @@ export function PropertyPortfolioGallery({
     return () => obs.disconnect();
   }, [loading, count]);
 
-  const goTo = useCallback(
-    (nextIdx: number) => {
-      if (count <= 1) return;
-      setActiveIndex(mod(nextIdx, count));
+  const stepCursorBy = useCallback(
+    (delta: number) => {
+      if (count <= 1 || delta === 0) return;
+      setCursor((prev) => prev + delta);
     },
     [count]
   );
 
-  const handlePrev = useCallback(() => goTo(activeIndex - 1), [activeIndex, goTo]);
-  const handleNext = useCallback(() => goTo(activeIndex + 1), [activeIndex, goTo]);
+  const goTo = useCallback(
+    (targetIdx: number) => {
+      if (count <= 1) return;
+      const clampedTarget = mod(targetIdx, count);
+      if (clampedTarget === activeIndex) return;
+      let delta = clampedTarget - activeIndex;
+      if (delta > count / 2) delta -= count;
+      if (delta < -count / 2) delta += count;
+      setCursor((prev) => prev + delta);
+    },
+    [activeIndex, count]
+  );
+
+  const handlePrev = useCallback(() => stepCursorBy(-1), [stepCursorBy]);
+  const handleNext = useCallback(() => stepCursorBy(1), [stepCursorBy]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -184,128 +201,49 @@ export function PropertyPortfolioGallery({
       }
     });
     if (closestIdx !== activeIndex) {
-      setActiveIndex(closestIdx);
+      goTo(closestIdx);
     }
-  }, [activeIndex, count]);
+  }, [activeIndex, count, goTo]);
 
-  const scrollMobileTo = useCallback((idx: number) => {
-    const track = mobileTrackRef.current;
-    if (!track) return;
-    const card = track.querySelectorAll<HTMLElement>('[data-mobile-card]')[idx];
-    if (!card) return;
-    const targetLeft = card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2;
-    track.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
-    setActiveIndex(idx);
-  }, []);
+  const scrollMobileTo = useCallback(
+    (idx: number) => {
+      const track = mobileTrackRef.current;
+      if (!track) return;
+      const card = track.querySelectorAll<HTMLElement>('[data-mobile-card]')[idx];
+      if (!card) return;
+      const targetLeft = card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2;
+      track.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      goTo(idx);
+    },
+    [goTo]
+  );
 
-  // Build real-data desktop overlapping slots (-2, -1, 0, +1, +2)
+  // Build continuous virtual deck slots around monotonic `cursor` for smooth slot-to-slot sliding
   const desktopSlots = useMemo<GallerySlotItem[]>(() => {
     if (count === 0) return [];
-    const active = properties[activeIndex];
-    const items: GallerySlotItem[] = [
-      {
-        key: `center-${active.id}`,
-        offset: 0,
-        propertyIndex: activeIndex,
-        property: active,
-        imageSrc: active.heroImage,
-        imageAlt: active.title,
-        isSecondaryGalleryView: false,
-      },
-    ];
+    const offsets =
+      count === 1
+        ? [0]
+        : count === 2
+        ? [-2, -1, 0, 1, 2]
+        : [-3, -2, -1, 0, 1, 2, 3];
 
-    if (count === 2) {
-      const otherIdx = mod(activeIndex + 1, count);
-      const other = properties[otherIdx];
-      items.push({
-        key: `right1-${other.id}`,
-        offset: 1,
-        propertyIndex: otherIdx,
-        property: other,
-        imageSrc: other.heroImage,
-        imageAlt: other.title,
-        isSecondaryGalleryView: false,
-      });
-      return items;
-    }
-
-    if (count >= 3) {
-      const left1Idx = mod(activeIndex - 1, count);
-      const right1Idx = mod(activeIndex + 1, count);
-      const left1 = properties[left1Idx];
-      const right1 = properties[right1Idx];
-
-      items.push({
-        key: `left1-${left1.id}`,
-        offset: -1,
-        propertyIndex: left1Idx,
-        property: left1,
-        imageSrc: left1.heroImage,
-        imageAlt: left1.title,
-        isSecondaryGalleryView: false,
-      });
-      items.push({
-        key: `right1-${right1.id}`,
-        offset: 1,
-        propertyIndex: right1Idx,
-        property: right1,
-        imageSrc: right1.heroImage,
-        imageAlt: right1.title,
-        isSecondaryGalleryView: false,
-      });
-
-      if (count >= 5) {
-        const left2Idx = mod(activeIndex - 2, count);
-        const right2Idx = mod(activeIndex + 2, count);
-        const left2 = properties[left2Idx];
-        const right2 = properties[right2Idx];
-        items.push({
-          key: `left2-${left2.id}`,
-          offset: -2,
-          propertyIndex: left2Idx,
-          property: left2,
-          imageSrc: left2.heroImage,
-          imageAlt: left2.title,
-          isSecondaryGalleryView: false,
-        });
-        items.push({
-          key: `right2-${right2.id}`,
-          offset: 2,
-          propertyIndex: right2Idx,
-          property: right2,
-          imageSrc: right2.heroImage,
-          imageAlt: right2.title,
-          isSecondaryGalleryView: false,
-        });
-      } else {
-        // When 3–4 live properties exist, flank outer depth slots with distinct real secondary gallery views
-        // of the adjacent live MongoDB properties (zero invented or placeholder property records).
-        const usedCenterHero = [active.heroImage, left1.heroImage, right1.heroImage];
-        const leftAlt = pickSecondaryImage(left1, usedCenterHero);
-        const rightAlt = pickSecondaryImage(right1, [...usedCenterHero, leftAlt.src]);
-        items.push({
-          key: `left2-alt-${left1.id}`,
-          offset: -2,
-          propertyIndex: left1Idx,
-          property: left1,
-          imageSrc: leftAlt.src,
-          imageAlt: leftAlt.alt,
-          isSecondaryGalleryView: true,
-        });
-        items.push({
-          key: `right2-alt-${right1.id}`,
-          offset: 2,
-          propertyIndex: right1Idx,
-          property: right1,
-          imageSrc: rightAlt.src,
-          imageAlt: rightAlt.alt,
-          isSecondaryGalleryView: true,
-        });
-      }
-    }
-
-    return items;
-  }, [properties, activeIndex, count]);
+    return offsets.map((offset) => {
+      const slotId = cursor + offset;
+      const propertyIndex = mod(slotId, count);
+      const prop = properties[propertyIndex];
+      const secondary = count < 5 ? pickSecondaryImage(prop, [prop.heroImage]) : null;
+      return {
+        slotId,
+        offset,
+        propertyIndex,
+        property: prop,
+        heroSrc: prop.heroImage,
+        secondarySrc: secondary && secondary.src !== prop.heroImage ? secondary.src : null,
+        secondaryAlt: secondary ? secondary.alt : prop.title,
+      };
+    });
+  }, [properties, cursor, count]);
 
   if (loading) {
     return (
@@ -366,199 +304,209 @@ export function PropertyPortfolioGallery({
         inView ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
       }`}
     >
-      {/* DESKTOP & TABLET: Layered Overlapping Architectural Portfolio Gallery */}
-      <div className="relative hidden min-h-[500px] items-center justify-center overflow-x-clip py-4 md:flex lg:min-h-[545px] xl:min-h-[575px]">
+      {/* DESKTOP & TABLET: Layered Overlapping Architectural Portfolio Gallery with Continuous Physical Glide */}
+      <div className="relative hidden h-[520px] items-center justify-center overflow-x-clip py-4 md:flex lg:h-[565px] xl:h-[590px]">
         {desktopSlots.map((slot) => {
           const isCenter = slot.offset === 0;
-          const isOuter = Math.abs(slot.offset) === 2;
-
-          if (isCenter) {
-            const prop = slot.property;
-            const startingPrice = getConfiguredStartingPrice(prop);
-            const availability = getAvailabilityBadge(prop);
-            const totalPlots = prop.plotStats?.totalCount ?? prop.totalPlots ?? 0;
-            const availablePlots = prop.plotStats?.availableCount ?? 0;
-
-            return (
-              <article
-                key={slot.key}
-                style={{
-                  transform: 'translate3d(0, 0, 0) scale(1)',
-                  zIndex: 30,
-                }}
-                className="group relative w-[360px] shrink-0 overflow-hidden rounded-2xl border border-white/95 bg-white shadow-[0_32px_90px_-18px_rgba(8,15,28,0.62)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:w-[390px] xl:w-[420px]"
-              >
-                {/* Top Editorial Info Panel (crisp white architectural frame) */}
-                <div className="space-y-3 p-6 pb-5 xl:p-7 xl:pb-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="font-sans text-[11px] font-bold tabular-nums text-[#164B78]">
-                        {String(activeIndex + 1).padStart(2, '0')}
-                      </span>
-                      <span className="h-[2px] w-4 shrink-0 bg-[#20B7D5]" aria-hidden="true" />
-                      <span className="truncate font-sans text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
-                        {prop.category}
-                      </span>
-                    </div>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sans text-[10.5px] font-semibold ${availability.pillClass}`}
-                    >
-                      <span className={`h-1.5 w-1.5 rounded-full ${availability.dotClass}`} />
-                      {availability.label}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="font-heading text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1C2733] xl:text-[25px]">
-                      <Link
-                        to={`/properties/${prop.slug}`}
-                        className="transition-colors hover:text-[#1264A0]"
-                      >
-                        {prop.title}
-                      </Link>
-                    </h3>
-                    <p className="mt-1.5 flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-[#55565A]">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1264A0]" />
-                      <span className="truncate">{prop.location}</span>
-                    </p>
-                  </div>
-
-                  <p className="line-clamp-2 font-sans text-[13px] leading-[1.6] text-[#55565A]">
-                    {prop.shortIntro}
-                  </p>
-
-                  {(startingPrice || totalPlots > 0) && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF1F6] pt-2.5 text-[12px]">
-                      {startingPrice ? (
-                        <span className="font-sans font-semibold text-[#164B78]">
-                          From {startingPrice}
-                        </span>
-                      ) : (
-                        <span className="font-sans text-[#55565A]">
-                          {totalPlots > 0 ? `${availablePlots} of ${totalPlots} plots available` : ''}
-                        </span>
-                      )}
-                      {startingPrice && totalPlots > 0 && (
-                        <span className="font-sans text-[#55565A]">
-                          {availablePlots}/{totalPlots} plots open
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Bottom Prominent Property Photo Frame */}
-                <div className="px-3 pb-3">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#E8EDF2]">
-                    <img
-                      src={prop.heroImage}
-                      alt={prop.title}
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045] motion-reduce:transition-none"
-                    />
-                    <div
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1C30]/75 via-[#0D1C30]/10 to-transparent"
-                      aria-hidden="true"
-                    />
-                    <span
-                      className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] ${getStatusPillClass(prop.status)}`}
-                    >
-                      {prop.status}
-                    </span>
-
-                    <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
-                      {onExploreLayout ? (
-                        <button
-                          type="button"
-                          onClick={() => onExploreLayout(prop)}
-                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/35 bg-[#0D1C30]/55 px-2.5 py-2 font-sans text-[11px] font-semibold text-white backdrop-blur-sm transition hover:bg-[#0D1C30]/80"
-                        >
-                          <Compass className="h-3.5 w-3.5 text-[#7DD3FC]" />
-                          <span>Layout</span>
-                        </button>
-                      ) : (
-                        <span className="truncate font-sans text-[11.5px] font-medium text-white/90">
-                          {prop.corridorFilter}
-                        </span>
-                      )}
-                      <Link
-                        to={`/properties/${prop.slug}`}
-                        className="group/btn inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-4 py-2 font-sans text-[12px] font-semibold text-[#164B78] shadow-sm transition-colors hover:bg-[#1264A0] hover:text-white"
-                      >
-                        <span>View Property</span>
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          }
-
-          // Flanking overlapping architectural photo cards (tucked cleanly behind center card)
-          const translateX =
-            slot.offset === -1
-              ? '-translate-x-[235px] lg:-translate-x-[285px] xl:-translate-x-[320px]'
-              : slot.offset === 1
-              ? 'translate-x-[235px] lg:translate-x-[285px] xl:translate-x-[320px]'
-              : slot.offset === -2
-              ? 'lg:-translate-x-[405px] xl:-translate-x-[500px]'
-              : 'lg:translate-x-[405px] xl:translate-x-[500px]';
+          const isOuterWing = Math.abs(slot.offset) >= 2;
+          const isSecondaryGalleryView = Boolean(slot.secondarySrc) && isOuterWing;
+          const prop = slot.property;
+          const startingPrice = getConfiguredStartingPrice(prop);
+          const availability = getAvailabilityBadge(prop);
+          const totalPlots = prop.plotStats?.totalCount ?? prop.totalPlots ?? 0;
+          const availablePlots = prop.plotStats?.availableCount ?? 0;
 
           return (
-            <button
-              key={slot.key}
-              type="button"
-              onClick={() => goTo(slot.propertyIndex)}
-              aria-label={`View ${slot.property.title} in center showcase`}
-              className={`group absolute cursor-pointer overflow-hidden rounded-2xl border border-white/25 bg-[#1B2532] text-left transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 motion-reduce:transition-none ${translateX} ${
-                isOuter
-                  ? 'z-10 hidden h-[240px] w-[180px] opacity-85 shadow-[0_22px_54px_-18px_rgba(8,15,28,0.65)] hover:opacity-100 lg:block xl:h-[275px] xl:w-[200px]'
-                  : 'z-20 h-[300px] w-[205px] opacity-95 shadow-[0_26px_64px_-20px_rgba(8,15,28,0.72)] hover:opacity-100 lg:h-[335px] lg:w-[245px] xl:h-[375px] xl:w-[265px]'
+            <article
+              key={slot.slotId}
+              data-offset={slot.offset}
+              data-slot-card="true"
+              className={`gallery-deck-card group overflow-hidden rounded-2xl border ${
+                isCenter
+                  ? 'border-white/95 bg-white shadow-[0_32px_90px_-18px_rgba(8,15,28,0.62)]'
+                  : 'cursor-pointer border-white/25 bg-[#1B2532] shadow-[0_26px_64px_-20px_rgba(8,15,28,0.72)]'
               }`}
             >
-              <img
-                src={slot.imageSrc}
-                alt={slot.imageAlt}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
-              />
+              {/* Top Editorial Info Panel (smoothly reveals when card settles into center slot 0) */}
               <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1C30]/72 via-[#0D1C30]/10 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100"
-                aria-hidden="true"
-              />
-              {!slot.isSecondaryGalleryView && (
-                <div
-                  className={`absolute bottom-3.5 text-white ${
-                    slot.offset > 0
-                      ? 'left-12 right-3.5 text-right'
-                      : 'left-3.5 right-12 text-left'
-                  }`}
-                >
-                  <p className="truncate font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7DD3FC]">
-                    {slot.property.category}
-                  </p>
-                  <p className="mt-0.5 line-clamp-1 font-heading text-[13px] font-semibold leading-snug text-white">
-                    {slot.property.title}
-                  </p>
-                  <p className="truncate font-sans text-[11px] text-white/80">
-                    {slot.property.location}
+                className={`relative z-10 space-y-2.5 p-6 pb-4 transition-all duration-300 ease-out xl:p-7 xl:pb-4 ${
+                  isCenter
+                    ? 'pointer-events-auto translate-y-0 opacity-100 delay-150'
+                    : 'pointer-events-none -translate-y-2 opacity-0'
+                }`}
+                aria-hidden={!isCenter}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="font-sans text-[11px] font-bold tabular-nums text-[#164B78]">
+                      {String(slot.propertyIndex + 1).padStart(2, '0')}
+                    </span>
+                    <span className="h-[2px] w-4 shrink-0 bg-[#20B7D5]" aria-hidden="true" />
+                    <span className="truncate font-sans text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
+                      {prop.category}
+                    </span>
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sans text-[10.5px] font-semibold ${availability.pillClass}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${availability.dotClass}`} />
+                    {availability.label}
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="font-heading text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1C2733] lg:text-[22px] xl:text-[25px]">
+                    <Link
+                      to={`/properties/${prop.slug}`}
+                      tabIndex={isCenter ? 0 : -1}
+                      className="transition-colors hover:text-[#1264A0]"
+                    >
+                      {prop.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-1 flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-[#55565A]">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1264A0]" />
+                    <span className="truncate">{prop.location}</span>
                   </p>
                 </div>
-              )}
-              {slot.isSecondaryGalleryView && (
+
+                <p className="line-clamp-2 font-sans text-[12.5px] leading-[1.55] text-[#55565A] xl:text-[13px]">
+                  {prop.shortIntro}
+                </p>
+
+                {(startingPrice || totalPlots > 0) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF1F6] pt-2 text-[12px]">
+                    {startingPrice ? (
+                      <span className="font-sans font-semibold text-[#164B78]">
+                        From {startingPrice}
+                      </span>
+                    ) : (
+                      <span className="font-sans text-[#55565A]">
+                        {totalPlots > 0 ? `${availablePlots} of ${totalPlots} plots available` : ''}
+                      </span>
+                    )}
+                    {startingPrice && totalPlots > 0 && (
+                      <span className="font-sans text-[#55565A]">
+                        {availablePlots}/{totalPlots} plots open
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Dynamic Property Photo Frame: full-bleed in flanks, settling seamlessly into bottom editorial cutout in center */}
+              <div
+                className={`gallery-deck-photo absolute overflow-hidden bg-[#E8EDF2] ${
+                  isCenter
+                    ? 'inset-x-3 bottom-3 top-[44%] rounded-xl lg:top-[42%]'
+                    : 'inset-0 rounded-2xl'
+                }`}
+              >
+                <img
+                  src={slot.heroSrc}
+                  alt={prop.title}
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045] motion-reduce:transition-none"
+                />
+                {slot.secondarySrc && (
+                  <img
+                    src={slot.secondarySrc}
+                    alt={slot.secondaryAlt}
+                    loading="lazy"
+                    className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-out group-hover:scale-[1.045] ${
+                      isOuterWing ? 'opacity-100' : 'pointer-events-none opacity-0'
+                    }`}
+                  />
+                )}
                 <div
-                  className={`absolute bottom-3 text-white/90 ${
-                    slot.offset > 0
-                      ? 'left-10 right-3 text-right'
-                      : 'left-3 right-10 text-left'
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1C30]/75 via-[#0D1C30]/12 to-transparent"
+                  aria-hidden="true"
+                />
+
+                {/* Center View Badges & Action Buttons */}
+                <div
+                  className={`transition-opacity duration-300 ${
+                    isCenter ? 'pointer-events-auto opacity-100 delay-150' : 'pointer-events-none opacity-0'
                   }`}
                 >
-                  <p className="truncate font-sans text-[10px] font-medium uppercase tracking-[0.1em]">
-                    Gallery View
-                  </p>
+                  <span
+                    className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] ${getStatusPillClass(prop.status)}`}
+                  >
+                    {prop.status}
+                  </span>
+
+                  <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+                    {onExploreLayout ? (
+                      <button
+                        type="button"
+                        tabIndex={isCenter ? 0 : -1}
+                        onClick={() => onExploreLayout(prop)}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/35 bg-[#0D1C30]/55 px-2.5 py-2 font-sans text-[11px] font-semibold text-white backdrop-blur-sm transition hover:bg-[#0D1C30]/80"
+                      >
+                        <Compass className="h-3.5 w-3.5 text-[#7DD3FC]" />
+                        <span>Layout</span>
+                      </button>
+                    ) : (
+                      <span className="truncate font-sans text-[11.5px] font-medium text-white/90">
+                        {prop.corridorFilter}
+                      </span>
+                    )}
+                    <Link
+                      to={`/properties/${prop.slug}`}
+                      tabIndex={isCenter ? 0 : -1}
+                      className="group/btn inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-4 py-2 font-sans text-[12px] font-semibold text-[#164B78] shadow-sm transition-colors hover:bg-[#1264A0] hover:text-white"
+                    >
+                      <span>View Property</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                    </Link>
+                  </div>
                 </div>
+
+                {/* Flanking Card Caption Overlay (when offset !== 0) */}
+                {!isCenter && !isSecondaryGalleryView && (
+                  <div
+                    className={`pointer-events-none absolute bottom-3.5 text-white transition-opacity duration-300 ${
+                      slot.offset > 0
+                        ? 'left-12 right-3.5 text-right'
+                        : 'left-3.5 right-12 text-left'
+                    }`}
+                  >
+                    <p className="truncate font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7DD3FC]">
+                      {prop.category}
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 font-heading text-[13px] font-semibold leading-snug text-white">
+                      {prop.title}
+                    </p>
+                    <p className="truncate font-sans text-[11px] text-white/80">
+                      {prop.location}
+                    </p>
+                  </div>
+                )}
+
+                {!isCenter && isSecondaryGalleryView && (
+                  <div
+                    className={`pointer-events-none absolute bottom-3 text-white/90 ${
+                      slot.offset > 0
+                        ? 'left-10 right-3 text-right'
+                        : 'left-3 right-10 text-left'
+                    }`}
+                  >
+                    <p className="truncate font-sans text-[10px] font-medium uppercase tracking-[0.1em]">
+                      Gallery View
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Full-card click target when resting in a flanking deck slot */}
+              {!isCenter && (
+                <button
+                  type="button"
+                  onClick={() => stepCursorBy(slot.offset)}
+                  aria-label={`View ${prop.title} in center showcase`}
+                  className="absolute inset-0 z-20 cursor-pointer bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B7D5]"
+                />
               )}
-            </button>
+            </article>
           );
         })}
       </div>
@@ -618,9 +566,6 @@ export function PropertyPortfolioGallery({
           <span className="font-sans text-[12px] font-semibold tabular-nums text-white/90">
             {String(activeIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
           </span>
-          <p className="hidden max-w-[220px] border-l border-white/15 pl-4 text-right font-sans text-[11.5px] leading-[1.4] text-white/65 xl:block">
-            Thoughtfully planned spaces defined by clarity and lasting value.
-          </p>
         </div>
       </div>
 
