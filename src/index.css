@@ -449,6 +449,24 @@ html.lenis body {
   animation: heroSunriseScale 2s cubic-bezier(0.22, 1, 0.36, 1) 0s forwards;
 }
 
+.hero-sunrise-bg {
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 1023px) {
+  .hero-sunrise-bg {
+    background-position: 25% center;
+  }
+}
+
+@media (max-width: 639px) {
+  .hero-sunrise-bg {
+    background-position: 22% center;
+  }
+}
+
 .hero-brand-reveal {
   animation: heroBrandReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
 }
