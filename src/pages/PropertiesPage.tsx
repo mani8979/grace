@@ -259,12 +259,11 @@ export function PropertiesPage() {
             style={{
               color: 'transparent',
               backgroundImage:
-                'linear-gradient(180deg, rgba(255,255,255,0.64) 0%, rgba(224,244,255,0.30) 44%, rgba(155,214,244,0.14) 53%, rgba(255,255,255,0.32) 100%)',
+                'linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(226,245,255,0.36) 44%, rgba(162,216,246,0.18) 54%, rgba(255,255,255,0.38) 100%)',
               WebkitBackgroundClip: 'text',
               backgroundClip: 'text',
-              WebkitTextStroke: '1px rgba(255, 255, 255, 0.34)',
               filter:
-                'drop-shadow(0 10px 26px rgba(8, 16, 30, 0.48)) drop-shadow(0 0 24px rgba(49, 198, 232, 0.22))',
+                'drop-shadow(0 -1px 0 rgba(255,255,255,0.45)) drop-shadow(0 1px 0 rgba(10,20,36,0.52)) drop-shadow(0 10px 24px rgba(8,16,30,0.45)) drop-shadow(0 0 22px rgba(49,198,232,0.24))',
             }}
           >
             Visakhapatnam Lands
