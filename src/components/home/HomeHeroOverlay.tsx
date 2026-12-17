@@ -17,7 +17,7 @@ interface HomeHeroOverlayProps {
 export function HomeHeroOverlay({
   scrollProgress,
   heroVisibility,
-  heroImageUrl = '/images/hero-landscape.jpg',
+  heroImageUrl = '/images/hero-landscape.webp',
   tagline = 'Building Better Tomorrow',
   onScrollToExplore,
 }: HomeHeroOverlayProps) {
@@ -51,6 +51,8 @@ export function HomeHeroOverlay({
             <img
               src={heroImageUrl}
               alt="Aerial view of golden sunrise over misty coastal mountains and valleys"
+              fetchPriority="high"
+              decoding="async"
               className="h-full w-full object-cover object-center will-change-transform"
               style={{
                 transform: `scale(${photoScale.toFixed(4)})`,
@@ -58,14 +60,14 @@ export function HomeHeroOverlay({
             />
           </div>
 
-          {/* Light ambient valley clouds gently moving on page load (no scroll required) */}
+          {/* Subtle drifting low-valley mist keeping hills, road and coastal bay crisp */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-[-2%] h-[52%] overflow-hidden opacity-55 sm:bottom-[-4%] sm:h-[58%] sm:opacity-60"
+            className="pointer-events-none absolute inset-x-0 bottom-[-2%] h-[32%] overflow-hidden opacity-28 sm:bottom-[-3%] sm:h-[34%] sm:opacity-30"
             style={{
               WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 26%, #000 62%, #000 100%)',
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.28) 38%, #000 78%, #000 100%)',
               maskImage:
-                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 26%, #000 62%, #000 100%)',
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.28) 38%, #000 78%, #000 100%)',
             }}
             aria-hidden="true"
           >
@@ -86,12 +88,12 @@ export function HomeHeroOverlay({
             </div>
           </div>
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-[-5%] h-[46%] overflow-hidden opacity-45 sm:bottom-[-6%] sm:h-[50%] sm:opacity-50"
+            className="pointer-events-none absolute inset-x-0 bottom-[-4%] h-[28%] overflow-hidden opacity-20 sm:bottom-[-5%] sm:h-[30%] sm:opacity-24"
             style={{
               WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.32) 28%, #000 66%, #000 100%)',
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.24) 42%, #000 82%, #000 100%)',
               maskImage:
-                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.32) 28%, #000 66%, #000 100%)',
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.24) 42%, #000 82%, #000 100%)',
             }}
             aria-hidden="true"
           >
@@ -116,7 +118,7 @@ export function HomeHeroOverlay({
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(5,10,20,0.34) 0%, rgba(5,10,20,0.08) 28%, rgba(5,10,20,0.08) 62%, rgba(5,10,20,0.52) 100%)',
+                'linear-gradient(180deg, rgba(6,13,26,0.22) 0%, rgba(6,13,26,0.04) 26%, rgba(6,13,26,0) 56%, rgba(5,10,20,0.44) 100%)',
             }}
           />
         </div>
@@ -124,7 +126,7 @@ export function HomeHeroOverlay({
 
       {heroVisibility > 0.01 && (
         <div
-          className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-between px-6 pb-12 pb-[max(2.75rem,env(safe-area-inset-bottom))] pt-24 text-center sm:pb-10 sm:pt-28 ${
+          className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-between px-6 pb-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[70px] text-center sm:pb-9 sm:pt-[68px] ${
             scrollProgress < 0.01 ? 'hero-brand-reveal' : ''
           }`}
           style={{
@@ -132,25 +134,25 @@ export function HomeHeroOverlay({
             transform: `translateY(${((1 - heroVisibility) * -22).toFixed(1)}px)`,
           }}
         >
-          {/* Upper-Middle Transparent Brand Logo floating directly over sunrise landscape */}
-          <div className="relative mt-4 flex flex-col items-center sm:mt-8">
+          {/* Upper Sky Transparent Brand Logo floating high above horizon ridge */}
+          <div className="relative mt-0.5 flex flex-col items-center sm:mt-1">
             <div
-              className="pointer-events-none absolute -inset-x-10 -inset-y-6 -z-10 rounded-full"
+              className="pointer-events-none absolute -inset-x-12 -inset-y-5 -z-10 rounded-full"
               style={{
                 background:
-                  'radial-gradient(ellipse 56% 52% at 50% 50%, rgba(5,10,20,0.48) 0%, rgba(5,10,20,0.2) 52%, rgba(5,10,20,0) 82%)',
+                  'radial-gradient(ellipse 58% 54% at 50% 52%, rgba(7,16,34,0.34) 0%, rgba(7,16,34,0.14) 50%, rgba(7,16,34,0) 80%)',
               }}
               aria-hidden="true"
             />
             <img
               src="/brand/grace-srk-logo-transparent.png"
               alt="GRACE SRK Builders & Developers"
-              className="h-auto w-[min(82vw,340px)] object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.58)] sm:w-[min(46vw,430px)]"
+              className="h-auto max-h-[24vh] w-[min(70vw,275px)] object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.52)] sm:max-h-[26vh] sm:w-[min(34vw,320px)] lg:max-h-[27vh] lg:w-[min(25vw,325px)]"
             />
 
-            <div className="mt-4 h-px w-24 bg-gradient-to-r from-transparent via-white/85 to-transparent" />
+            <div className="mt-2 h-px w-20 bg-gradient-to-r from-transparent via-white/85 to-transparent sm:w-24" />
 
-            <p className="mt-3 font-display text-2xl font-medium italic tracking-wide text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-3xl">
+            <p className="mt-1.5 font-display text-lg font-medium italic tracking-wide text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.88)] sm:text-2xl">
               &ldquo;{tagline}&rdquo;
             </p>
           </div>

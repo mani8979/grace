@@ -420,7 +420,7 @@ export function HomePage() {
                 <HomeHeroOverlay
                   scrollProgress={scrollProgress}
                   heroVisibility={pose.heroVisibility}
-                  heroImageUrl="/images/hero-landscape.jpg"
+                  heroImageUrl="/images/hero-landscape.webp"
                   tagline={tagline}
                   onScrollToExplore={() => scrollToProgress(1.0)}
                 />

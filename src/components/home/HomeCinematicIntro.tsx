@@ -60,7 +60,7 @@ export function HomeCinematicIntro({
 
     Promise.all([
       preloadImage('/brand/grace-srk-logo-transparent.png', 1500),
-      preloadImage('/images/hero-landscape.jpg', 1500),
+      preloadImage('/images/hero-landscape.webp', 1500),
     ]).then(() => {
       if (cancelled || skippedOrDoneRef.current || !containerRef.current) return;
 
