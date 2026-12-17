@@ -55,13 +55,13 @@ export interface HomeCorridorPin {
 
 export const HERO_SCROLL_PROGRESS = 0.0;
 
-export const CLOUD_WIPE_START_P = 0.38;
-export const CLOUD_WIPE_END_P = 0.68;
+export const CLOUD_WIPE_START_P = 0.4;
+export const CLOUD_WIPE_END_P = 0.74;
 
 /**
  * Shared vertical wipe position (in viewport height %, 0 = top, 100 = bottom)
  * mathematically locked 1-to-1 inside the dense belly of the descending cloud mass:
- *   descendGroup: top = -14vh, height = 130vh, linear yPercent 0 -> 102 over p = 0.38 -> 0.68
+ *   descendGroup: top = -14vh, height = 130vh, linear yPercent 0 -> -102 over p = 0.40 -> 0.74
  *   top(u)   = -14 + u * 132.6
  *   belly(u) = top(u) + 24vh = 10 + u * 132.6
  * Below cutVh = Sunrise Hero visible; above cutVh = Total Visakhapatnam visible.
@@ -101,7 +101,7 @@ export const HOME_JOURNEY_WAYPOINTS: CameraWaypoint[] = [
   },
   {
     id: 'vizag-region',
-    progress: 0.72,
+    progress: 0.76,
     label: 'Visakhapatnam Region',
     subtitle: 'Complete Coastal & Growth Corridors',
     longitude: 83.18,

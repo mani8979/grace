@@ -16,6 +16,7 @@ import { HomeJourneyHUD } from '../components/home/HomeJourneyHUD';
 import { useNavbarBridge, type HomeNavTarget } from '../components/Navbar';
 import { HomePlotDetailDrawer } from '../components/home/HomePlotDetailDrawer';
 import {
+  CLOUD_WIPE_END_P,
   HERO_SCROLL_PROGRESS,
   buildHomeCorridorPins,
   sampleHomeCameraJourney,
@@ -155,7 +156,7 @@ export function HomePage() {
   // Lenis Smooth Scroll + GSAP ScrollTrigger Bidirectional Synchronization
   useEffect(() => {
     const lenis = new Lenis({
-      duration: reducedMotion ? 0.35 : 1.25,
+      duration: reducedMotion ? 0.35 : 1.55,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       wheelMultiplier: 0.9,
@@ -213,7 +214,7 @@ export function HomePage() {
       }
       if (lenisRef.current) {
         lenisRef.current.scrollTo(targetY, {
-          duration: reducedMotion ? 0.3 : 1.55,
+          duration: reducedMotion ? 0.3 : 1.85,
         });
       } else {
         window.scrollTo({ top: targetY, behavior: 'smooth' });
@@ -340,7 +341,7 @@ export function HomePage() {
     !introActive &&
     !isLightSection &&
     !webGLError &&
-    scrollProgress >= 0.69;
+    scrollProgress >= CLOUD_WIPE_END_P + 0.01;
 
   const tagline = settings?.brand?.tagline || 'Building Better Tomorrow';
 
@@ -367,7 +368,7 @@ export function HomePage() {
       <section
         id="home"
         ref={journeyTrackRef}
-        className="relative h-[360vh] w-full bg-[#000000]"
+        className="relative h-[410vh] w-full bg-[#000000]"
         aria-label="Sunrise Horizon Through Clouds to Visakhapatnam Lands"
       >
         <div

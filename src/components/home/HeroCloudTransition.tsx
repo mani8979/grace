@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/all';
+import { CLOUD_WIPE_END_P, CLOUD_WIPE_START_P } from './homeJourneyConfig';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,10 +15,10 @@ interface HeroCloudTransitionProps {
  * Matches the Hero's warm peach-cream valley mist seamlessly:
  *   0.00–0.05 : Clear Hero with gentle ambient lower valley mist moving softly on load.
  *   0.05–0.36 : Valley clouds swell & rise diagonally UP from bottom-left & bottom-right toward center.
- *   0.22–0.38 : Formations overlap & merge into one continuous atmospheric cloud bank across viewport.
- *   0.38–0.68 : Merged cloud mass descends linearly (locked 1-to-1 to getCloudWipeCutVh), while splitting
- *               outward to leave off the bottom-left and bottom-right edges revealing Total Visakhapatnam.
- *   0.70–1.00 : Completely clear (opacity 0). Scrolling upward reverses smoothly.
+ *   0.22–0.40 : Formations overlap & linger merged across viewport.
+ *   0.40–0.74 : Merged cloud mass lifts upward (locked 1-to-1 to getCloudWipeCutVh), while splitting
+ *               outward to reveal Total Visakhapatnam cleanly from bottom up.
+ *   0.74–1.00 : Completely clear (opacity 0). Scrolling upward reverses smoothly.
  */
 export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTransitionProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -62,6 +63,10 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
       }
 
       const mm = gsap.matchMedia();
+      const wipeDuration = CLOUD_WIPE_END_P - CLOUD_WIPE_START_P;
+      const splitStart = CLOUD_WIPE_START_P + 0.04;
+      const splitDuration = Math.max(0.24, wipeDuration - 0.02);
+      const fadeStart = CLOUD_WIPE_END_P - 0.03;
 
       // Desktop & Tablet (>= 640px): Preserve verified wide diagonal sweep
       mm.add('(min-width: 640px)', () => {
@@ -115,21 +120,21 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
         tl.fromTo(
           descendGroup,
           { yPercent: 0, scale: 1.0 },
-          { yPercent: -102, scale: 1.06, duration: 0.3, ease: 'none' },
-          0.38
+          { yPercent: -102, scale: 1.06, duration: wipeDuration, ease: 'none' },
+          CLOUD_WIPE_START_P
         );
 
         // Simultaneously clear from bottom center and sweep outward toward upper-left & upper-right edges
-        tl.to(leftMain, { xPercent: -52, yPercent: -14, duration: 0.28, ease: 'power1.in' }, 0.42);
-        tl.to(rightMain, { xPercent: 52, yPercent: -16, duration: 0.28, ease: 'power1.in' }, 0.42);
-        tl.to(leftDepth, { xPercent: -48, yPercent: -12, duration: 0.28, ease: 'power1.in' }, 0.42);
-        tl.to(rightDepth, { xPercent: 48, yPercent: -12, duration: 0.28, ease: 'power1.in' }, 0.42);
+        tl.to(leftMain, { xPercent: -52, yPercent: -14, duration: splitDuration, ease: 'power1.in' }, splitStart);
+        tl.to(rightMain, { xPercent: 52, yPercent: -16, duration: splitDuration, ease: 'power1.in' }, splitStart);
+        tl.to(leftDepth, { xPercent: -48, yPercent: -12, duration: splitDuration, ease: 'power1.in' }, splitStart);
+        tl.to(rightDepth, { xPercent: 48, yPercent: -12, duration: splitDuration, ease: 'power1.in' }, splitStart);
 
         // Gentle fade out strictly as the clouds lift away off the top edge
         tl.to(
           [leftMain, rightMain, mergeCore, leftDepth, rightDepth],
           { opacity: 0, duration: 0.06, ease: 'power1.in' },
-          0.65
+          fadeStart
         );
 
         // Lock total timeline duration to 1.0 exactly so timestamps match scrollProgress 1-to-1
@@ -172,17 +177,17 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
         tlMob.fromTo(
           descendGroup,
           { yPercent: 0, scale: 1.0 },
-          { yPercent: -102, scale: 1.04, duration: 0.3, ease: 'none' },
-          0.38
+          { yPercent: -102, scale: 1.04, duration: wipeDuration, ease: 'none' },
+          CLOUD_WIPE_START_P
         );
 
-        tlMob.to(leftMain, { xPercent: -48, yPercent: -12, duration: 0.28, ease: 'power1.in' }, 0.42);
-        tlMob.to(rightMain, { xPercent: 48, yPercent: -12, duration: 0.28, ease: 'power1.in' }, 0.42);
+        tlMob.to(leftMain, { xPercent: -48, yPercent: -12, duration: splitDuration, ease: 'power1.in' }, splitStart);
+        tlMob.to(rightMain, { xPercent: 48, yPercent: -12, duration: splitDuration, ease: 'power1.in' }, splitStart);
 
         tlMob.to(
           [leftMain, rightMain, mergeCore],
           { opacity: 0, duration: 0.06, ease: 'power1.in' },
-          0.65
+          fadeStart
         );
 
         tlMob.set({}, {}, 1.0);
