@@ -156,22 +156,22 @@ export const HeroCloudTransition = memo(function HeroCloudTransition({ triggerSe
 
         tlMob.fromTo(
           leftMain,
-          { xPercent: -82, yPercent: 56, scale: 0.94, opacity: 0 },
-          { xPercent: -12, yPercent: 0, scale: 1.08, opacity: 1, duration: 0.31, ease: 'power1.inOut' },
-          0.05
+          { xPercent: -78, yPercent: 44, scale: 0.94, opacity: 0 },
+          { xPercent: -8, yPercent: 0, scale: 1.08, opacity: 1, duration: 0.32, ease: 'power1.inOut' },
+          0.03
         );
         tlMob.fromTo(
           rightMain,
-          { xPercent: 82, yPercent: 58, scale: 0.94, opacity: 0 },
-          { xPercent: 12, yPercent: 2, scale: 1.08, opacity: 1, duration: 0.31, ease: 'power1.inOut' },
-          0.05
+          { xPercent: 78, yPercent: 46, scale: 0.94, opacity: 0 },
+          { xPercent: 8, yPercent: 0, scale: 1.08, opacity: 1, duration: 0.32, ease: 'power1.inOut' },
+          0.03
         );
 
         tlMob.fromTo(
           mergeCore,
-          { yPercent: 48, scale: 0.92, opacity: 0 },
-          { yPercent: 0, scale: 1.12, opacity: 1, duration: 0.18, ease: 'power1.inOut' },
-          0.18
+          { yPercent: 38, scale: 0.94, opacity: 0 },
+          { yPercent: 0, scale: 1.12, opacity: 1, duration: 0.22, ease: 'power1.inOut' },
+          0.14
         );
 
         // Lift UPWARD linearly (locked 1-to-1 to getCloudWipeCutVh -> clouds disappear from bottom FIRST)
@@ -182,8 +182,8 @@ export const HeroCloudTransition = memo(function HeroCloudTransition({ triggerSe
           CLOUD_WIPE_START_P
         );
 
-        tlMob.to(leftMain, { xPercent: -48, yPercent: -12, duration: splitDuration, ease: 'power1.in' }, splitStart);
-        tlMob.to(rightMain, { xPercent: 48, yPercent: -12, duration: splitDuration, ease: 'power1.in' }, splitStart);
+        tlMob.to(leftMain, { xPercent: -46, yPercent: -10, duration: splitDuration, ease: 'power1.in' }, splitStart);
+        tlMob.to(rightMain, { xPercent: 46, yPercent: -10, duration: splitDuration, ease: 'power1.in' }, splitStart);
 
         tlMob.to(
           [leftMain, rightMain, mergeCore],
@@ -245,29 +245,37 @@ export const HeroCloudTransition = memo(function HeroCloudTransition({ triggerSe
           />
         </div>
 
-        {/* Center merge cushion (3 overlapping cloud banks on mobile; full layers on sm+) */}
-        <div className="scloud-merge-core absolute left-1/2 top-[0%] h-[102%] w-[210vw] max-w-[1560px] -translate-x-1/2 opacity-0 will-change-transform sm:top-[10%] sm:h-[82%] sm:w-[98vw]">
+        {/* Center merge cushion (seamless continuous cloud blanket on mobile; full layers on sm+) */}
+        <div className="scloud-merge-core absolute left-1/2 top-[-2%] h-[104%] w-[260vw] max-w-[1560px] -translate-x-1/2 opacity-0 will-change-transform sm:top-[10%] sm:h-[82%] sm:w-[98vw]">
           <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
             sizes="100vw"
-            className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
+            className="absolute inset-x-0 top-[-6%] h-[58%] w-full object-fill sm:hidden"
             decoding="async"
           />
           <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
             sizes="100vw"
-            className="absolute inset-x-0 top-[30%] h-auto w-full sm:hidden"
-            style={{ transform: 'scale(-1, -1)' }}
-            decoding="async"
-          />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
+            className="absolute inset-x-0 top-[14%] h-[58%] w-full object-fill sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          <ResponsivePicture
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            sizes="100vw"
+            className="absolute inset-x-0 top-[30%] h-[58%] w-full object-fill sm:hidden"
+            style={{ transform: 'scaleY(-1)' }}
+            decoding="async"
+          />
+          <ResponsivePicture
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            sizes="100vw"
+            className="absolute left-[-4%] right-[-2%] bottom-[-2%] h-[60%] w-[106%] max-w-none object-fill sm:hidden"
+            style={{ transform: 'scale(-1, -1)' }}
             decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
@@ -296,28 +304,28 @@ export const HeroCloudTransition = memo(function HeroCloudTransition({ triggerSe
         </div>
 
         {/* Primary Left Warm Valley Cloud Formation */}
-        <div className="scloud-left-main absolute left-[-32vw] top-[-2%] h-[104%] w-[195vw] max-w-[1080px] opacity-0 will-change-transform sm:left-[-8%] sm:top-[2%] sm:h-[88%] sm:w-[76vw] md:w-[68vw]">
+        <div className="scloud-left-main absolute left-[-62vw] top-[-2%] h-[104%] w-[240vw] max-w-[1080px] opacity-0 will-change-transform sm:left-[-8%] sm:top-[2%] sm:h-[88%] sm:w-[76vw] md:w-[68vw]">
           <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
             sizes="100vw"
-            className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
+            className="absolute inset-x-0 top-[-4%] h-[58%] w-full object-fill sm:hidden"
             decoding="async"
           />
           <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
             sizes="100vw"
-            className="absolute inset-x-0 top-[30%] h-auto w-full sm:hidden"
-            style={{ transform: 'scale(-1, -1)' }}
-            decoding="async"
-          />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
+            className="absolute inset-x-0 top-[22%] h-[58%] w-full object-fill sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          <ResponsivePicture
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            sizes="100vw"
+            className="absolute inset-x-0 bottom-[-2%] h-[60%] w-full object-fill sm:hidden"
+            style={{ transform: 'scaleY(-1)' }}
             decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
@@ -339,12 +347,12 @@ export const HeroCloudTransition = memo(function HeroCloudTransition({ triggerSe
         </div>
 
         {/* Primary Right Warm Valley Cloud Formation */}
-        <div className="scloud-right-main absolute right-[-32vw] top-[0%] h-[104%] w-[195vw] max-w-[1080px] opacity-0 will-change-transform sm:right-[-8%] sm:top-[7%] sm:h-[86%] sm:w-[76vw] md:w-[68vw]">
+        <div className="scloud-right-main absolute right-[-62vw] top-[0%] h-[104%] w-[240vw] max-w-[1080px] opacity-0 will-change-transform sm:right-[-8%] sm:top-[7%] sm:h-[86%] sm:w-[76vw] md:w-[68vw]">
           <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
             sizes="100vw"
-            className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
+            className="absolute inset-x-0 top-[-4%] h-[58%] w-full object-fill sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
             decoding="async"
           />
@@ -352,15 +360,15 @@ export const HeroCloudTransition = memo(function HeroCloudTransition({ triggerSe
             src="/images/valley-cloud-warm.webp"
             alt=""
             sizes="100vw"
-            className="absolute inset-x-0 top-[30%] h-auto w-full sm:hidden"
-            style={{ transform: 'scale(-1, -1)' }}
+            className="absolute inset-x-0 top-[22%] h-[58%] w-full object-fill sm:hidden"
             decoding="async"
           />
           <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
             sizes="100vw"
-            className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
+            className="absolute inset-x-0 bottom-[-2%] h-[60%] w-full object-fill sm:hidden"
+            style={{ transform: 'scale(-1, -1)' }}
             decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
