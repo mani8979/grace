@@ -58,10 +58,10 @@ const NAV_ITEMS: Array<{
   to: string;
 }> = [
   { id: 'home', label: 'Home', to: '/' },
-  { id: 'about', label: 'About', to: '/about' },
   { id: 'projects', label: 'Properties', to: '/properties' },
+  { id: 'about', label: 'About', to: '/about' },
+  { id: 'contact', label: 'Contact Us', to: '/contact' },
   { id: 'join', label: 'Join With Us', to: '/join' },
-  { id: 'contact', label: 'Contact', to: '/contact' },
 ];
 
 export function Navbar() {
