@@ -1,5 +1,8 @@
 import { Router } from 'express';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { isDbConnected } from '../config/db.js';
+import { isValidBrochureUrl } from '../../lib/propertyMediaValidation.js';
 import { Property } from '../models/Property.js';
 import { Plot } from '../models/Plot.js';
 import { Enquiry } from '../models/Enquiry.js';
@@ -183,6 +186,53 @@ router.get(
     res.json({
       property: serializePublicProperty(prop, plots, { includeGisGeometry: false }),
     });
+  })
+);
+
+// GET /api/properties/:slug/brochure — serves stored PDF brochure with proper PDF MIME & filename
+router.get(
+  '/properties/:slug/brochure',
+  asyncHandler(async (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const prop = await Property.findOne({ slug, isPublished: true, isArchived: false })
+      .select('title slug brochureUrl brochureName')
+      .lean();
+    if (!prop || !prop.brochureUrl || !isValidBrochureUrl(prop.brochureUrl)) {
+      res.status(404).json({ error: 'Property brochure not found.' });
+      return;
+    }
+
+    const safeFileName =
+      (prop.brochureName || `${prop.slug}-brochure.pdf`)
+        .replace(/[^\w.\- ()]/g, '_')
+        .replace(/\.pdf$/i, '') + '.pdf';
+    const disposition = req.query.download === '1' ? 'attachment' : 'inline';
+
+    if (prop.brochureUrl.startsWith('/uploads/brochures/')) {
+      const localPath = path.resolve(
+        process.cwd(),
+        'uploads',
+        'brochures',
+        path.basename(prop.brochureUrl)
+      );
+      const buf = await fs.readFile(localPath);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.send(buf);
+      return;
+    }
+
+    const upstream = await fetch(prop.brochureUrl);
+    if (!upstream.ok) {
+      res.status(502).json({ error: 'Unable to retrieve brochure file.' });
+      return;
+    }
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(buf);
   })
 );
 

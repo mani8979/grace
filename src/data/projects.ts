@@ -96,6 +96,10 @@ export interface PropertyProject {
   heroImage: string;
   heroImageCaption: string;
   isIllustrativeMedia: boolean;
+  brochureUrl?: string | null;
+  brochureName?: string;
+  brochureSizeBytes?: number | null;
+  youtubeVideoUrl?: string | null;
   plotDimensionsSummary: string;
   availablePlotSizes: string;
   totalExtentNote: string;

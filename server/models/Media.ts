@@ -6,6 +6,7 @@ export type MediaCategory =
   | 'layout-map'
   | 'website-cms'
   | 'testimonial'
+  | 'brochure-pdf'
   | 'general';
 
 export interface IMedia extends Document {
@@ -55,6 +56,7 @@ const MediaSchema = new Schema<IMedia>(
         'layout-map',
         'website-cms',
         'testimonial',
+        'brochure-pdf',
         'general',
       ],
       default: 'general',

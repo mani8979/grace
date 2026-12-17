@@ -2,7 +2,6 @@ import { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useParams, Link, useSearchParams, useLocation } from 'react-router-dom';
 import {
   MapPin,
-  Calendar,
   MessageCircle,
   ShieldCheck,
   ArrowLeft,
@@ -13,6 +12,12 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  FileDown,
+  Share2,
+  Play,
+  Images,
+  ExternalLink,
+  Check,
 } from 'lucide-react';
 import { PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
@@ -41,6 +46,10 @@ import {
   isPlaceholderPlotRow,
 } from '../utils/cleanPublicCopy';
 import { resolveApiUrl } from '../utils/apiBase';
+import {
+  isValidGoogleMapsUrl,
+  parseYouTubeUrl,
+} from '../../lib/propertyMediaValidation';
 
 const VenturePlotExplorer = lazy(() =>
   import('../gis/components/VenturePlotExplorer').then((m) => ({
@@ -64,6 +73,9 @@ export function PropertyDetailPage() {
   const shouldAutoOpenGis = Boolean(requestedMapMode) || location.hash === '#explore-layout';
 
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [lightboxViewMode, setLightboxViewMode] = useState<'single' | 'grid'>('single');
+  const [brochureMenuOpen, setBrochureMenuOpen] = useState(false);
+  const [brochureCopied, setBrochureCopied] = useState(false);
   const [formType, setFormType] = useState<EnquiryType>('Plot Enquiry');
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>('');
   const [plotFilter, setPlotFilter] = useState<string>('All');
@@ -73,6 +85,19 @@ export function PropertyDetailPage() {
   const [gisError, setGisError] = useState<string | null>(null);
   const formRef = useRef<HTMLDivElement | null>(null);
   const layoutSectionRef = useRef<HTMLElement | null>(null);
+  const videoSectionRef = useRef<HTMLElement | null>(null);
+  const brochureMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!brochureMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (brochureMenuRef.current && !brochureMenuRef.current.contains(e.target as Node)) {
+        setBrochureMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [brochureMenuOpen]);
 
   useEffect(() => {
     setGisExpanded(shouldAutoOpenGis);
@@ -206,12 +231,90 @@ export function PropertyDetailPage() {
     );
   }
 
-  const lightboxImages: LightboxImage[] = project.gallery.map((g) => ({
-    src: g.src,
+  // Deduplicated photos: Main Cover Image first, followed by admin-ordered gallery images
+  const allPropertyPhotos = (() => {
+    const seen = new Set<string>();
+    const list: Array<{ src: string; alt: string; caption: string }> = [];
+    if (project.heroImage) {
+      seen.add(project.heroImage);
+      list.push({
+        src: project.heroImage,
+        alt: `${project.title} — Cover view`,
+        caption: cleanPublicCaption(project.heroImageCaption) || project.title,
+      });
+    }
+    for (const g of project.gallery || []) {
+      if (!g.src || seen.has(g.src)) continue;
+      seen.add(g.src);
+      list.push({
+        src: g.src,
+        alt: g.alt || project.title,
+        caption: cleanPublicCaption(g.caption),
+      });
+    }
+    return list;
+  })();
+
+  const lightboxImages: LightboxImage[] = allPropertyPhotos.map((photo) => ({
+    src: photo.src,
     title: project.title,
-    caption: cleanPublicCaption(g.caption),
+    caption: photo.caption,
     provenance: '',
   }));
+
+  const parsedYouTube = parseYouTubeUrl(project.youtubeVideoUrl);
+  const validGoogleMapsLink =
+    project.mapIntegration.googleMapsLink &&
+    isValidGoogleMapsUrl(project.mapIntegration.googleMapsLink)
+      ? project.mapIntegration.googleMapsLink
+      : null;
+  const hasBrochure = Boolean(project.brochureUrl);
+  const brochureViewUrl = hasBrochure
+    ? resolveApiUrl(`/api/properties/${encodeURIComponent(project.slug)}/brochure`)
+    : '';
+  const brochureDownloadUrl = hasBrochure
+    ? resolveApiUrl(`/api/properties/${encodeURIComponent(project.slug)}/brochure?download=1`)
+    : '';
+
+  const openLightbox = (index: number, mode: 'single' | 'grid' = 'single') => {
+    setLightboxViewMode(mode);
+    setLightboxIdx(index);
+  };
+
+  const handleShareBrochure = async () => {
+    if (!hasBrochure) return;
+    const shareUrl = brochureViewUrl.startsWith('http')
+      ? brochureViewUrl
+      : `${window.location.origin}${brochureViewUrl}`;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `${project.title} Brochure`,
+          text: `Explore the brochure for ${project.title} by Grace SRK Builders & Developers.`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or share API unsupported — fall through to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setBrochureCopied(true);
+      setTimeout(() => setBrochureCopied(false), 2500);
+    } catch {
+      window.open(shareUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleWhatsAppEnquiry = () => {
+    const pageUrl = typeof window !== 'undefined' ? window.location.href : '';
+    const baseMsg =
+      project.whatsappInquiryText?.trim() ||
+      `Hello Grace SRK Builders & Developers, I would like to enquire about "${project.title}" (${project.location}).`;
+    const message = pageUrl && !baseMsg.includes(pageUrl) ? `${baseMsg}\nProperty link: ${pageUrl}` : baseMsg;
+    openWhatsApp(message, project.title);
+  };
 
   const cleanOverviewParagraphs = cleanPublicOverview(project.overview);
   const cleanHeroCaption = cleanPublicCaption(project.heroImageCaption);
@@ -229,9 +332,15 @@ export function PropertyDetailPage() {
       ? realPlotRows
       : realPlotRows.filter((p) => p.availability === plotFilter);
 
-  const jumpToSiteVisit = () => {
-    setFormType('Site Visit');
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const quickSpecs = [
+    { label: 'Plot Dimensions', value: cleanPublicText(project.plotDimensionsSummary), accent: false },
+    { label: 'Available Sizes', value: cleanPublicText(project.availablePlotSizes), accent: false },
+    { label: 'Site Extent', value: cleanPublicText(project.totalExtentNote), accent: false },
+    { label: 'Approval Status', value: cleanPublicText(project.approvalDetails.verificationStatus), accent: true },
+  ].filter((item) => Boolean(item.value));
+
+  const jumpToVideo = () => {
+    videoSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   const jumpToPlotEnquiry = (plotNo: string) => {
@@ -247,130 +356,237 @@ export function PropertyDetailPage() {
   };
 
   return (
-    <div>
-      {/* Breadcrumb & Header */}
+    <div className="bg-white text-[#202A35]">
+      {/* Breadcrumb, Title, Main Cover Image & Action Toolbar */}
       <section className="bg-white border-b border-[#E2E8EF] py-8 sm:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] text-[#55565A]">
-              <Link to="/" className="hover:text-[#1264A0]">
+              <Link to="/" className="hover:text-[#176BA0] transition-colors">
                 Home
               </Link>
               <span>/</span>
-              <Link to="/properties" className="hover:text-[#1264A0]">
+              <Link to="/properties" className="hover:text-[#176BA0] transition-colors">
                 Properties
               </Link>
               <span>/</span>
-              <span className="text-[#1C2733] font-medium truncate max-w-[260px] sm:max-w-md">
+              <span className="text-[#202A35] font-medium truncate max-w-[260px] sm:max-w-md">
                 {project.title}
               </span>
             </nav>
 
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 bg-[#1264A0] text-white text-[11px] font-semibold uppercase tracking-[0.1em]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full px-3.5 py-1 bg-[#173B70] text-white font-heading text-[12px] font-semibold">
                 {project.status}
               </span>
-              <span className="px-3 py-1 bg-[#F7F9FB] border border-[#E2E8EF] text-[#1C2733] text-[11px] font-semibold uppercase tracking-[0.1em]">
+              <span className="rounded-full px-3.5 py-1 bg-[#DDF5FA] text-[#173B70] font-heading text-[12px] font-semibold">
                 {project.category}
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-            <div className="lg:col-span-8 space-y-3">
-              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
+          {/* Property Title & Location (no action buttons above the image) */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-2.5">
+              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-[-0.025em] text-[#202A35] leading-[1.12]">
                 {project.title}
               </h1>
-              <div className="flex items-center gap-2 text-[14px] text-[#55565A]">
-                <MapPin className="w-4 h-4 text-[#1264A0]" />
-                <span>{project.location}</span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[15px] text-[#55565A]">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-[#176BA0] shrink-0" />
+                  <span>{project.location}</span>
+                </span>
+                {cleanPriceDisplay && (
+                  <>
+                    <span className="hidden md:inline text-[#CBD6E2]" aria-hidden="true">|</span>
+                    <span className="font-heading text-[14px] font-semibold text-[#173B70] bg-[#DDF5FA]/70 px-3 py-0.5 rounded-full">
+                      {cleanPriceDisplay}
+                    </span>
+                  </>
+                )}
               </div>
-            </div>
-
-            <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => loadInteractiveGis(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#20B7D5]/15 hover:bg-[#20B7D5]/25 border border-[#20B7D5] text-[#164B78] text-[13px] font-semibold rounded-[2px] transition-all cursor-pointer"
-              >
-                <Compass className="w-4 h-4 text-[#1264A0]" />
-                Explore Interactive Layout
-              </button>
-              <button
-                type="button"
-                onClick={jumpToSiteVisit}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] text-white text-[13px] font-semibold rounded-[2px] transition-all cursor-pointer"
-              >
-                <Calendar className="w-4 h-4" />
-                Request Site Visit
-              </button>
-              <button
-                type="button"
-                onClick={() => openWhatsApp(project.whatsappInquiryText, project.title)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] active:scale-[0.98] text-[13px] font-semibold rounded-[2px] transition-all cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4" />
-                WhatsApp
-              </button>
             </div>
           </div>
 
-          {/* Hero Photograph */}
-          <figure className="border border-[#E2E8EF] bg-[#F7F9FB] group">
-            <div className="aspect-[16/9] max-h-[520px] w-full overflow-hidden">
+          {/* Hero Cover Photograph */}
+          <figure className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#F5F7FA] shadow-[0_14px_40px_-24px_rgba(23,59,112,0.35)]">
+            <div
+              onClick={() => openLightbox(0, 'single')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openLightbox(0, 'single');
+                }
+              }}
+              aria-label={`Open full-screen photo view for ${project.title}`}
+              className="group relative aspect-[16/9] max-h-[480px] xl:max-h-[540px] w-full overflow-hidden cursor-pointer bg-[#E8EDF2]"
+            >
               <ResponsivePicture
                 src={project.heroImage}
                 alt={project.title}
-                sizes="(max-width: 1280px) 100vw, 1216px"
+                sizes="(max-width: 1280px) 100vw, 1280px"
                 fetchPriority="high"
                 decoding="sync"
-                className="w-full h-full object-cover editorial-image"
+                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.018]"
               />
+              {allPropertyPhotos.length > 1 && (
+                <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-[#173B70]/85 px-3.5 py-1.5 font-heading text-[12px] font-semibold tabular-nums text-white backdrop-blur-sm shadow-md">
+                  <Images className="w-3.5 h-3.5 text-[#DDF5FA]" />
+                  <span>1 / {allPropertyPhotos.length}</span>
+                </span>
+              )}
             </div>
-            {(cleanHeroCaption || cleanPriceDisplay) && (
-              <figcaption className="px-4 py-2.5 text-[12px] text-[#55565A] border-t border-[#E2E8EF] flex flex-wrap justify-between gap-2">
-                <span>{cleanHeroCaption}</span>
-                {cleanPriceDisplay && (
-                  <span className="font-medium text-[#1264A0]">{cleanPriceDisplay}</span>
-                )}
+            {cleanHeroCaption && (
+              <figcaption className="px-5 py-2.5 text-[12.5px] text-[#55565A] border-t border-[#E2E8EF] bg-white">
+                {cleanHeroCaption}
               </figcaption>
             )}
           </figure>
 
-          <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#E2E8EF] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8EF] bg-[#F7F9FB]">
-            <div className="p-4">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#55565A]">
-                Plot Dimensions
-              </dt>
-              <dd className="text-[14px] font-semibold text-[#1C2733] mt-1">
-                {project.plotDimensionsSummary}
-              </dd>
+          {/* 5-Button Responsive Property Action Toolbar — Directly BELOW Main Image */}
+          <div
+            role="toolbar"
+            aria-label="Property actions"
+            className="rounded-2xl border border-[#E2E8EF] bg-[#F5F7FA] p-2.5 sm:p-3 shadow-xs"
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-nowrap gap-2.5">
+              {/* 1. Share Brochure */}
+              <div ref={brochureMenuRef} className="relative lg:flex-1">
+                <button
+                  type="button"
+                  disabled={!hasBrochure}
+                  aria-disabled={!hasBrochure}
+                  aria-expanded={brochureMenuOpen}
+                  onClick={() => hasBrochure && setBrochureMenuOpen((v) => !v)}
+                  title={hasBrochure ? 'View, download, or share brochure PDF' : 'Brochure coming soon'}
+                  className={`w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold transition-all duration-200 border ${
+                    hasBrochure
+                      ? 'bg-white border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs cursor-pointer'
+                      : 'bg-white/60 border-[#E2E8EF] text-[#55565A]/60 cursor-not-allowed'
+                  }`}
+                >
+                  <FileDown className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Share Brochure</span>
+                </button>
+
+                {hasBrochure && brochureMenuOpen && (
+                  <div className="absolute left-0 right-0 sm:right-auto sm:w-60 top-full mt-2 z-30 rounded-xl border border-[#E2E8EF] bg-white p-2 shadow-xl space-y-1">
+                    <a
+                      href={brochureViewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setBrochureMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-heading font-medium text-[#202A35] hover:bg-[#DDF5FA] hover:text-[#173B70]"
+                    >
+                      <ExternalLink className="w-4 h-4 text-[#176BA0]" />
+                      <span>View Brochure PDF</span>
+                    </a>
+                    <a
+                      href={brochureDownloadUrl}
+                      download={project.brochureName || `${project.slug}-brochure.pdf`}
+                      onClick={() => setBrochureMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-heading font-medium text-[#202A35] hover:bg-[#DDF5FA] hover:text-[#173B70]"
+                    >
+                      <FileDown className="w-4 h-4 text-[#176BA0]" />
+                      <span>Download PDF</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleShareBrochure}
+                      className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-heading font-medium text-[#202A35] hover:bg-[#DDF5FA] hover:text-[#173B70] cursor-pointer text-left"
+                    >
+                      {brochureCopied ? (
+                        <Check className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Share2 className="w-4 h-4 text-[#176BA0]" />
+                      )}
+                      <span>{brochureCopied ? 'Link Copied!' : 'Share Brochure Link'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Location Map */}
+              {validGoogleMapsLink ? (
+                <a
+                  href={validGoogleMapsLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200"
+                >
+                  <MapPin className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Location Map</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  title="Google Maps location link not configured yet"
+                  className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold bg-white/60 border border-[#E2E8EF] text-[#55565A]/60 cursor-not-allowed"
+                >
+                  <MapPin className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Location Map</span>
+                </button>
+              )}
+
+              {/* 3. Watch Video (strictly hidden when no valid YouTube URL exists) */}
+              {parsedYouTube && (
+                <button
+                  type="button"
+                  onClick={jumpToVideo}
+                  className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer"
+                >
+                  <Play className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Watch Video</span>
+                </button>
+              )}
+
+              {/* 4. View All Photos */}
+              <button
+                type="button"
+                disabled={allPropertyPhotos.length === 0}
+                onClick={() => openLightbox(0, 'grid')}
+                className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-2.5 sm:px-4 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <Images className="w-4 h-4 shrink-0" />
+                <span className="whitespace-nowrap">
+                  View All Photos{allPropertyPhotos.length > 0 ? <span className="hidden sm:inline"> ({allPropertyPhotos.length})</span> : ''}
+                </span>
+              </button>
+
+              {/* 5. WhatsApp Enquiry */}
+              <button
+                type="button"
+                onClick={handleWhatsAppEnquiry}
+                className="col-span-2 sm:col-span-1 lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold bg-[#176BA0] border border-[#176BA0] text-white hover:bg-[#173B70] hover:border-[#173B70] hover:-translate-y-0.5 shadow-sm transition-all duration-200 cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0 text-[#DDF5FA]" />
+                <span className="truncate">WhatsApp Enquiry</span>
+              </button>
             </div>
-            <div className="p-4">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#55565A]">
-                Available Sizes
-              </dt>
-              <dd className="text-[14px] font-semibold text-[#1C2733] mt-1">
-                {project.availablePlotSizes}
-              </dd>
-            </div>
-            <div className="p-4">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#55565A]">
-                Site Extent
-              </dt>
-              <dd className="text-[14px] font-semibold text-[#1C2733] mt-1">
-                {project.totalExtentNote}
-              </dd>
-            </div>
-            <div className="p-4">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#55565A]">
-                Approval Status
-              </dt>
-              <dd className="text-[14px] font-semibold text-[#1264A0] mt-1">
-                {project.approvalDetails.verificationStatus}
-              </dd>
-            </div>
-          </dl>
+          </div>
+
+          {quickSpecs.length > 0 && (
+            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-2xl border border-[#E2E8EF] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8EF] bg-[#F5F7FA] overflow-hidden">
+              {quickSpecs.map((spec) => (
+                <div key={spec.label} className="p-4 sm:p-5">
+                  <dt className="font-heading text-[12px] font-medium text-[#55565A]">
+                    {spec.label}
+                  </dt>
+                  <dd
+                    className={`font-heading text-[15px] font-semibold mt-1 ${
+                      spec.accent ? 'text-[#176BA0]' : 'text-[#202A35]'
+                    }`}
+                  >
+                    {spec.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       </section>
 
@@ -816,14 +1032,27 @@ export function PropertyDetailPage() {
                           {publicVentureAnchor.lng.toFixed(6)}° E · {cleanRegionSummary}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => loadInteractiveGis(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-[#1264A0] hover:bg-[#164B78] text-white text-[12px] font-semibold rounded-[2px] cursor-pointer"
-                      >
-                        <Compass className="w-3.5 h-3.5 text-[#20B7D5]" />
-                        <span>Jump to 2D / 3D Map</span>
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        {validGoogleMapsLink && (
+                          <a
+                            href={validGoogleMapsLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-[#176BA0]/40 hover:bg-[#DDF5FA] text-[#173B70] text-[12px] font-heading font-semibold rounded-lg"
+                          >
+                            <MapPin className="w-3.5 h-3.5 text-[#176BA0]" />
+                            <span>Open in Google Maps</span>
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => loadInteractiveGis(true)}
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-[#176BA0] hover:bg-[#173B70] text-white text-[12px] font-heading font-semibold rounded-lg cursor-pointer"
+                        >
+                          <Compass className="w-3.5 h-3.5 text-[#DDF5FA]" />
+                          <span>Jump to 2D / 3D Map</span>
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-6 space-y-2 text-[13px]">
@@ -839,43 +1068,104 @@ export function PropertyDetailPage() {
                 </div>
               </ScrollReveal>
 
-              {/* Photo Gallery with Lightbox */}
-              <ScrollReveal>
-                <div className="bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                      Project Visual Gallery
-                    </h2>
-                    <span className="text-[12px] text-[#1264A0] font-medium">
-                      Click thumbnail to enlarge
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {project.gallery.map((photo, index) => (
-                      <button
-                        key={photo.src + index}
-                        type="button"
-                        onClick={() => setLightboxIdx(index)}
-                        className="text-left border border-[#E2E8EF] hover:border-[#1264A0] bg-[#F7F9FB] group cursor-pointer transition-colors"
-                      >
-                        <div className="aspect-[16/10] overflow-hidden">
-                          <ResponsivePicture
-                            src={photo.src}
-                            alt={photo.alt}
-                            sizes="(max-width: 640px) 100vw, 240px"
-                            loading="lazy"
-                            className="w-full h-full object-cover editorial-image"
-                          />
-                        </div>
-                        <p className="p-2.5 text-[11px] text-[#55565A] leading-snug">
-                          {cleanPublicCaption(photo.caption)}
+              {/* Property Video Section (rendered ONLY when valid YouTube URL is configured) */}
+              {parsedYouTube && (
+                <ScrollReveal>
+                  <section
+                    ref={videoSectionRef}
+                    id="property-video"
+                    className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5 shadow-xs scroll-mt-24"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <p className="font-heading text-[12px] font-semibold text-[#176BA0]">
+                          Video Walkthrough
                         </p>
+                        <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#202A35]">
+                          Explore This Property
+                        </h2>
+                      </div>
+                      <a
+                        href={parsedYouTube.watchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#176BA0]/30 bg-[#F5F7FA] px-3.5 py-1.5 font-heading text-[12px] font-semibold text-[#173B70] hover:bg-[#DDF5FA]"
+                      >
+                        <Play className="w-3.5 h-3.5 text-[#176BA0]" />
+                        <span>Open on YouTube</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+
+                    <div className="aspect-video w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-black shadow-sm">
+                      <iframe
+                        title={`${project.title} — YouTube Property Video`}
+                        src={parsedYouTube.embedUrl}
+                        className="w-full h-full border-0"
+                        loading="lazy"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allowFullScreen
+                      />
+                    </div>
+                  </section>
+                </ScrollReveal>
+              )}
+
+              {/* Photo Gallery with Lightbox */}
+              {allPropertyPhotos.length > 0 && (
+                <ScrollReveal>
+                  <div
+                    id="property-gallery"
+                    className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5 shadow-xs scroll-mt-24"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <p className="font-heading text-[12px] font-semibold text-[#176BA0]">
+                          Visual Showcase
+                        </p>
+                        <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#202A35]">
+                          Property Photo Gallery
+                        </h2>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openLightbox(0, 'grid')}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#176BA0]/30 bg-[#F5F7FA] px-3.5 py-1.5 font-heading text-[12px] font-semibold text-[#173B70] hover:bg-[#DDF5FA] cursor-pointer"
+                      >
+                        <Images className="w-3.5 h-3.5 text-[#176BA0]" />
+                        <span>View All ({allPropertyPhotos.length})</span>
                       </button>
-                    ))}
+                    </div>
+
+                    <div className="columns-1 sm:columns-2 gap-4 space-y-4">
+                      {allPropertyPhotos.map((photo, index) => (
+                        <button
+                          key={photo.src + index}
+                          type="button"
+                          onClick={() => openLightbox(index, 'single')}
+                          className="group relative block w-full break-inside-avoid overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#F5F7FA] text-left transition-all hover:border-[#176BA0] hover:shadow-md cursor-pointer"
+                        >
+                          <div className="overflow-hidden">
+                            <ResponsivePicture
+                              src={photo.src}
+                              alt={photo.alt}
+                              sizes="(max-width: 640px) 100vw, 340px"
+                              loading="lazy"
+                              className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                            />
+                          </div>
+                          {photo.caption && (
+                            <p className="px-3.5 py-2.5 text-[12px] text-[#55565A] leading-snug bg-white border-t border-[#E2E8EF]">
+                              {photo.caption}
+                            </p>
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </ScrollReveal>
+                </ScrollReveal>
+              )}
             </div>
 
             {/* Sticky Project Enquiry & Site Visit Form */}
@@ -930,6 +1220,7 @@ export function PropertyDetailPage() {
       <LightboxModal
         images={lightboxImages}
         activeIndex={lightboxIdx}
+        initialViewMode={lightboxViewMode}
         onClose={() => setLightboxIdx(null)}
         onChangeIndex={(next) => setLightboxIdx(next)}
       />

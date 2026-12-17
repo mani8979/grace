@@ -12,11 +12,21 @@ import {
   AlertCircle,
   CheckCircle2,
   Grid3X3,
+  Upload,
+  FileText,
+  ExternalLink,
+  Play,
+  MapPin,
+  Star,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
 import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import { usePageMeta } from '../../utils/usePageMeta';
+import {
+  isValidGoogleMapsUrl,
+  parseYouTubeUrl,
+} from '../../../lib/propertyMediaValidation';
 
 interface GalleryItem {
   url: string;
@@ -67,6 +77,18 @@ export function AdminPropertyFormPage() {
   const [pickerTarget, setPickerTarget] = useState<
     null | 'hero' | 'layout' | 'gallery'
   >(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [uploadingBrochure, setUploadingBrochure] = useState(false);
+  const [showBrochurePreview, setShowBrochurePreview] = useState(false);
+  const [brochurePreviewBlobUrl, setBrochurePreviewBlobUrl] = useState<string | null>(null);
+  const [pendingGalleryPreviews, setPendingGalleryPreviews] = useState<string[]>([]);
+
+  useEffect(() => {
+    return () => {
+      if (brochurePreviewBlobUrl) URL.revokeObjectURL(brochurePreviewBlobUrl);
+    };
+  }, [brochurePreviewBlobUrl]);
 
   const [form, setForm] = useState({
     title: '',
@@ -98,6 +120,11 @@ export function AdminPropertyFormPage() {
     heroImage: '/images/hero-plotted-layout.jpg',
     heroImageCaption: '',
     isIllustrativeMedia: false,
+    brochureUrl: '',
+    brochureName: '',
+    brochureSizeBytes: null as number | null,
+    brochurePublicId: '',
+    youtubeVideoUrl: '',
     layoutPlanImageUrl: '',
     layoutPlanCaption: 'Master layout plan will be published once official documentation is supplied.',
     amenitiesText: '',
@@ -154,6 +181,11 @@ export function AdminPropertyFormPage() {
           heroImage: p.heroImage || '/images/hero-plotted-layout.jpg',
           heroImageCaption: p.heroImageCaption || '',
           isIllustrativeMedia: Boolean(p.isIllustrativeMedia),
+          brochureUrl: p.brochureUrl || '',
+          brochureName: p.brochureName || '',
+          brochureSizeBytes: typeof p.brochureSizeBytes === 'number' ? p.brochureSizeBytes : null,
+          brochurePublicId: p.brochurePublicId || '',
+          youtubeVideoUrl: p.youtubeVideoUrl || '',
           layoutPlanImageUrl: p.layoutPlan?.imageUrl || '',
           layoutPlanCaption: p.layoutPlan?.caption || '',
           amenitiesText: Array.isArray(p.amenities) ? p.amenities.join('\n') : '',
@@ -192,6 +224,119 @@ export function AdminPropertyFormPage() {
     setGallery(next.map((g, i) => ({ ...g, order: i })));
   };
 
+  const handleDirectCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append('files', file);
+      fd.append('category', 'property-cover');
+      const res = await apiRequest<{ media: Array<{ url: string }> }>('/api/admin/media/upload', {
+        method: 'POST',
+        body: fd,
+      });
+      if (res.media?.[0]?.url) {
+        setForm((p) => ({ ...p, heroImage: res.media[0].url }));
+        setSuccess('Cover image uploaded. Remember to save property changes.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Cover image upload failed.');
+    } finally {
+      setUploadingCover(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleMultiGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const previews = files.map((f) => URL.createObjectURL(f));
+    setPendingGalleryPreviews(previews);
+    setUploadingGallery(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      files.forEach((f) => fd.append('files', f));
+      fd.append('category', 'property-gallery');
+      const res = await apiRequest<{
+        media: Array<{ url: string; altText?: string }>;
+      }>('/api/admin/media/upload', {
+        method: 'POST',
+        body: fd,
+      });
+      const uploaded = res.media || [];
+      if (uploaded.length) {
+        setGallery((prev) => [
+          ...prev,
+          ...uploaded.map((m, idx) => ({
+            url: m.url,
+            alt: m.altText || form.title || 'Property gallery image',
+            caption: m.altText || '',
+            isIllustrative: false,
+            order: prev.length + idx,
+          })),
+        ]);
+        setSuccess(`Uploaded ${uploaded.length} gallery image(s). Remember to save changes.`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gallery image upload failed.');
+    } finally {
+      previews.forEach((u) => URL.revokeObjectURL(u));
+      setPendingGalleryPreviews([]);
+      setUploadingGallery(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleBrochureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      setError('Only PDF brochure files (.pdf) are allowed.');
+      e.target.value = '';
+      return;
+    }
+    setUploadingBrochure(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await apiRequest<{
+        brochure: { url: string; originalName: string; sizeBytes: number; publicId: string | null };
+      }>('/api/admin/media/upload-brochure', {
+        method: 'POST',
+        body: fd,
+      });
+      if (res.brochure?.url) {
+        if (brochurePreviewBlobUrl) URL.revokeObjectURL(brochurePreviewBlobUrl);
+        setBrochurePreviewBlobUrl(URL.createObjectURL(file));
+        setForm((p) => ({
+          ...p,
+          brochureUrl: res.brochure.url,
+          brochureName: res.brochure.originalName,
+          brochureSizeBytes: res.brochure.sizeBytes,
+          brochurePublicId: res.brochure.publicId || '',
+        }));
+        setShowBrochurePreview(true);
+        setSuccess('PDF brochure uploaded. Remember to save property changes.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Brochure upload failed.');
+    } finally {
+      setUploadingBrochure(false);
+      e.target.value = '';
+    }
+  };
+
+  const parsedYouTube = parseYouTubeUrl(form.youtubeVideoUrl);
+  const youtubeInvalid = Boolean(form.youtubeVideoUrl.trim()) && !parsedYouTube;
+  const mapsLinkInvalid =
+    Boolean(form.googleMapsLink.trim()) && !isValidGoogleMapsUrl(form.googleMapsLink);
+  const mapsEmbedInvalid =
+    Boolean(form.googleMapsEmbedUrl.trim()) && !isValidGoogleMapsUrl(form.googleMapsEmbedUrl);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -222,6 +367,23 @@ export function AdminPropertyFormPage() {
     }
     if (form.approvalVerificationStatus === 'Verified' && !form.approvalNumber.trim()) {
       setError('Verified approval status requires an official permit / approval number.');
+      return;
+    }
+
+    if (form.youtubeVideoUrl.trim() && !parseYouTubeUrl(form.youtubeVideoUrl)) {
+      setError(
+        'Only valid YouTube URLs are allowed (youtube.com/watch, youtu.be, or YouTube Shorts). Vimeo, Facebook, Instagram, and direct video files are rejected.'
+      );
+      return;
+    }
+    if (form.googleMapsLink.trim() && !isValidGoogleMapsUrl(form.googleMapsLink)) {
+      setError(
+        'Enter a valid Google Maps location URL (google.com/maps, maps.google.com, or maps.app.goo.gl).'
+      );
+      return;
+    }
+    if (form.googleMapsEmbedUrl.trim() && !isValidGoogleMapsUrl(form.googleMapsEmbedUrl)) {
+      setError('Enter a valid Google Maps embed URL.');
       return;
     }
 
@@ -269,6 +431,11 @@ export function AdminPropertyFormPage() {
       heroImage: form.heroImage.trim() || '/images/hero-plotted-layout.jpg',
       heroImageCaption: form.heroImageCaption.trim(),
       isIllustrativeMedia: form.isIllustrativeMedia,
+      brochureUrl: form.brochureUrl.trim() || null,
+      brochureName: form.brochureName.trim(),
+      brochureSizeBytes: form.brochureSizeBytes,
+      brochurePublicId: form.brochurePublicId.trim() || null,
+      youtubeVideoUrl: form.youtubeVideoUrl.trim() ? parseYouTubeUrl(form.youtubeVideoUrl)?.watchUrl || null : null,
       layoutPlan: {
         status: form.layoutPlanImageUrl.trim() ? 'Available' : 'Details Coming Soon',
         imageUrl: form.layoutPlanImageUrl.trim() || null,
@@ -684,29 +851,48 @@ export function AdminPropertyFormPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2.5">
-            <label className="block text-[12px] font-semibold text-[#1C2733]">Main Hero Image</label>
-            <div className="aspect-[16/9] border border-[#E2E8EF] bg-[#F7F9FB] overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-[12px] font-semibold text-[#1C2733]">
+                Property Cover Image
+              </label>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF5FA] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#173B70]">
+                <Star className="w-3 h-3 fill-[#176BA0] text-[#176BA0]" />
+                Main Cover Image
+              </span>
+            </div>
+            <div className="aspect-[16/9] border border-[#E2E8EF] bg-[#F7F9FB] overflow-hidden rounded-lg">
               <img src={form.heroImage} alt="Hero Preview" className="w-full h-full object-cover" />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="text"
                 value={form.heroImage}
                 onChange={(e) => setForm((p) => ({ ...p, heroImage: e.target.value }))}
-                className={inputCls}
+                className={`${inputCls} flex-1 min-w-[180px]`}
               />
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#176BA0] hover:bg-[#173B70] text-white text-[12px] font-semibold whitespace-nowrap cursor-pointer rounded-[2px]">
+                {uploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                <span>{uploadingCover ? 'Uploading...' : 'Upload'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={handleDirectCoverUpload}
+                  disabled={uploadingCover}
+                  className="hidden"
+                />
+              </label>
               <button
                 type="button"
                 onClick={() => setPickerTarget('hero')}
-                className="px-3.5 py-2 bg-[#1264A0] text-white text-[12px] font-semibold whitespace-nowrap cursor-pointer"
+                className="px-3 py-2 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] text-[12px] font-semibold whitespace-nowrap cursor-pointer rounded-[2px]"
               >
-                <ImageIcon className="w-4 h-4 inline mr-1" />
+                <ImageIcon className="w-3.5 h-3.5 inline mr-1" />
                 Library
               </button>
             </div>
             <input
               type="text"
-              placeholder="Hero image caption"
+              placeholder="Cover image caption"
               value={form.heroImageCaption}
               onChange={(e) => setForm((p) => ({ ...p, heroImageCaption: e.target.value }))}
               className={inputCls}
@@ -753,77 +939,358 @@ export function AdminPropertyFormPage() {
         </div>
 
         {/* Gallery */}
-        <div className="pt-3 border-t border-[#E2E8EF] space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="admin-ui-subheading text-[13px] text-[#1C2733]">
-              Additional Gallery Images ({gallery.length})
-            </h3>
-            <button
-              type="button"
-              onClick={() => setPickerTarget('gallery')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F7F9FB] border border-[#1264A0] text-[#1264A0] text-[12px] font-semibold cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Gallery Image
-            </button>
+        <div className="pt-4 border-t border-[#E2E8EF] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="admin-ui-subheading text-[13px] text-[#1C2733]">
+                Property Photo Gallery ({gallery.length})
+              </h3>
+              <p className="text-[11px] text-[#55565A]">
+                Upload multiple photos at once, reorder display sequence, or promote any photo to Main Cover.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#173B70] hover:bg-[#176BA0] text-white text-[12px] font-semibold cursor-pointer rounded-[2px]">
+                {uploadingGallery ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5" />
+                )}
+                <span>{uploadingGallery ? 'Uploading...' : 'Upload Multiple Photos'}</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={handleMultiGalleryUpload}
+                  disabled={uploadingGallery}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setPickerTarget('gallery')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F7F9FB] border border-[#1264A0] text-[#1264A0] text-[12px] font-semibold cursor-pointer rounded-[2px]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add from Library
+              </button>
+            </div>
           </div>
-          {gallery.length > 0 && (
-            <div className="space-y-2">
-              {gallery.map((g, i) => (
-                <div
-                  key={g.url + i}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2.5 bg-[#F7F9FB] border border-[#E2E8EF]"
-                >
-                  <img src={g.url} alt={g.alt} className="w-16 h-11 object-cover md:col-span-2" />
-                  <input
-                    type="text"
-                    value={g.caption}
-                    placeholder="Caption"
-                    onChange={(e) => {
-                      const next = [...gallery];
-                      next[i] = { ...next[i], caption: e.target.value };
-                      setGallery(next);
-                    }}
-                    className={`${inputCls} md:col-span-5`}
-                  />
-                  <input
-                    type="text"
-                    value={g.alt}
-                    placeholder="Alt text"
-                    onChange={(e) => {
-                      const next = [...gallery];
-                      next[i] = { ...next[i], alt: e.target.value };
-                      setGallery(next);
-                    }}
-                    className={`${inputCls} md:col-span-3`}
-                  />
-                  <div className="flex justify-end gap-1 md:col-span-2">
-                    <button
-                      type="button"
-                      onClick={() => moveGallery(i, -1)}
-                      className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveGallery(i, 1)}
-                      className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGallery(gallery.filter((_, idx) => idx !== i))}
-                      className="p-1.5 bg-white border border-[#E2E8EF] text-red-700 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+
+          {pendingGalleryPreviews.length > 0 && (
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 p-3 bg-[#DDF5FA]/40 border border-[#176BA0]/25 rounded-md">
+              {pendingGalleryPreviews.map((src, idx) => (
+                <div key={src + idx} className="relative aspect-[16/10] overflow-hidden rounded border border-[#176BA0]/30">
+                  <img src={src} alt="Uploading preview" className="w-full h-full object-cover opacity-70" />
+                  <div className="absolute inset-0 flex items-center justify-center bg-[#173B70]/35">
+                    <Loader2 className="w-4 h-4 text-white animate-spin" />
                   </div>
                 </div>
               ))}
             </div>
           )}
+
+          {gallery.length > 0 && (
+            <div className="space-y-2">
+              {gallery.map((g, i) => {
+                const isCover = g.url === form.heroImage;
+                return (
+                  <div
+                    key={g.url + i}
+                    className={`grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2.5 border ${
+                      isCover ? 'bg-[#DDF5FA]/35 border-[#176BA0]' : 'bg-[#F7F9FB] border-[#E2E8EF]'
+                    }`}
+                  >
+                    <div className="relative md:col-span-2 w-24 md:w-full h-14 overflow-hidden rounded">
+                      <img src={g.url} alt={g.alt} className="w-full h-full object-cover" />
+                      {isCover && (
+                        <span className="absolute top-1 left-1 rounded bg-[#173B70] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                          Cover
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={g.caption}
+                      placeholder="Caption"
+                      onChange={(e) => {
+                        const next = [...gallery];
+                        next[i] = { ...next[i], caption: e.target.value };
+                        setGallery(next);
+                      }}
+                      className={`${inputCls} md:col-span-4`}
+                    />
+                    <input
+                      type="text"
+                      value={g.alt}
+                      placeholder="Alt text"
+                      onChange={(e) => {
+                        const next = [...gallery];
+                        next[i] = { ...next[i], alt: e.target.value };
+                        setGallery(next);
+                      }}
+                      className={`${inputCls} md:col-span-3`}
+                    />
+                    <div className="flex justify-end flex-wrap gap-1 md:col-span-3">
+                      {!isCover && (
+                        <button
+                          type="button"
+                          title="Set as Main Cover Image"
+                          onClick={() => setForm((p) => ({ ...p, heroImage: g.url }))}
+                          className="px-2 py-1.5 bg-white border border-[#176BA0]/40 text-[#173B70] text-[10px] font-semibold cursor-pointer hover:bg-[#DDF5FA]"
+                        >
+                          Set Cover
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        title="Move Up"
+                        disabled={i === 0}
+                        onClick={() => moveGallery(i, -1)}
+                        className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Move Down"
+                        disabled={i === gallery.length - 1}
+                        onClick={() => moveGallery(i, 1)}
+                        className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Delete Image"
+                        onClick={() => setGallery(gallery.filter((_, idx) => idx !== i))}
+                        className="p-1.5 bg-white border border-[#E2E8EF] text-red-700 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Brochure PDF, YouTube Video & Google Maps Location */}
+        <div className="pt-5 border-t border-[#E2E8EF] space-y-5">
+          <h3 className="admin-ui-subheading text-[13px] text-[#1C2733]">
+            Property Brochure (PDF), Video &amp; Google Maps Location
+          </h3>
+
+          {/* Brochure Upload */}
+          <div className="bg-[#F5F7FA] border border-[#E2E8EF] p-4 rounded-lg space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <FileText className="w-5 h-5 text-[#173B70]" />
+                <div>
+                  <p className="text-[13px] font-semibold text-[#202A35]">Property Brochure (PDF Only)</p>
+                  <p className="text-[11px] text-[#55565A]">
+                    Visitors can view, download, and share this brochure directly below the hero image.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#173B70] hover:bg-[#176BA0] text-white text-[12px] font-semibold rounded-[2px] cursor-pointer">
+                  {uploadingBrochure ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {uploadingBrochure
+                      ? 'Uploading PDF...'
+                      : form.brochureUrl
+                        ? 'Replace PDF'
+                        : 'Upload PDF Brochure'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleBrochureUpload}
+                    disabled={uploadingBrochure}
+                    className="hidden"
+                  />
+                </label>
+                {form.brochureUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (brochurePreviewBlobUrl) URL.revokeObjectURL(brochurePreviewBlobUrl);
+                      setBrochurePreviewBlobUrl(null);
+                      setForm((p) => ({
+                        ...p,
+                        brochureUrl: '',
+                        brochureName: '',
+                        brochureSizeBytes: null,
+                        brochurePublicId: '',
+                      }));
+                      setShowBrochurePreview(false);
+                    }}
+                    className="px-3 py-2 bg-white border border-red-200 text-red-700 text-[12px] font-semibold rounded-[2px] cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {form.brochureUrl && (
+              <div className="space-y-3 pt-2 border-t border-[#E2E8EF]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                  <span className="font-medium text-[#202A35] truncate max-w-md">
+                    {form.brochureName || 'Uploaded Brochure PDF'}
+                    {form.brochureSizeBytes
+                      ? ` · ${(form.brochureSizeBytes / (1024 * 1024)).toFixed(2)} MB`
+                      : ''}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowBrochurePreview((v) => !v)}
+                      className="font-semibold text-[#176BA0] hover:underline cursor-pointer"
+                    >
+                      {showBrochurePreview ? 'Hide Preview' : 'Preview PDF'}
+                    </button>
+                    <a
+                      href={
+                        brochurePreviewBlobUrl ||
+                        (isEdit && form.slug
+                          ? `/api/properties/${encodeURIComponent(form.slug)}/brochure`
+                          : form.brochureUrl)
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#173B70] hover:underline"
+                    >
+                      <span>Open in New Tab</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+                {showBrochurePreview && (
+                  <div className="border border-[#E2E8EF] bg-white rounded overflow-hidden">
+                    <iframe
+                      title="Property Brochure PDF Preview"
+                      src={
+                        brochurePreviewBlobUrl ||
+                        (isEdit && form.slug
+                          ? `/api/properties/${encodeURIComponent(form.slug)}/brochure`
+                          : form.brochureUrl)
+                      }
+                      className="w-full h-80 border-0"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* YouTube Video URL + Google Maps Location URL */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-[#F5F7FA] border border-[#E2E8EF] p-4 rounded-lg space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#202A35]">
+                  <Play className="w-4 h-4 text-[#176BA0]" />
+                  <span>YouTube Video URL (YouTube Only)</span>
+                </label>
+                {form.youtubeVideoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, youtubeVideoUrl: '' }))}
+                    className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <input
+                type="url"
+                value={form.youtubeVideoUrl}
+                onChange={(e) => setForm((p) => ({ ...p, youtubeVideoUrl: e.target.value }))}
+                placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                className={inputCls}
+              />
+              <p className="text-[11px] text-[#55565A]">
+                Accepts youtube.com/watch, youtu.be, and YouTube Shorts only. Rejects Vimeo, Facebook, Instagram, and direct files.
+              </p>
+              {youtubeInvalid && (
+                <p className="text-[12px] font-medium text-red-700 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  Unsupported URL. Enter a valid YouTube link only.
+                </p>
+              )}
+              {parsedYouTube && (
+                <div className="relative aspect-video overflow-hidden rounded-lg border border-[#176BA0]/30 bg-black">
+                  <img
+                    src={parsedYouTube.thumbnailUrl}
+                    alt="YouTube video preview"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#173B70]/90 text-white shadow-lg">
+                      <Play className="w-5 h-5 fill-white ml-0.5" />
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-[#F5F7FA] border border-[#E2E8EF] p-4 rounded-lg space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#202A35]">
+                  <MapPin className="w-4 h-4 text-[#176BA0]" />
+                  <span>Google Maps Location URL</span>
+                </label>
+                {form.googleMapsLink && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, googleMapsLink: '' }))}
+                    className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <input
+                type="url"
+                value={form.googleMapsLink}
+                onChange={(e) => setForm((p) => ({ ...p, googleMapsLink: e.target.value }))}
+                placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/..."
+                className={inputCls}
+              />
+              <p className="text-[11px] text-[#55565A]">
+                Used by the Location Map action button to open the exact site location in Google Maps.
+              </p>
+              {mapsLinkInvalid && (
+                <p className="text-[12px] font-medium text-red-700 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  Enter a valid Google Maps link (google.com/maps, maps.google.com, or maps.app.goo.gl).
+                </p>
+              )}
+              {mapsEmbedInvalid && (
+                <p className="text-[12px] font-medium text-red-700">
+                  Google Maps Embed URL in Section 2 must be a valid Google Maps URL.
+                </p>
+              )}
+              {form.googleMapsLink && !mapsLinkInvalid && (
+                <a
+                  href={form.googleMapsLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#176BA0]/35 text-[#173B70] text-[12px] font-semibold rounded hover:bg-[#DDF5FA]"
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>Test Location Link</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -976,6 +1443,7 @@ export function AdminPropertyFormPage() {
       <MediaPickerModal
         open={Boolean(pickerTarget)}
         onClose={() => setPickerTarget(null)}
+        multiple={pickerTarget === 'gallery'}
         defaultCategory={
           pickerTarget === 'layout'
             ? 'layout-map'
@@ -983,6 +1451,20 @@ export function AdminPropertyFormPage() {
               ? 'property-gallery'
               : 'property-cover'
         }
+        onSelectMultiple={(items) => {
+          if (pickerTarget === 'gallery') {
+            setGallery((prev) => [
+              ...prev,
+              ...items.map((media, idx) => ({
+                url: media.url,
+                alt: media.altText || form.title,
+                caption: media.altText || '',
+                isIllustrative: false,
+                order: prev.length + idx,
+              })),
+            ]);
+          }
+        }}
         onSelect={(media) => {
           if (pickerTarget === 'hero') {
             setForm((p) => ({ ...p, heroImage: media.url }));

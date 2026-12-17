@@ -19,6 +19,11 @@ import {
   createGridCellPolygon,
 } from '../utils/plotGeometry.js';
 import { recordActivity } from '../utils/activityLogger.js';
+import {
+  isValidBrochureUrl,
+  isValidGoogleMapsUrl,
+  parseYouTubeUrl,
+} from '../../lib/propertyMediaValidation.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -119,11 +124,21 @@ function sanitizePropertyInput(
     ) {
       throw new Error('Latitude (-85..85) and Longitude (-180..180) must be valid coordinates.');
     }
+    const mapsLinkRaw = mp.googleMapsLink ? String(mp.googleMapsLink).trim() : '';
+    if (mapsLinkRaw && !isValidGoogleMapsUrl(mapsLinkRaw)) {
+      throw new Error(
+        'Enter a valid Google Maps location URL (google.com/maps, maps.google.com, or maps.app.goo.gl).'
+      );
+    }
+    const mapsEmbedRaw = mp.googleMapsEmbedUrl ? String(mp.googleMapsEmbedUrl).trim() : '';
+    if (mapsEmbedRaw && !isValidGoogleMapsUrl(mapsEmbedRaw)) {
+      throw new Error('Enter a valid Google Maps embed URL.');
+    }
     out.mapIntegration = {
       latitude: rawLat !== null ? Number(rawLat.toFixed(7)) : null,
       longitude: rawLng !== null ? Number(rawLng.toFixed(7)) : null,
-      googleMapsEmbedUrl: mp.googleMapsEmbedUrl ? String(mp.googleMapsEmbedUrl).trim() : null,
-      googleMapsLink: mp.googleMapsLink ? String(mp.googleMapsLink).trim() : null,
+      googleMapsEmbedUrl: mapsEmbedRaw || null,
+      googleMapsLink: mapsLinkRaw || null,
       regionSummary: String(mp.regionSummary || location || '').trim(),
     };
   }
@@ -161,6 +176,40 @@ function sanitizePropertyInput(
   if (body.heroImageCaption !== undefined) out.heroImageCaption = String(body.heroImageCaption).trim();
   if (body.isIllustrativeMedia !== undefined) {
     out.isIllustrativeMedia = Boolean(body.isIllustrativeMedia);
+  }
+  if (body.brochureUrl !== undefined) {
+    const rawBrochure = body.brochureUrl ? String(body.brochureUrl).trim() : '';
+    if (rawBrochure && !isValidBrochureUrl(rawBrochure)) {
+      throw new Error('Brochure URL must be a valid HTTPS/HTTP or uploaded PDF path.');
+    }
+    out.brochureUrl = rawBrochure || null;
+  }
+  if (body.brochureName !== undefined) {
+    out.brochureName = String(body.brochureName || '').trim().slice(0, 180);
+  }
+  if (body.brochureSizeBytes !== undefined) {
+    const sz =
+      body.brochureSizeBytes !== null && body.brochureSizeBytes !== ''
+        ? Number(body.brochureSizeBytes)
+        : null;
+    out.brochureSizeBytes = sz !== null && Number.isFinite(sz) && sz >= 0 ? sz : null;
+  }
+  if (body.brochurePublicId !== undefined) {
+    out.brochurePublicId = body.brochurePublicId ? String(body.brochurePublicId).trim() : null;
+  }
+  if (body.youtubeVideoUrl !== undefined) {
+    const rawYt = body.youtubeVideoUrl ? String(body.youtubeVideoUrl).trim() : '';
+    if (!rawYt) {
+      out.youtubeVideoUrl = null;
+    } else {
+      const parsedYt = parseYouTubeUrl(rawYt);
+      if (!parsedYt) {
+        throw new Error(
+          'Only valid YouTube URLs are supported (youtube.com/watch, youtu.be, or YouTube Shorts). Vimeo, Facebook, Instagram, and direct video files are rejected.'
+        );
+      }
+      out.youtubeVideoUrl = parsedYt.watchUrl;
+    }
   }
   if (body.layoutPlan !== undefined) {
     const lp = body.layoutPlan as Record<string, unknown>;

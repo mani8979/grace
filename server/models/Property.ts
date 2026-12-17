@@ -72,6 +72,11 @@ export interface IProperty extends Document {
   heroImage: string;
   heroImageCaption: string;
   isIllustrativeMedia: boolean;
+  brochureUrl: string | null;
+  brochureName: string;
+  brochureSizeBytes: number | null;
+  brochurePublicId: string | null;
+  youtubeVideoUrl: string | null;
   layoutPlan: {
     status: 'Details Coming Soon' | 'Available';
     imageUrl: string | null;
@@ -207,6 +212,11 @@ const PropertySchema = new Schema<IProperty>(
     heroImage: { type: String, trim: true, default: '/images/hero-plotted-layout.jpg' },
     heroImageCaption: { type: String, trim: true, default: '' },
     isIllustrativeMedia: { type: Boolean, default: false },
+    brochureUrl: { type: String, trim: true, default: null },
+    brochureName: { type: String, trim: true, default: '' },
+    brochureSizeBytes: { type: Number, min: 0, default: null },
+    brochurePublicId: { type: String, trim: true, default: null },
+    youtubeVideoUrl: { type: String, trim: true, default: null },
     layoutPlan: {
       status: { type: String, enum: ['Details Coming Soon', 'Available'], default: 'Details Coming Soon' },
       imageUrl: { type: String, trim: true, default: null },

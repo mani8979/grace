@@ -53,6 +53,8 @@ export function createExpressApp({ mountSpaFallback = false } = {}) {
             'https://api.maptiler.com',
             'https://demotiles.maplibre.org',
             'https://*.cesium.com',
+            'https://i.ytimg.com',
+            'https://img.youtube.com',
           ],
           'connect-src': [
             "'self'",
@@ -67,8 +69,16 @@ export function createExpressApp({ mountSpaFallback = false } = {}) {
             'https://demotiles.maplibre.org',
             'https://api.cesium.com',
             'https://*.cesium.com',
+            'https://i.ytimg.com',
+            'https://img.youtube.com',
           ],
-          'frame-src': ["'self'", 'https://www.google.com', 'https://maps.google.com'],
+          'frame-src': [
+            "'self'",
+            'https://www.google.com',
+            'https://maps.google.com',
+            'https://www.youtube.com',
+            'https://www.youtube-nocookie.com',
+          ],
         },
       },
       crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -190,7 +200,7 @@ export function attachUnifiedErrorHandler(app: express.Express) {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
           res.status(413).json({
-            error: `Image file exceeds maximum ${env.uploadMaxMb}MB limit.`,
+            error: `Uploaded file exceeds maximum ${env.uploadMaxMb}MB limit.`,
           });
           return;
         }

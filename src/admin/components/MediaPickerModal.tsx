@@ -22,6 +22,8 @@ interface MediaPickerModalProps {
   open: boolean;
   onClose: () => void;
   onSelect: (media: MediaRecord) => void;
+  onSelectMultiple?: (media: MediaRecord[]) => void;
+  multiple?: boolean;
   defaultCategory?: string;
   title?: string;
 }
@@ -30,6 +32,8 @@ export function MediaPickerModal({
   open,
   onClose,
   onSelect,
+  onSelectMultiple,
+  multiple = false,
   defaultCategory = 'property-cover',
   title = 'Select or Upload Image',
 }: MediaPickerModalProps) {
@@ -60,20 +64,24 @@ export function MediaPickerModal({
   }, [open]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     setUploading(true);
     setError(null);
     try {
       const fd = new FormData();
-      fd.append('files', file);
+      files.forEach((file) => fd.append('files', file));
       fd.append('category', defaultCategory);
       const data = await apiRequest<{ media: MediaRecord[] }>('/api/admin/media/upload', {
         method: 'POST',
         body: fd,
       });
-      if (data.media?.[0]) {
-        onSelect(data.media[0]);
+      if (data.media?.length) {
+        if (multiple && onSelectMultiple) {
+          onSelectMultiple(data.media);
+        } else {
+          onSelect(data.media[0]);
+        }
         onClose();
       }
       await loadMedia();
@@ -131,9 +139,10 @@ export function MediaPickerModal({
 
           <label className="inline-flex items-center gap-2 px-4 py-2 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] cursor-pointer">
             {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            <span>{uploading ? 'Uploading...' : 'Upload New Image'}</span>
+            <span>{uploading ? 'Uploading...' : multiple ? 'Upload Image(s)' : 'Upload New Image'}</span>
             <input
               type="file"
+              multiple={multiple}
               accept="image/jpeg,image/png,image/webp,image/avif"
               onChange={handleUpload}
               disabled={uploading}

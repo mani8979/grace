@@ -21,6 +21,7 @@ import { Plot } from '../models/Plot.js';
 import {
   destroyCloudinaryAsset,
   ResponsiveImageUrls,
+  uploadRawPdfToCloudinary,
   uploadWebpBufferToCloudinary,
 } from '../utils/cloudinary.js';
 
@@ -28,6 +29,7 @@ const router = Router();
 router.use(requireAuth);
 
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads', 'media');
+const BROCHURES_DIR = path.resolve(process.cwd(), 'uploads', 'brochures');
 const ALLOWED_MIME = new Set([
   'image/jpeg',
   'image/jpg',
@@ -46,6 +48,22 @@ const upload = multer({
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_MIME.has(file.mimetype.toLowerCase())) {
       cb(new Error('Unsupported file format. Upload JPG, PNG, WebP, or AVIF images only.'));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+const uploadPdf = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: env.uploadMaxMb * 1024 * 1024,
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (file.mimetype.toLowerCase() !== 'application/pdf' && ext !== '.pdf') {
+      cb(new Error('Only PDF brochures (.pdf) are allowed.'));
       return;
     }
     cb(null, true);
@@ -105,11 +123,11 @@ async function processAndSaveBuffer(
   const publicIdStem = `${baseSafe}-${uniqueToken}`;
   const filename = `${publicIdStem}.webp`;
 
-  // Optimize raster image to WebP cleanly with max 2200px dimension
+  // Optimize raster image to high-quality WebP preserving sharp detail (up to 2560px)
   const optimizedBuffer = await sharp(buffer)
     .rotate()
-    .resize({ width: 2200, height: 2200, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 84 })
+    .resize({ width: 2560, height: 2560, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 92 })
     .toBuffer();
 
   const meta = await sharp(optimizedBuffer).metadata();
@@ -155,6 +173,7 @@ async function findMediaUsage(url: string): Promise<string[]> {
     Property.find({
       $or: [
         { heroImage: url },
+        { brochureUrl: url },
         { 'layoutPlan.imageUrl': url },
         { 'gallery.url': url },
       ],
@@ -311,6 +330,83 @@ router.post(
     res.status(201).json({
       media: createdDocs,
       message: `Uploaded ${createdDocs.length} image${createdDocs.length > 1 ? 's' : ''} cleanly.`,
+    });
+  })
+);
+
+// POST /api/admin/media/upload-brochure — PDF brochure upload (Cloudinary raw / local disk)
+router.post(
+  '/upload-brochure',
+  uploadPdf.single('file'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({ error: 'Please select a PDF brochure file to upload.' });
+      return;
+    }
+
+    // Verify genuine PDF signature (%PDF-) to reject spoofed extensions/MIME types
+    const header = file.buffer.subarray(0, 5).toString('ascii');
+    if (header !== '%PDF-') {
+      res.status(400).json({ error: 'Invalid PDF file. Please upload a genuine PDF brochure.' });
+      return;
+    }
+
+    const baseSafe =
+      path
+        .parse(file.originalname)
+        .name.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 48) || 'brochure';
+    const uniqueToken = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const publicIdStem = `${baseSafe}-${uniqueToken}`;
+    const filename = `${publicIdStem}.pdf`;
+
+    let saved: {
+      url: string;
+      publicId: string | null;
+      sizeBytes: number;
+      storageProvider: 'local' | 'cloudinary';
+    };
+
+    if (env.mediaProvider === 'cloudinary' || env.isVercel) {
+      const uploaded = await uploadRawPdfToCloudinary(file.buffer, { publicIdStem });
+      saved = {
+        url: uploaded.secureUrl,
+        publicId: uploaded.publicId,
+        sizeBytes: uploaded.bytes,
+        storageProvider: 'cloudinary',
+      };
+    } else {
+      await fs.mkdir(BROCHURES_DIR, { recursive: true });
+      await fs.writeFile(path.join(BROCHURES_DIR, filename), file.buffer);
+      saved = {
+        url: `/uploads/brochures/${filename}`,
+        publicId: null,
+        sizeBytes: file.buffer.length,
+        storageProvider: 'local',
+      };
+    }
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'CREATE',
+      collectionName: 'Media',
+      recordLabel: file.originalname,
+      summary: `Uploaded PDF brochure "${file.originalname}"`,
+    });
+
+    res.status(201).json({
+      brochure: {
+        url: saved.url,
+        originalName: file.originalname,
+        filename,
+        sizeBytes: saved.sizeBytes,
+        publicId: saved.publicId,
+        storageProvider: saved.storageProvider,
+      },
+      message: 'PDF brochure uploaded successfully.',
     });
   })
 );

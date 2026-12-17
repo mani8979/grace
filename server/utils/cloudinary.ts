@@ -149,12 +149,60 @@ export async function uploadWebpBufferToCloudinary(
   };
 }
 
-export async function destroyCloudinaryAsset(publicId: string | null | undefined): Promise<void> {
+export async function uploadRawPdfToCloudinary(
+  buffer: Buffer,
+  options: { publicIdStem: string }
+): Promise<{
+  publicId: string;
+  secureUrl: string;
+  bytes: number;
+}> {
+  ensureCloudinaryConfigured();
+  const folder = 'grace-srk/brochures';
+  // Omit ".pdf" extension on raw public_id so Cloudinary CDN delivers raw bytes
+  // cleanly (200 OK) even when account-level PDF delivery restriction is enabled.
+  const publicId = options.publicIdStem.replace(/\.pdf$/i, '');
+
+  const result = await new Promise<UploadApiResponse>((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder,
+        public_id: publicId,
+        resource_type: 'raw',
+        overwrite: false,
+        unique_filename: false,
+      },
+      (error, res) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        if (!res || !res.secure_url || !res.public_id) {
+          reject(new Error('Cloudinary returned an incomplete PDF upload response.'));
+          return;
+        }
+        resolve(res);
+      }
+    );
+    stream.end(buffer);
+  });
+
+  return {
+    publicId: result.public_id,
+    secureUrl: result.secure_url,
+    bytes: result.bytes || buffer.length,
+  };
+}
+
+export async function destroyCloudinaryAsset(
+  publicId: string | null | undefined,
+  resourceType: 'image' | 'raw' = 'image'
+): Promise<void> {
   if (!publicId || !env.cloudinary.configured) return;
   try {
     ensureCloudinaryConfigured();
     const res = await cloudinary.uploader.destroy(publicId, {
-      resource_type: 'image',
+      resource_type: resourceType,
       invalidate: true,
     });
     if (res?.result && res.result !== 'ok' && res.result !== 'not found') {
