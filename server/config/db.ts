@@ -47,8 +47,17 @@ export async function connectDatabase(): Promise<typeof mongoose> {
     });
   }
 
-  if (mongoose.connection.readyState === 1 && cached.conn) {
+  const readyState = mongoose.connection.readyState;
+  if (readyState === 1) {
+    cached.conn = mongoose;
     return cached.conn;
+  }
+
+  // Clear stale cached promise if Mongoose disconnected while the serverless
+  // runtime paused between invocations.
+  if (readyState === 0 || readyState === 3) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   if (!cached.promise) {
@@ -77,7 +86,13 @@ export async function connectDatabase(): Promise<typeof mongoose> {
       });
   }
 
-  return cached.promise;
+  const conn = await cached.promise;
+  if (conn.connection.readyState !== 1) {
+    cached.conn = null;
+    cached.promise = null;
+    throw new Error('MongoDB connection did not reach ready state.');
+  }
+  return conn;
 }
 
 export function isDbConnected(): boolean {
