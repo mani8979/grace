@@ -13,11 +13,9 @@ import {
   AlertCircle,
   RefreshCw,
   FileDown,
-  Share2,
   Play,
   Images,
   ExternalLink,
-  Check,
 } from 'lucide-react';
 import { PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
@@ -74,8 +72,8 @@ export function PropertyDetailPage() {
 
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [lightboxViewMode, setLightboxViewMode] = useState<'single' | 'grid'>('single');
-  const [brochureMenuOpen, setBrochureMenuOpen] = useState(false);
-  const [brochureCopied, setBrochureCopied] = useState(false);
+  const [downloadingBrochure, setDownloadingBrochure] = useState(false);
+  const [brochureError, setBrochureError] = useState<string | null>(null);
   const [formType, setFormType] = useState<EnquiryType>('Plot Enquiry');
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>('');
   const [plotFilter, setPlotFilter] = useState<string>('All');
@@ -86,18 +84,6 @@ export function PropertyDetailPage() {
   const formRef = useRef<HTMLDivElement | null>(null);
   const layoutSectionRef = useRef<HTMLElement | null>(null);
   const videoSectionRef = useRef<HTMLElement | null>(null);
-  const brochureMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!brochureMenuOpen) return;
-    const onOutside = (e: MouseEvent) => {
-      if (brochureMenuRef.current && !brochureMenuRef.current.contains(e.target as Node)) {
-        setBrochureMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
-  }, [brochureMenuOpen]);
 
   useEffect(() => {
     setGisExpanded(shouldAutoOpenGis);
@@ -281,29 +267,54 @@ export function PropertyDetailPage() {
     setLightboxIdx(index);
   };
 
-  const handleShareBrochure = async () => {
-    if (!hasBrochure) return;
-    const shareUrl = brochureViewUrl.startsWith('http')
-      ? brochureViewUrl
-      : `${window.location.origin}${brochureViewUrl}`;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: `${project.title} Brochure`,
-          text: `Explore the brochure for ${project.title} by Grace SRK Builders & Developers.`,
-          url: shareUrl,
-        });
-        return;
-      } catch {
-        // User cancelled or share API unsupported — fall through to clipboard
-      }
-    }
+  const brochureDownloadFilename = `${(project.title || project.slug || 'Property')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || 'Property'}-Brochure.pdf`;
+
+  const handleDownloadBrochure = async () => {
+    if (!hasBrochure || downloadingBrochure) return;
+    setBrochureError(null);
+    setDownloadingBrochure(true);
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      setBrochureCopied(true);
-      setTimeout(() => setBrochureCopied(false), 2500);
-    } catch {
-      window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      const response = await fetch(brochureDownloadUrl);
+      if (!response.ok) {
+        let serverMsg = '';
+        try {
+          const errJson = (await response.json()) as { error?: string };
+          serverMsg = errJson.error || '';
+        } catch {
+          // Non-JSON error body
+        }
+        throw new Error(serverMsg || 'Unable to download the property brochure right now.');
+      }
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('pdf')) {
+        throw new Error('The brochure file could not be verified as a PDF document.');
+      }
+      const blob = await response.blob();
+      if (!blob.size) {
+        throw new Error('The downloaded brochure file appears to be empty.');
+      }
+      const blobUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = blobUrl;
+      anchor.download = brochureDownloadFilename;
+      anchor.rel = 'noopener noreferrer';
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      // Delay revoke so desktop, Android, and iOS download managers finish reading the blob
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+    } catch (err) {
+      setBrochureError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to download the brochure. Please try again or preview it in a new tab.'
+      );
+    } finally {
+      setDownloadingBrochure(false);
     }
   };
 
@@ -452,61 +463,38 @@ export function PropertyDetailPage() {
             className="rounded-2xl border border-[#E2E8EF] bg-[#F5F7FA] p-2.5 sm:p-3 shadow-xs"
           >
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-nowrap gap-2.5">
-              {/* 1. Share Brochure */}
-              <div ref={brochureMenuRef} className="relative lg:flex-1">
-                <button
-                  type="button"
-                  disabled={!hasBrochure}
-                  aria-disabled={!hasBrochure}
-                  aria-expanded={brochureMenuOpen}
-                  onClick={() => hasBrochure && setBrochureMenuOpen((v) => !v)}
-                  title={hasBrochure ? 'View, download, or share brochure PDF' : 'Brochure coming soon'}
-                  className={`w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold transition-all duration-200 border ${
-                    hasBrochure
-                      ? 'bg-white border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs cursor-pointer'
-                      : 'bg-white/60 border-[#E2E8EF] text-[#55565A]/60 cursor-not-allowed'
-                  }`}
-                >
-                  <FileDown className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Share Brochure</span>
-                </button>
-
-                {hasBrochure && brochureMenuOpen && (
-                  <div className="absolute left-0 right-0 sm:right-auto sm:w-60 top-full mt-2 z-30 rounded-xl border border-[#E2E8EF] bg-white p-2 shadow-xl space-y-1">
-                    <a
-                      href={brochureViewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setBrochureMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-heading font-medium text-[#202A35] hover:bg-[#DDF5FA] hover:text-[#173B70]"
-                    >
-                      <ExternalLink className="w-4 h-4 text-[#176BA0]" />
-                      <span>View Brochure PDF</span>
-                    </a>
-                    <a
-                      href={brochureDownloadUrl}
-                      download={project.brochureName || `${project.slug}-brochure.pdf`}
-                      onClick={() => setBrochureMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-heading font-medium text-[#202A35] hover:bg-[#DDF5FA] hover:text-[#173B70]"
-                    >
-                      <FileDown className="w-4 h-4 text-[#176BA0]" />
-                      <span>Download PDF</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleShareBrochure}
-                      className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-heading font-medium text-[#202A35] hover:bg-[#DDF5FA] hover:text-[#173B70] cursor-pointer text-left"
-                    >
-                      {brochureCopied ? (
-                        <Check className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <Share2 className="w-4 h-4 text-[#176BA0]" />
-                      )}
-                      <span>{brochureCopied ? 'Link Copied!' : 'Share Brochure Link'}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
+              {/* 1. Download Brochure + Preview PDF (strictly hidden when no brochure is uploaded) */}
+              {hasBrochure && (
+                <div className="col-span-2 sm:col-span-3 lg:flex-[1.35] flex min-h-[48px] overflow-hidden rounded-xl border border-[#176BA0]/30 bg-white shadow-xs">
+                  <button
+                    type="button"
+                    disabled={downloadingBrochure}
+                    onClick={handleDownloadBrochure}
+                    title={`Download ${brochureDownloadFilename}`}
+                    className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 px-3 sm:px-3.5 py-2.5 font-heading text-[13px] font-semibold text-[#173B70] hover:bg-[#173B70] hover:text-white transition-colors duration-200 cursor-pointer disabled:opacity-70"
+                  >
+                    {downloadingBrochure ? (
+                      <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                    ) : (
+                      <FileDown className="w-4 h-4 shrink-0" />
+                    )}
+                    <span className="whitespace-nowrap">
+                      {downloadingBrochure ? 'Downloading...' : 'Download Brochure'}
+                    </span>
+                  </button>
+                  <a
+                    href={brochureViewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Preview brochure PDF in new tab"
+                    aria-label="Preview brochure PDF in new tab"
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-[#E2E8EF] px-3.5 lg:px-3 font-heading text-[12px] font-semibold text-[#176BA0] hover:bg-[#DDF5FA] hover:text-[#173B70] transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    <span className="lg:hidden">Preview</span>
+                  </a>
+                </div>
+              )}
 
               {/* 2. Location Map */}
               {validGoogleMapsLink ? (
@@ -561,13 +549,37 @@ export function PropertyDetailPage() {
               <button
                 type="button"
                 onClick={handleWhatsAppEnquiry}
-                className="col-span-2 sm:col-span-1 lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold bg-[#176BA0] border border-[#176BA0] text-white hover:bg-[#173B70] hover:border-[#173B70] hover:-translate-y-0.5 shadow-sm transition-all duration-200 cursor-pointer"
+                className={`${
+                  !parsedYouTube ? 'col-span-2 sm:col-span-1' : 'col-span-1'
+                } lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-3 sm:px-4 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-[#176BA0] border border-[#176BA0] text-white hover:bg-[#173B70] hover:border-[#173B70] hover:-translate-y-0.5 shadow-sm transition-all duration-200 cursor-pointer`}
               >
                 <MessageCircle className="w-4 h-4 shrink-0 text-[#DDF5FA]" />
-                <span className="truncate">WhatsApp Enquiry</span>
+                <span className="whitespace-nowrap">WhatsApp Enquiry</span>
               </button>
             </div>
           </div>
+
+          {brochureError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                <span>{brochureError}</span>
+              </div>
+              {hasBrochure && (
+                <a
+                  href={brochureViewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-heading text-[12px] font-semibold text-[#173B70] hover:underline whitespace-nowrap"
+                >
+                  Try Previewing PDF
+                </a>
+              )}
+            </div>
+          )}
 
           {quickSpecs.length > 0 && (
             <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-2xl border border-[#E2E8EF] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8EF] bg-[#F5F7FA] overflow-hidden">

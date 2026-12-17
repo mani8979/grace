@@ -202,11 +202,30 @@ router.get(
       return;
     }
 
-    const safeFileName =
-      (prop.brochureName || `${prop.slug}-brochure.pdf`)
-        .replace(/[^\w.\- ()]/g, '_')
-        .replace(/\.pdf$/i, '') + '.pdf';
+    const baseFromTitle = String(prop.title || prop.slug || 'property')
+      .trim()
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80);
+    const safeFileName = `${baseFromTitle || 'Property'}-Brochure.pdf`;
+    const encodedFileName = encodeURIComponent(safeFileName);
     const disposition = req.query.download === '1' ? 'attachment' : 'inline';
+
+    const sendPdf = (buf: Buffer) => {
+      if (buf.subarray(0, 5).toString('ascii') !== '%PDF-') {
+        res.status(502).json({ error: 'Stored brochure file is invalid or corrupted.' });
+        return;
+      }
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Length', String(buf.length));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader(
+        'Content-Disposition',
+        `${disposition}; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`
+      );
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.send(buf);
+    };
 
     if (prop.brochureUrl.startsWith('/uploads/brochures/')) {
       const localPath = path.resolve(
@@ -216,10 +235,7 @@ router.get(
         path.basename(prop.brochureUrl)
       );
       const buf = await fs.readFile(localPath);
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
-      res.setHeader('Cache-Control', 'public, max-age=300');
-      res.send(buf);
+      sendPdf(buf);
       return;
     }
 
@@ -229,10 +245,7 @@ router.get(
       return;
     }
     const buf = Buffer.from(await upstream.arrayBuffer());
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
-    res.setHeader('Cache-Control', 'public, max-age=300');
-    res.send(buf);
+    sendPdf(buf);
   })
 );
 
