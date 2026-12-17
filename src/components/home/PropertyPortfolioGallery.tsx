@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowRight, Compass, MapPin } from 'lucide-react';
 import type { PropertyProject } from '../../data/projects';
 import { ResponsivePicture } from '../ResponsivePicture';
@@ -106,6 +106,7 @@ export function PropertyPortfolioGallery({
   onRetry,
   onExploreLayout,
 }: PropertyPortfolioGalleryProps) {
+  const navigate = useNavigate();
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
   // Monotonic cursor preserves stable DOM keys across steps so cards glide smoothly from slot to slot
@@ -322,9 +323,17 @@ export function PropertyPortfolioGallery({
               key={slot.slotId}
               data-offset={slot.offset}
               data-slot-card="true"
+              onClick={
+                isCenter
+                  ? (e) => {
+                      if ((e.target as HTMLElement).closest('a, button')) return;
+                      navigate(`/properties/${prop.slug}`);
+                    }
+                  : undefined
+              }
               className={`gallery-deck-card group overflow-hidden rounded-2xl border ${
                 isCenter
-                  ? 'border-white/95 bg-white shadow-[0_32px_90px_-18px_rgba(8,15,28,0.62)]'
+                  ? 'cursor-pointer border-white/95 bg-white shadow-[0_32px_90px_-18px_rgba(8,15,28,0.62)]'
                   : 'cursor-pointer border-white/25 bg-[#1B2532] shadow-[0_26px_64px_-20px_rgba(8,15,28,0.72)]'
               }`}
             >
@@ -451,9 +460,14 @@ export function PropertyPortfolioGallery({
                         <span>Layout</span>
                       </button>
                     ) : (
-                      <span className="truncate font-sans text-[11.5px] font-medium text-white/90">
-                        {prop.corridorFilter}
-                      </span>
+                      <Link
+                        to={`/properties/${prop.slug}#explore-layout`}
+                        tabIndex={isCenter ? 0 : -1}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/35 bg-[#0D1C30]/55 px-2.5 py-2 font-sans text-[11px] font-semibold text-white backdrop-blur-sm transition hover:bg-[#0D1C30]/80"
+                      >
+                        <Compass className="h-3.5 w-3.5 text-[#7DD3FC]" />
+                        <span>Layout</span>
+                      </Link>
                     )}
                     <Link
                       to={`/properties/${prop.slug}`}
@@ -593,7 +607,11 @@ export function PropertyPortfolioGallery({
               <article
                 key={prop.id}
                 data-mobile-card
-                className={`flex w-[84vw] max-w-[330px] shrink-0 snap-center flex-col overflow-hidden rounded-2xl border bg-white transition-all duration-300 ${
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('a, button')) return;
+                  navigate(`/properties/${prop.slug}`);
+                }}
+                className={`flex w-[84vw] max-w-[330px] shrink-0 cursor-pointer snap-center flex-col overflow-hidden rounded-2xl border bg-white transition-all duration-300 ${
                   isActive
                     ? 'border-[#1264A0]/35 shadow-[0_18px_40px_-20px_rgba(22,75,120,0.22)]'
                     : 'border-[#E2E8EF] shadow-sm opacity-90'
@@ -629,7 +647,12 @@ export function PropertyPortfolioGallery({
                   </div>
 
                   <h3 className="font-heading text-[19px] font-bold leading-[1.25] tracking-[-0.015em] text-[#1C2733]">
-                    {prop.title}
+                    <Link
+                      to={`/properties/${prop.slug}`}
+                      className="transition-colors hover:text-[#1264A0]"
+                    >
+                      {prop.title}
+                    </Link>
                   </h3>
 
                   <p className="flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-[#55565A]">
@@ -646,7 +669,7 @@ export function PropertyPortfolioGallery({
                   )}
 
                   <div className="mt-auto flex flex-col gap-2 pt-3">
-                    {onExploreLayout && (
+                    {onExploreLayout ? (
                       <button
                         type="button"
                         onClick={() => onExploreLayout(prop)}
@@ -655,6 +678,14 @@ export function PropertyPortfolioGallery({
                         <Compass className="h-3.5 w-3.5 text-[#1264A0]" />
                         <span>Explore Layout</span>
                       </button>
+                    ) : (
+                      <Link
+                        to={`/properties/${prop.slug}#explore-layout`}
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#20B7D5]/60 bg-[#F7F9FB] px-4 py-2.5 font-sans text-[12.5px] font-semibold text-[#164B78] transition hover:border-[#1264A0] hover:bg-[#EBF3FA]"
+                      >
+                        <Compass className="h-3.5 w-3.5 text-[#1264A0]" />
+                        <span>Explore Layout</span>
+                      </Link>
                     )}
                     <Link
                       to={`/properties/${prop.slug}`}

@@ -86,6 +86,7 @@ export function PropertyDetailPage() {
   useEffect(() => {
     let active = true;
     if (!slug) return;
+    setLiveProject(cachedProject);
     setFetching(!cachedProject);
     fetch(resolveApiUrl(`/api/properties/${encodeURIComponent(slug)}`), { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))

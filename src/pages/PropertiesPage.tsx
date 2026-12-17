@@ -1,20 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Search, SlidersHorizontal, RotateCcw, ArrowRight, X } from 'lucide-react';
 import {
   projectCategories,
   projectStatuses,
   plotSizeTiers,
-  PropertyProject,
 } from '../data/projects';
 import { useSiteData } from '../context/SiteDataContext';
 import { PropertyPortfolioGallery } from '../components/home/PropertyPortfolioGallery';
-import { PublicLayoutExplorerDrawer } from '../components/PublicLayoutExplorerDrawer';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
 
 export function PropertiesPage() {
+  const navigate = useNavigate();
   const { properties, loading, error, refreshSiteData } = useSiteData();
 
   usePageMeta({
@@ -28,7 +27,6 @@ export function PropertiesPage() {
   const [selectedCorridor, setSelectedCorridor] = useState<string>('All');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedPlotSize, setSelectedPlotSize] = useState<string>('All');
-  const [layoutExplorerProject, setLayoutExplorerProject] = useState<PropertyProject | null>(null);
 
   const projectCorridors = useMemo(
     () => Array.from(new Set(properties.map((p) => p.corridorFilter).filter(Boolean))),
@@ -294,7 +292,6 @@ export function PropertiesPage() {
               loading={loading}
               error={error}
               onRetry={refreshSiteData}
-              onExploreLayout={(proj) => setLayoutExplorerProject(proj)}
             />
           )}
         </div>
@@ -328,8 +325,22 @@ export function PropertiesPage() {
                 </thead>
                 <tbody className="divide-y divide-[#E2E8EF]">
                   {properties.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#F7F9FB]/60 transition-colors">
-                      <td className="py-3.5 px-4 font-medium text-[#1C2733]">{p.title}</td>
+                    <tr
+                      key={p.id}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('a, button')) return;
+                        navigate(`/properties/${p.slug}`);
+                      }}
+                      className="cursor-pointer hover:bg-[#F7F9FB]/60 transition-colors"
+                    >
+                      <td className="py-3.5 px-4 font-medium text-[#1C2733]">
+                        <Link
+                          to={`/properties/${p.slug}`}
+                          className="hover:text-[#1264A0] hover:underline"
+                        >
+                          {p.title}
+                        </Link>
+                      </td>
                       <td className="py-3.5 px-4 text-[#55565A]">{p.corridorFilter}</td>
                       <td className="py-3.5 px-4 text-[#55565A]">{p.category}</td>
                       <td className="py-3.5 px-4 text-[#55565A]">{p.plotDimensionsSummary}</td>
@@ -342,13 +353,12 @@ export function PropertiesPage() {
                         {p.approvalDetails.verificationStatus}
                       </td>
                       <td className="py-3.5 px-4 text-right space-x-3 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setLayoutExplorerProject(p)}
-                          className="font-semibold text-[#164B78] hover:text-[#1264A0] hover:underline cursor-pointer"
+                        <Link
+                          to={`/properties/${p.slug}#explore-layout`}
+                          className="font-semibold text-[#164B78] hover:text-[#1264A0] hover:underline"
                         >
                           Explore Layout
-                        </button>
+                        </Link>
                         <Link
                           to={`/properties/${p.slug}`}
                           className="font-semibold text-[#1264A0] hover:underline"
@@ -368,11 +378,6 @@ export function PropertiesPage() {
       <CtaBand
         headline="Need Guidance on Visakhapatnam Plot Options?"
         body="Speak directly with Grace SRK to request confirmed layout plans, site coordinates, and upcoming development schedules."
-      />
-
-      <PublicLayoutExplorerDrawer
-        project={layoutExplorerProject}
-        onClose={() => setLayoutExplorerProject(null)}
       />
     </div>
   );
