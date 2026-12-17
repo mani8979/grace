@@ -1,7 +1,5 @@
-import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, ShieldCheck, Layers, Users } from 'lucide-react';
+import { Compass, ShieldCheck, Layers, Users } from 'lucide-react';
 import { usePageMeta } from '../utils/usePageMeta';
-import { cleanPublicCaption } from '../utils/cleanPublicCopy';
 import { SectionHeading } from '../components/SectionHeading';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
@@ -47,87 +45,8 @@ export function AboutPage() {
 
   return (
     <div>
-      {/* Hero */}
-      <section className="bg-white border-b border-[#E2E8EF] py-12 sm:py-16 lg:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <ScrollReveal delay={0}>
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
-                    <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                      {about?.eyebrow || 'About Grace SRK'}
-                    </p>
-                  </div>
-
-                  <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
-                    {about?.headline || 'Developing Land With Vision and Purpose.'}
-                  </h1>
-
-                  <div className="brand-rule-pair w-24" aria-hidden="true">
-                    <span />
-                    <span />
-                  </div>
-                </div>
-              </ScrollReveal>
-
-              <ScrollReveal delay={0.1}>
-                <div className="space-y-6">
-                  <p className="text-[16px] leading-[1.75] text-[#55565A]">
-                    {about?.introParagraph ||
-                      'Grace SRK Builders & Developers is dedicated to plotted land developments and planned residential layouts across Visakhapatnam, Andhra Pradesh. Our work centers on transforming well-located land parcels into organized, accessible, and enduring residential environments.'}
-                  </p>
-
-                  <p className="text-[15px] leading-[1.75] text-[#55565A]">
-                    {about?.secondaryParagraph ||
-                      'Rather than relying on rushed marketing claims, we focus on thoughtful site planning, practical infrastructure design, and straightforward communication with landowners, homebuilders, and plot buyers.'}
-                  </p>
-
-                  <div className="flex flex-wrap gap-3 pt-1">
-                    <Link
-                      to="/properties"
-                      className="inline-flex items-center gap-2 px-5 py-3 bg-[#1264A0] hover:bg-[#164B78] text-white text-[14px] font-semibold rounded-full transition-colors"
-                    >
-                      Explore Properties
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                    <Link
-                      to="/land-development"
-                      className="inline-flex items-center gap-2 px-5 py-3 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] text-[14px] font-semibold rounded-full transition-colors"
-                    >
-                      Land Development Standards
-                    </Link>
-                  </div>
-                </div>
-              </ScrollReveal>
-            </div>
-
-            <div className="lg:col-span-6">
-              <ScrollReveal clipImage parallax>
-                <figure className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] shadow-sm group">
-                  <div className="aspect-[16/10] overflow-hidden">
-                    <ResponsivePicture
-                      src={about?.heroImage || '/images/layout-entrance-portal.jpg'}
-                      alt="Stone and concrete gated entrance portal for a planned residential layout"
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                      fetchPriority="high"
-                      className="w-full h-full object-cover editorial-image"
-                    />
-                  </div>
-                  <figcaption className="px-4 py-2.5 text-[12px] text-[#55565A] border-t border-[#E2E8EF]">
-                    {cleanPublicCaption(about?.heroImageCaption) ||
-                      'Architectural perimeter and gated entrance planning'}
-                  </figcaption>
-                </figure>
-              </ScrollReveal>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Leadership / Founder Profile */}
-      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-16 sm:py-20">
+      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             {/* Left: Portrait Card */}
@@ -140,7 +59,7 @@ export function AboutPage() {
                       alt="Grace SRK Builders & Developers leadership portrait"
                       width={864}
                       height={1152}
-                      loading="lazy"
+                      fetchPriority="high"
                       decoding="async"
                       className="w-full h-full object-cover object-top"
                     />
@@ -174,9 +93,9 @@ export function AboutPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.15]">
+                    <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.15]">
                       Founder &amp; Managing Director
-                    </h2>
+                    </h1>
                     <p className="text-[14px] font-medium text-[#1264A0]">
                       Grace SRK Builders &amp; Developers · Visakhapatnam
                     </p>
