@@ -78,6 +78,30 @@ export const LOCAL_RESPONSIVE_IMAGES: Record<string, LocalImageEntry> = {
     widths: [400, 800, 1280],
     base: '/images/responsive/road-paving-infra',
   },
+  '/images/suburban-before-avenue.jpg': {
+    width: 1344,
+    height: 756,
+    widths: [400, 800, 1280],
+    base: '/images/responsive/suburban-before-avenue',
+  },
+  '/images/suburban-after-avenue.jpg': {
+    width: 1344,
+    height: 756,
+    widths: [400, 800, 1280],
+    base: '/images/responsive/suburban-after-avenue',
+  },
+  '/images/suburban-before-park.jpg': {
+    width: 1344,
+    height: 756,
+    widths: [400, 800, 1280],
+    base: '/images/responsive/suburban-before-park',
+  },
+  '/images/suburban-after-park.jpg': {
+    width: 1344,
+    height: 756,
+    widths: [400, 800, 1280],
+    base: '/images/responsive/suburban-after-park',
+  },
   '/images/golden-coastal-valley-development.png': {
     width: 1535,
     height: 1024,

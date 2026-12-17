@@ -36,6 +36,20 @@ interface GalleryItem {
   order: number;
 }
 
+interface BeforeAfterFormItem {
+  beforeImageUrl: string;
+  afterImageUrl: string;
+  beforeLabel: string;
+  afterLabel: string;
+  caption: string;
+  order: number;
+}
+
+type AdminMediaPickerTarget =
+  | null
+  | { kind: 'hero' | 'layout' | 'gallery' }
+  | { kind: 'before' | 'after'; index: number };
+
 interface InfraItem {
   title: string;
   specification: string;
@@ -74,11 +88,10 @@ export function AdminPropertyFormPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [slugManual, setSlugManual] = useState(isEdit);
 
-  const [pickerTarget, setPickerTarget] = useState<
-    null | 'hero' | 'layout' | 'gallery'
-  >(null);
+  const [pickerTarget, setPickerTarget] = useState<AdminMediaPickerTarget>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [uploadingBeforeAfterKey, setUploadingBeforeAfterKey] = useState<string | null>(null);
   const [uploadingBrochure, setUploadingBrochure] = useState(false);
   const [showBrochurePreview, setShowBrochurePreview] = useState(false);
   const [brochurePreviewBlobUrl, setBrochurePreviewBlobUrl] = useState<string | null>(null);
@@ -138,6 +151,16 @@ export function AdminPropertyFormPage() {
   });
 
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [beforeAfterItems, setBeforeAfterItems] = useState<BeforeAfterFormItem[]>([
+    {
+      beforeImageUrl: '',
+      afterImageUrl: '',
+      beforeLabel: 'Before Development',
+      afterLabel: 'After Development',
+      caption: '',
+      order: 0,
+    },
+  ]);
   const [infra, setInfra] = useState<InfraItem[]>([
     { title: 'Internal Roads & Access', specification: 'Details Coming Soon' },
   ]);
@@ -199,6 +222,27 @@ export function AdminPropertyFormPage() {
           whatsappInquiryText: p.whatsappInquiryText || '',
         });
         setGallery(Array.isArray(p.gallery) ? p.gallery : []);
+        setBeforeAfterItems(
+          Array.isArray(p.beforeAfterComparisons) && p.beforeAfterComparisons.length > 0
+            ? p.beforeAfterComparisons.map((item: Partial<BeforeAfterFormItem>, idx: number) => ({
+                beforeImageUrl: item.beforeImageUrl || '',
+                afterImageUrl: item.afterImageUrl || '',
+                beforeLabel: item.beforeLabel || 'Before Development',
+                afterLabel: item.afterLabel || 'After Development',
+                caption: item.caption || '',
+                order: typeof item.order === 'number' ? item.order : idx,
+              }))
+            : [
+                {
+                  beforeImageUrl: '',
+                  afterImageUrl: '',
+                  beforeLabel: 'Before Development',
+                  afterLabel: 'After Development',
+                  caption: '',
+                  order: 0,
+                },
+              ]
+        );
         setInfra(Array.isArray(p.infrastructureDetails) && p.infrastructureDetails.length ? p.infrastructureDetails : []);
         setConnectivity(Array.isArray(p.locationConnectivity) && p.locationConnectivity.length ? p.locationConnectivity : []);
       })
@@ -288,6 +332,56 @@ export function AdminPropertyFormPage() {
       setUploadingGallery(false);
       e.target.value = '';
     }
+  };
+
+  const handleBeforeAfterUpload = async (
+    idx: number,
+    side: 'before' | 'after',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const lockKey = `${idx}-${side}`;
+    setUploadingBeforeAfterKey(lockKey);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append('files', file);
+      fd.append('category', 'property-gallery');
+      const res = await apiRequest<{ media: Array<{ url: string }> }>('/api/admin/media/upload', {
+        method: 'POST',
+        body: fd,
+      });
+      const uploadedUrl = res.media?.[0]?.url;
+      if (uploadedUrl) {
+        const field = side === 'before' ? 'beforeImageUrl' : 'afterImageUrl';
+        setBeforeAfterItems((prev) =>
+          prev.map((item, itemIdx) =>
+            itemIdx === idx ? { ...item, [field]: uploadedUrl } : item
+          )
+        );
+        setSuccess(
+          `${side === 'before' ? 'Before' : 'After'} photo uploaded for Pair #${idx + 1}. Remember to save property changes.`
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : `${side === 'before' ? 'Before' : 'After'} image upload failed.`
+      );
+    } finally {
+      setUploadingBeforeAfterKey(null);
+      e.target.value = '';
+    }
+  };
+
+  const moveBeforeAfter = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= beforeAfterItems.length) return;
+    const next = [...beforeAfterItems];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setBeforeAfterItems(next.map((item, orderIdx) => ({ ...item, order: orderIdx })));
   };
 
   const handleBrochureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -397,6 +491,29 @@ export function AdminPropertyFormPage() {
       return;
     }
 
+    for (let idx = 0; idx < beforeAfterItems.length; idx++) {
+      const pair = beforeAfterItems[idx];
+      const hasBefore = Boolean(pair.beforeImageUrl.trim());
+      const hasAfter = Boolean(pair.afterImageUrl.trim());
+      if (hasBefore !== hasAfter) {
+        setError(
+          `Before & After Pair #${idx + 1} requires two photos: one for Before and one for After (or clear both to leave it empty).`
+        );
+        return;
+      }
+    }
+
+    const cleanedBeforeAfter = beforeAfterItems
+      .filter((pair) => pair.beforeImageUrl.trim() && pair.afterImageUrl.trim())
+      .map((pair, idx) => ({
+        beforeImageUrl: pair.beforeImageUrl.trim(),
+        afterImageUrl: pair.afterImageUrl.trim(),
+        beforeLabel: pair.beforeLabel.trim() || 'Before Development',
+        afterLabel: pair.afterLabel.trim() || 'After Development',
+        caption: pair.caption.trim(),
+        order: idx,
+      }));
+
     const payload = {
       title: form.title.trim(),
       slug: form.slug.trim() || makeSlug(form.title),
@@ -442,6 +559,7 @@ export function AdminPropertyFormPage() {
         caption: form.layoutPlanCaption.trim(),
       },
       gallery: gallery.map((g, i) => ({ ...g, order: i })),
+      beforeAfterComparisons: cleanedBeforeAfter,
       amenities: form.amenitiesText
         .split(/\r?\n/)
         .map((s) => s.trim())
@@ -883,7 +1001,7 @@ export function AdminPropertyFormPage() {
               </label>
               <button
                 type="button"
-                onClick={() => setPickerTarget('hero')}
+                onClick={() => setPickerTarget({ kind: 'hero' })}
                 className="px-3 py-2 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] text-[12px] font-semibold whitespace-nowrap cursor-pointer rounded-[2px]"
               >
                 <ImageIcon className="w-3.5 h-3.5 inline mr-1" />
@@ -922,7 +1040,7 @@ export function AdminPropertyFormPage() {
               />
               <button
                 type="button"
-                onClick={() => setPickerTarget('layout')}
+                onClick={() => setPickerTarget({ kind: 'layout' })}
                 className="px-3.5 py-2 border border-[#1264A0] text-[#1264A0] text-[12px] font-semibold whitespace-nowrap cursor-pointer"
               >
                 Pick / Upload
@@ -968,7 +1086,7 @@ export function AdminPropertyFormPage() {
               </label>
               <button
                 type="button"
-                onClick={() => setPickerTarget('gallery')}
+                onClick={() => setPickerTarget({ kind: 'gallery' })}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F7F9FB] border border-[#1264A0] text-[#1264A0] text-[12px] font-semibold cursor-pointer rounded-[2px]"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1074,6 +1192,250 @@ export function AdminPropertyFormPage() {
               })}
             </div>
           )}
+        </div>
+
+        {/* Before & After Transformation Two-Photo Pairs */}
+        <div className="pt-5 border-t border-[#E2E8EF] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="admin-ui-subheading text-[13px] text-[#1C2733]">
+                Before &amp; After Development Photos (
+                {beforeAfterItems.filter((p) => p.beforeImageUrl.trim() && p.afterImageUrl.trim()).length}{' '}
+                configured)
+              </h3>
+              <p className="text-[11px] text-[#55565A]">
+                Upload two photos per comparison stage: one <strong>Before</strong> photo and one{' '}
+                <strong>After</strong> photo. Shown in the Before &amp; After Transformation slider on
+                the property page.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setBeforeAfterItems((prev) => [
+                  ...prev,
+                  {
+                    beforeImageUrl: '',
+                    afterImageUrl: '',
+                    beforeLabel: 'Before Development',
+                    afterLabel: 'After Development',
+                    caption: '',
+                    order: prev.length,
+                  },
+                ])
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F7F9FB] border border-[#1264A0] text-[#1264A0] text-[12px] font-semibold cursor-pointer rounded-[2px] hover:bg-[#DDF5FA]/60"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Before &amp; After Pair</span>
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {beforeAfterItems.map((pair, idx) => (
+              <div
+                key={`before-after-pair-${idx}`}
+                className="rounded-lg border border-[#E2E8EF] bg-[#F7F9FB] p-4 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8EF] pb-2.5">
+                  <span className="text-[12px] font-bold text-[#173B70]">
+                    Before &amp; After Pair #{idx + 1}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      title="Move Pair Up"
+                      disabled={idx === 0}
+                      onClick={() => moveBeforeAfter(idx, -1)}
+                      className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Move Pair Down"
+                      disabled={idx === beforeAfterItems.length - 1}
+                      onClick={() => moveBeforeAfter(idx, 1)}
+                      className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Remove Comparison Pair"
+                      onClick={() => {
+                        if (beforeAfterItems.length === 1) {
+                          setBeforeAfterItems([
+                            {
+                              beforeImageUrl: '',
+                              afterImageUrl: '',
+                              beforeLabel: 'Before Development',
+                              afterLabel: 'After Development',
+                              caption: '',
+                              order: 0,
+                            },
+                          ]);
+                          return;
+                        }
+                        setBeforeAfterItems(beforeAfterItems.filter((_, i) => i !== idx));
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-red-200 text-red-700 text-[11px] font-semibold cursor-pointer rounded-[2px]"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>{beforeAfterItems.length === 1 ? 'Clear Pair' : 'Remove'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(['before', 'after'] as const).map((side) => {
+                    const isBefore = side === 'before';
+                    const urlField = isBefore ? 'beforeImageUrl' : 'afterImageUrl';
+                    const labelField = isBefore ? 'beforeLabel' : 'afterLabel';
+                    const imageUrl = pair[urlField];
+                    const imageLabel = pair[labelField];
+                    const isUploading = uploadingBeforeAfterKey === `${idx}-${side}`;
+
+                    return (
+                      <div
+                        key={side}
+                        className="rounded-md border border-[#E2E8EF] bg-white p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[12px] font-semibold text-[#1C2733]">
+                            {isBefore ? '1. Before Development Photo' : '2. After Development Photo'}
+                          </span>
+                          <span
+                            className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${
+                              isBefore
+                                ? 'bg-[#E5E7EB] text-[#374151]'
+                                : 'bg-[#16A34A] text-white'
+                            }`}
+                          >
+                            {isBefore ? 'Before' : 'After'}
+                          </span>
+                        </div>
+
+                        <div className="relative aspect-[16/10] w-full overflow-hidden rounded border border-[#E2E8EF] bg-[#EEF2F6] flex items-center justify-center">
+                          {imageUrl ? (
+                            <>
+                              <img
+                                src={imageUrl}
+                                alt={`${isBefore ? 'Before' : 'After'} preview`}
+                                className="w-full h-full object-cover"
+                              />
+                              <span
+                                className={`absolute top-2 left-2 rounded px-2 py-0.5 text-[10px] font-semibold text-white ${
+                                  isBefore ? 'bg-[#202A35]/80' : 'bg-[#16A34A]/90'
+                                }`}
+                              >
+                                {isBefore ? 'Before' : 'After'}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[11.5px] text-[#55565A] text-center px-3">
+                              No {isBefore ? 'Before' : 'After'} photo uploaded yet
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#176BA0] hover:bg-[#173B70] text-white text-[11.5px] font-semibold cursor-pointer rounded-[2px]">
+                            {isUploading ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {isUploading
+                                ? 'Uploading...'
+                                : imageUrl
+                                  ? `Replace ${isBefore ? 'Before' : 'After'}`
+                                  : `Upload ${isBefore ? 'Before' : 'After'} Photo`}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/avif"
+                              onChange={(e) => handleBeforeAfterUpload(idx, side, e)}
+                              disabled={isUploading}
+                              className="hidden"
+                            />
+                          </label>
+
+                          <button
+                            type="button"
+                            onClick={() => setPickerTarget({ kind: side, index: idx })}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] text-[11.5px] font-semibold cursor-pointer rounded-[2px]"
+                          >
+                            <ImageIcon className="w-3 h-3" />
+                            <span>Library</span>
+                          </button>
+
+                          {imageUrl && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setBeforeAfterItems((prev) =>
+                                  prev.map((row, itemIdx) =>
+                                    itemIdx === idx ? { ...row, [urlField]: '' } : row
+                                  )
+                                )
+                              }
+                              className="px-2.5 py-1.5 border border-red-200 text-red-700 text-[11.5px] font-semibold cursor-pointer rounded-[2px]"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+
+                        <input
+                          type="text"
+                          value={imageUrl}
+                          placeholder={`${isBefore ? 'Before' : 'After'} image URL`}
+                          onChange={(e) =>
+                            setBeforeAfterItems((prev) =>
+                              prev.map((row, itemIdx) =>
+                                itemIdx === idx ? { ...row, [urlField]: e.target.value } : row
+                              )
+                            )
+                          }
+                          className={inputCls}
+                        />
+
+                        <input
+                          type="text"
+                          value={imageLabel}
+                          placeholder={isBefore ? 'Before Development' : 'After Development'}
+                          onChange={(e) =>
+                            setBeforeAfterItems((prev) =>
+                              prev.map((row, itemIdx) =>
+                                itemIdx === idx ? { ...row, [labelField]: e.target.value } : row
+                              )
+                            )
+                          }
+                          className={inputCls}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <input
+                  type="text"
+                  value={pair.caption}
+                  placeholder="Optional transformation note (e.g., Internal concrete carriageway & avenue kerbs completion)"
+                  onChange={(e) =>
+                    setBeforeAfterItems((prev) =>
+                      prev.map((row, itemIdx) =>
+                        itemIdx === idx ? { ...row, caption: e.target.value } : row
+                      )
+                    )
+                  }
+                  className={inputCls}
+                />
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Brochure PDF, YouTube Video & Google Maps Location */}
@@ -1443,16 +1805,18 @@ export function AdminPropertyFormPage() {
       <MediaPickerModal
         open={Boolean(pickerTarget)}
         onClose={() => setPickerTarget(null)}
-        multiple={pickerTarget === 'gallery'}
+        multiple={pickerTarget?.kind === 'gallery'}
         defaultCategory={
-          pickerTarget === 'layout'
+          pickerTarget?.kind === 'layout'
             ? 'layout-map'
-            : pickerTarget === 'gallery'
+            : pickerTarget?.kind === 'gallery' ||
+                pickerTarget?.kind === 'before' ||
+                pickerTarget?.kind === 'after'
               ? 'property-gallery'
               : 'property-cover'
         }
         onSelectMultiple={(items) => {
-          if (pickerTarget === 'gallery') {
+          if (pickerTarget?.kind === 'gallery') {
             setGallery((prev) => [
               ...prev,
               ...items.map((media, idx) => ({
@@ -1466,11 +1830,12 @@ export function AdminPropertyFormPage() {
           }
         }}
         onSelect={(media) => {
-          if (pickerTarget === 'hero') {
+          if (!pickerTarget) return;
+          if (pickerTarget.kind === 'hero') {
             setForm((p) => ({ ...p, heroImage: media.url }));
-          } else if (pickerTarget === 'layout') {
+          } else if (pickerTarget.kind === 'layout') {
             setForm((p) => ({ ...p, layoutPlanImageUrl: media.url }));
-          } else if (pickerTarget === 'gallery') {
+          } else if (pickerTarget.kind === 'gallery') {
             setGallery((prev) => [
               ...prev,
               {
@@ -1481,6 +1846,14 @@ export function AdminPropertyFormPage() {
                 order: prev.length,
               },
             ]);
+          } else if (pickerTarget.kind === 'before' || pickerTarget.kind === 'after') {
+            const field =
+              pickerTarget.kind === 'before' ? 'beforeImageUrl' : 'afterImageUrl';
+            setBeforeAfterItems((prev) =>
+              prev.map((row, itemIdx) =>
+                itemIdx === pickerTarget.index ? { ...row, [field]: media.url } : row
+              )
+            );
           }
         }}
       />

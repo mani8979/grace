@@ -123,3 +123,25 @@ export function isValidBrochureUrl(raw: string | null | undefined): boolean {
     return false;
   }
 }
+
+/**
+ * Validates a property media URL (local static asset/upload path or http(s) URL).
+ */
+export function isValidPropertyImageUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return false;
+  if (
+    trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('/images/') ||
+    trimmed.startsWith('/assets/')
+  ) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}

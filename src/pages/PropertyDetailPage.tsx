@@ -28,7 +28,7 @@ import {
   Share2,
   Check,
 } from 'lucide-react';
-import { PropertyProject } from '../data/projects';
+import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
 import {
   fetchPropertyGisLayout,
@@ -43,6 +43,7 @@ import {
 } from '../gis/types';
 import { useSiteData } from '../context/SiteDataContext';
 import { LightboxModal, LightboxImage } from '../components/LightboxModal';
+import { BeforeAfterShowcase } from '../components/BeforeAfterShowcase';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useWhatsApp } from '../components/WhatsAppWidget';
 import { usePageMeta } from '../utils/usePageMeta';
@@ -94,6 +95,47 @@ const SITE_DEVELOPMENT_FALLBACKS: ReadonlyArray<{ src: string; alt: string; capt
     caption: 'Surveyed Plot Parcels & Site Earthworks',
   },
 ];
+
+const DEFAULT_BEFORE_AFTER_STAGES: ReadonlyArray<BeforeAfterComparisonItem> = [
+  {
+    beforeImageUrl: '/images/site-progress-earthworks.jpg',
+    afterImageUrl: '/images/layout-internal-avenue.jpg',
+    beforeLabel: 'Before Development',
+    afterLabel: 'After Development',
+    caption: 'Initial red-earth sub-base road grading progressed into finished concrete internal avenues with kerbs.',
+  },
+  {
+    beforeImageUrl: '/images/land-surveying.jpg',
+    afterImageUrl: '/images/hero-plotted-layout.jpg',
+    beforeLabel: 'Before Development',
+    afterLabel: 'After Development',
+    caption: 'Initial boundary & contour survey transformed into organized demarcated residential plots and avenues.',
+  },
+  {
+    beforeImageUrl: '/images/road-paving-infra.jpg',
+    afterImageUrl: '/images/layout-green-park.jpg',
+    beforeLabel: 'Before Development',
+    afterLabel: 'After Development',
+    caption: 'Earthwork preparation completed with landscaped community park spaces and paved walkways.',
+  },
+];
+
+function resolvePropertyBeforeAfterItems(
+  project: PropertyProject
+): BeforeAfterComparisonItem[] {
+  const custom = (project.beforeAfterComparisons || []).filter(
+    (item) => Boolean(item.beforeImageUrl && item.afterImageUrl)
+  );
+  if (custom.length > 0) return custom;
+
+  let offset = 0;
+  if (project.slug.includes('vizag-residential')) offset = 1;
+  else if (project.slug.includes('north-vizag')) offset = 2;
+
+  return DEFAULT_BEFORE_AFTER_STAGES.map(
+    (_, idx) => DEFAULT_BEFORE_AFTER_STAGES[(idx + offset) % DEFAULT_BEFORE_AFTER_STAGES.length]
+  );
+}
 
 const VIZAG_CORRIDOR_TILES: ReadonlyArray<{ src: string; label: string }> = [
   { src: '/images/vizag-coast-aerial.jpg', label: 'Visakhapatnam Coastal Belt' },
@@ -1086,6 +1128,13 @@ export function PropertyDetailPage() {
           </div>
         </div>
       </section>
+
+      {/* Transformation: Interactive Before & After Development Comparison */}
+      <BeforeAfterShowcase
+        projectTitle={project.title}
+        items={resolvePropertyBeforeAfterItems(project)}
+        onOpenLightbox={openLightbox}
+      />
 
       {/* Full-Width Project Details Band (Direct Desk sidebar removed) */}
       <section className="bg-[#F7F9FB] py-12 sm:py-16">

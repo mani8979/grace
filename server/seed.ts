@@ -492,6 +492,26 @@ const INITIAL_PROPERTIES = [
         order: 2,
       },
     ],
+    beforeAfterComparisons: [
+      {
+        beforeImageUrl: '/images/suburban-before-avenue.jpg',
+        afterImageUrl: '/images/suburban-after-avenue.jpg',
+        beforeLabel: 'Before Development',
+        afterLabel: 'After Development',
+        caption:
+          'Raw plotted land and unpaved internal corridor transformed into paved avenue roads, kerbstones, LED lighting, and demarcated plots.',
+        order: 0,
+      },
+      {
+        beforeImageUrl: '/images/suburban-before-park.jpg',
+        afterImageUrl: '/images/suburban-after-park.jpg',
+        beforeLabel: 'Before Development',
+        afterLabel: 'After Development',
+        caption:
+          'Earth-graded roadside parcel transformed into a paved residential street with landscaped green park and pedestrian walkway.',
+        order: 1,
+      },
+    ],
     whatsappInquiryText:
       'Hello Grace SRK, I would like information on your residential plotted developments in Visakhapatnam.',
   },

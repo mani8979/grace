@@ -20,6 +20,15 @@ export interface IPropertyGalleryItem {
   order: number;
 }
 
+export interface IPropertyBeforeAfterItem {
+  beforeImageUrl: string;
+  afterImageUrl: string;
+  beforeLabel: string;
+  afterLabel: string;
+  caption: string;
+  order: number;
+}
+
 export interface IPropertyInfrastructure {
   title: string;
   specification: string;
@@ -84,6 +93,7 @@ export interface IProperty extends Document {
     dimensionsNote: string;
   };
   gallery: IPropertyGalleryItem[];
+  beforeAfterComparisons: IPropertyBeforeAfterItem[];
   amenities: string[];
   infrastructureDetails: IPropertyInfrastructure[];
   approvalDetails: {
@@ -237,6 +247,16 @@ const PropertySchema = new Schema<IProperty>(
         alt: { type: String, trim: true, default: '' },
         caption: { type: String, trim: true, default: '' },
         isIllustrative: { type: Boolean, default: false },
+        order: { type: Number, default: 0 },
+      },
+    ],
+    beforeAfterComparisons: [
+      {
+        beforeImageUrl: { type: String, required: true, trim: true },
+        afterImageUrl: { type: String, required: true, trim: true },
+        beforeLabel: { type: String, trim: true, default: 'Before Development' },
+        afterLabel: { type: String, trim: true, default: 'After Development' },
+        caption: { type: String, trim: true, default: '' },
         order: { type: Number, default: 0 },
       },
     ],

@@ -72,6 +72,14 @@ export interface PropertyVentureGeo {
   sourceName?: string;
 }
 
+export interface BeforeAfterComparisonItem {
+  beforeImageUrl: string;
+  afterImageUrl: string;
+  beforeLabel: string;
+  afterLabel: string;
+  caption: string;
+}
+
 export interface PropertyProject {
   id: string;
   slug: string;
@@ -155,6 +163,7 @@ export interface PropertyProject {
     caption: string;
     isIllustrative: boolean;
   }[];
+  beforeAfterComparisons?: BeforeAfterComparisonItem[];
   plotInventoryNote: string;
   plots: PlotRecord[];
   whatsappInquiryText: string;
@@ -469,6 +478,24 @@ export const projectsData: PropertyProject[] = [
         alt: 'Illustrative stone and concrete entrance portal',
         caption: 'Illustrative Visual: Architectural entrance structure concept',
         isIllustrative: true,
+      },
+    ],
+    beforeAfterComparisons: [
+      {
+        beforeImageUrl: '/images/suburban-before-avenue.jpg',
+        afterImageUrl: '/images/suburban-after-avenue.jpg',
+        beforeLabel: 'Before Development',
+        afterLabel: 'After Development',
+        caption:
+          'Raw plotted land and unpaved internal corridor transformed into paved avenue roads, kerbstones, LED lighting, and demarcated plots.',
+      },
+      {
+        beforeImageUrl: '/images/suburban-before-park.jpg',
+        afterImageUrl: '/images/suburban-after-park.jpg',
+        beforeLabel: 'Before Development',
+        afterLabel: 'After Development',
+        caption:
+          'Earth-graded roadside parcel transformed into a paved residential street with landscaped green park and pedestrian walkway.',
       },
     ],
     plotInventoryNote:

@@ -176,6 +176,8 @@ async function findMediaUsage(url: string): Promise<string[]> {
         { brochureUrl: url },
         { 'layoutPlan.imageUrl': url },
         { 'gallery.url': url },
+        { 'beforeAfterComparisons.beforeImageUrl': url },
+        { 'beforeAfterComparisons.afterImageUrl': url },
       ],
     })
       .select('title')
@@ -229,7 +231,11 @@ router.get(
     const [mediaItems, total, props, plots, settings, testimonials] = await Promise.all([
       mediaQuery.lean(),
       Media.countDocuments(query),
-      Property.find().select('title heroImage layoutPlan.imageUrl gallery.url').lean(),
+      Property.find()
+        .select(
+          'title heroImage layoutPlan.imageUrl gallery.url beforeAfterComparisons.beforeImageUrl beforeAfterComparisons.afterImageUrl'
+        )
+        .lean(),
       Plot.find({ imageUrl: { $ne: null } })
         .populate('propertyId', 'title')
         .select('plotNumber imageUrl propertyId')
@@ -253,6 +259,10 @@ router.get(
       if (p.heroImage) propRefs.add(p.heroImage);
       if (p.layoutPlan?.imageUrl) propRefs.add(p.layoutPlan.imageUrl);
       p.gallery?.forEach((g) => g.url && propRefs.add(g.url));
+      p.beforeAfterComparisons?.forEach((pair) => {
+        if (pair.beforeImageUrl) propRefs.add(pair.beforeImageUrl);
+        if (pair.afterImageUrl) propRefs.add(pair.afterImageUrl);
+      });
       propRefs.forEach((u) => addRef(u, `Property: ${p.title}`));
     }
     for (const pl of plots) {

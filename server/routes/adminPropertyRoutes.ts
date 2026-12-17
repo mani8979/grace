@@ -22,6 +22,7 @@ import { recordActivity } from '../utils/activityLogger.js';
 import {
   isValidBrochureUrl,
   isValidGoogleMapsUrl,
+  isValidPropertyImageUrl,
   parseYouTubeUrl,
 } from '../../lib/propertyMediaValidation.js';
 
@@ -233,6 +234,34 @@ function sanitizePropertyInput(
         };
       })
       .filter((g) => g.url);
+  }
+  if (Array.isArray(body.beforeAfterComparisons)) {
+    const cleanedPairs = [];
+    for (let idx = 0; idx < body.beforeAfterComparisons.length; idx++) {
+      const row = body.beforeAfterComparisons[idx] as Record<string, unknown>;
+      const beforeImageUrl = String(row?.beforeImageUrl || '').trim();
+      const afterImageUrl = String(row?.afterImageUrl || '').trim();
+      if (!beforeImageUrl && !afterImageUrl) continue;
+      if (!beforeImageUrl || !afterImageUrl) {
+        throw new Error(
+          `Before & After Pair #${idx + 1} requires both a Before photo and an After photo.`
+        );
+      }
+      if (!isValidPropertyImageUrl(beforeImageUrl) || !isValidPropertyImageUrl(afterImageUrl)) {
+        throw new Error(
+          `Before & After Pair #${idx + 1} must use valid uploaded or HTTP(S) image URLs.`
+        );
+      }
+      cleanedPairs.push({
+        beforeImageUrl,
+        afterImageUrl,
+        beforeLabel: String(row?.beforeLabel || 'Before Development').trim() || 'Before Development',
+        afterLabel: String(row?.afterLabel || 'After Development').trim() || 'After Development',
+        caption: String(row?.caption || '').trim(),
+        order: Number(row?.order ?? cleanedPairs.length),
+      });
+    }
+    out.beforeAfterComparisons = cleanedPairs;
   }
   if (body.amenities !== undefined) {
     out.amenities = parseStringArray(body.amenities);

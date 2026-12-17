@@ -247,6 +247,17 @@ export function serializePublicProperty(
         caption: g.caption || '',
         isIllustrative: Boolean(g.isIllustrative),
       })),
+    beforeAfterComparisons: (p.beforeAfterComparisons || [])
+      .filter((item) => Boolean(item?.beforeImageUrl && item?.afterImageUrl))
+      .slice()
+      .sort((a, b) => (a.order || 0) - (b.order || 0))
+      .map((item) => ({
+        beforeImageUrl: item.beforeImageUrl,
+        afterImageUrl: item.afterImageUrl,
+        beforeLabel: item.beforeLabel || 'Before Development',
+        afterLabel: item.afterLabel || 'After Development',
+        caption: item.caption || '',
+      })),
     plotInventoryNote:
       visiblePlots.length > 0
         ? `Live plot register (${visiblePlots.length} public plot ${visiblePlots.length === 1 ? 'record' : 'records'}). Sold, Booked, Registered, and Reserved plots are excluded from available inventory.`
