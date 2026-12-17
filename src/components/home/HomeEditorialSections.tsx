@@ -5,13 +5,12 @@ import { useSiteData } from '../../context/SiteDataContext';
 import { EnquiryForm } from '../EnquiryForm';
 import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
 import { useWhatsApp } from '../WhatsAppWidget';
-import { ContactDiscoveryIllustration } from './ContactDiscoveryIllustration';
 import { cleanPublicText } from '../../utils/cleanPublicCopy';
 
 /**
  * Home lower band:
  * 1. Preserved Visakhapatnam Land Showcase ("Six Planned Land Horizons Across Vizag")
- * 2. Enquiry / Query Form (with minimal architectural discovery illustration)
+ * 2. Enquiry / Query Form
  * 3. Minimal Dark Footer linking cleanly to /about, /properties, /join, /contact
  */
 export function HomeEditorialSections() {
@@ -39,13 +38,10 @@ export function HomeEditorialSections() {
       {/* 2. Query & Enquiry Section (AFTER Visakhapatnam Land Showcase — matching Contact page) */}
       <section
         id="contact"
-        className="border-t border-[#E2E8EF] bg-white pt-10 pb-16 text-[#050505] sm:pt-14 sm:pb-24"
+        className="border-t border-[#E2E8EF] bg-white py-16 text-[#050505] sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Minimal architectural illustration looking down toward the enquiry form */}
-          <ContactDiscoveryIllustration />
-
-          <div className="mt-8 mb-10 max-w-2xl space-y-3 sm:mt-10">
+          <div className="mb-10 max-w-2xl space-y-3">
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-6 bg-[#20B7D5]" aria-hidden="true" />
               <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">

@@ -483,54 +483,7 @@ html.lenis body {
   .hero-sunrise-scale,
   .hero-brand-reveal,
   .hero-ambient-mist-a,
-  .hero-ambient-mist-b,
-  .contact-lens-sweep,
-  .contact-lens-glint {
+  .hero-ambient-mist-b {
     animation: none !important;
   }
-}
-
-@keyframes contactLensSweep {
-  0%,
-  100% {
-    transform: translate3d(-115%, 0, 0) skewX(-22deg);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.36;
-  }
-  45% {
-    transform: translate3d(135%, 0, 0) skewX(-22deg);
-    opacity: 0;
-  }
-  80% {
-    opacity: 0;
-  }
-}
-
-@keyframes contactLensBreathe {
-  0%,
-  100% {
-    transform: rotate(28deg) translate3d(0, 0, 0);
-  }
-  50% {
-    transform: rotate(29deg) translate3d(0, 1px, 0);
-  }
-}
-
-.contact-lens-glint {
-  animation: contactLensBreathe 6.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-.contact-lens-sweep {
-  background: linear-gradient(
-    90deg,
-    rgba(32, 183, 213, 0) 0%,
-    rgba(255, 255, 255, 0.72) 48%,
-    rgba(32, 183, 213, 0.32) 72%,
-    rgba(32, 183, 213, 0) 100%
-  );
-  animation: contactLensSweep 6.5s ease-in-out infinite;
-  will-change: transform, opacity;
 }
