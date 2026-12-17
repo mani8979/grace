@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, SlidersHorizontal, RotateCcw, ArrowRight, X } from 'lucide-react';
+import { Search, SlidersHorizontal, RotateCcw, X } from 'lucide-react';
 import {
   projectCategories,
   projectStatuses,
@@ -94,26 +94,15 @@ export function PropertiesPage() {
             <span>Plots &amp; Planned Layouts</span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-8">
-              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
-                Land &amp; Plotted Properties
-              </h1>
-              <p className="mt-4 text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
-                Explore residential plots, planned layouts, and upcoming land developments across
-                Visakhapatnam growth corridors. Every project page houses layout specifications,
-                plot availability, and approval status.
-              </p>
-            </div>
-            <div className="lg:col-span-4 flex lg:justify-end gap-3">
-              <Link
-                to="/land-development"
-                className="group inline-flex min-h-[44px] items-center gap-2 px-4 py-2.5 bg-white border border-[#D4DDE7] hover:border-[#1264A0] text-[#1C2733] text-[13px] font-semibold rounded-xl transition-colors"
-              >
-                <span>Development Standards</span>
-                <ArrowRight className="w-4 h-4 text-[#1264A0] transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
+          <div className="max-w-3xl">
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
+              Land &amp; Plotted Properties
+            </h1>
+            <p className="mt-4 text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
+              Explore residential plots, planned layouts, and upcoming land developments across
+              Visakhapatnam growth corridors. Every project page houses layout specifications,
+              plot availability, and approval status.
+            </p>
           </div>
         </div>
       </section>
