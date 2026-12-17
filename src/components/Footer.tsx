@@ -1,16 +1,15 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { MapPin, Mail, Phone, MessageCircle, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { MapPin, Mail, Phone, MessageCircle, RotateCcw } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { useSiteData } from '../context/SiteDataContext';
 import { useWhatsApp } from './WhatsAppWidget';
 import { ResponsivePicture } from './ResponsivePicture';
+import { SocialChannelButtons } from './SocialChannelButtons';
 
 export function Footer() {
   const { openWhatsApp } = useWhatsApp();
   const { properties, settings } = useSiteData();
   const navigate = useNavigate();
-  const socialSource = settings?.contact?.socialLinks || siteConfig.socialLinks;
-  const configuredSocials = socialSource.filter((s) => Boolean(s.url));
   const legalName = settings?.brand?.legalName || siteConfig.company.legalName;
   const officeAddress =
     settings?.contact?.officeAddress ||
@@ -52,27 +51,12 @@ export function Footer() {
               Plotted developments, planned residential layouts, and disciplined land development
               focused on Visakhapatnam, Andhra Pradesh.
             </p>
-            {configuredSocials.length > 0 && (
-              <div className="pt-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                  Social Channels
-                </p>
-                <div className="flex flex-wrap gap-4 mt-2">
-                  {configuredSocials.map((s) => (
-                    <a
-                      key={s.platform}
-                      href={s.url!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[13px] font-medium text-[#55565A] hover:text-[#1264A0] inline-flex items-center gap-1"
-                    >
-                      {s.platform}
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
+            <div className="pt-1 space-y-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                Connect With Us
+              </p>
+              <SocialChannelButtons variant="light" whatsappMessage={whatsappDefault} />
+            </div>
           </div>
 
           {/* Primary Navigation */}

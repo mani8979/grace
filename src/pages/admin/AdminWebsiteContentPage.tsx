@@ -588,6 +588,47 @@ export function AdminWebsiteContentPage() {
               />
             </div>
           </div>
+
+          <div className="border-t border-[#E2E8EF] pt-4 space-y-3">
+            <h3 className="admin-ui-subheading text-[13px] text-[#1C2733]">
+              Footer Social Channels (LinkedIn, YouTube, Facebook, Instagram)
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(['LinkedIn', 'YouTube', 'Facebook', 'Instagram'] as const).map((platform) => {
+                const currentItem = (settings.contact.socialLinks || []).find(
+                  (s) => s.platform === platform
+                );
+                return (
+                  <div key={platform}>
+                    <label className="block text-[12px] font-semibold mb-1">{platform} URL</label>
+                    <input
+                      type="url"
+                      value={currentItem?.url || ''}
+                      placeholder={`https://${platform.toLowerCase()}.com/...`}
+                      onChange={(e) => {
+                        const nextVal = e.target.value.trim() || null;
+                        const existing = settings.contact.socialLinks || [];
+                        const ordered = (['LinkedIn', 'Instagram', 'Facebook', 'YouTube'] as const).map(
+                          (pl) => ({
+                            platform: pl,
+                            url:
+                              pl === platform
+                                ? nextVal
+                                : existing.find((s) => s.platform === pl)?.url ?? null,
+                          })
+                        );
+                        setSettings({
+                          ...settings,
+                          contact: { ...settings.contact, socialLinks: ordered },
+                        });
+                      }}
+                      className={inputCls}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 

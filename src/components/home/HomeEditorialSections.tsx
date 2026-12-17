@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { siteConfig } from '../../config/siteConfig';
 import { useSiteData } from '../../context/SiteDataContext';
-import { EnquiryForm } from '../EnquiryForm';
+import { EnquiryForm, type EnquiryType } from '../EnquiryForm';
 import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
 import { useWhatsApp } from '../WhatsAppWidget';
 import { cleanPublicText } from '../../utils/cleanPublicCopy';
 import { ResponsivePicture } from '../ResponsivePicture';
+import { SocialChannelButtons } from '../SocialChannelButtons';
 
 /**
  * Home lower band:
@@ -15,7 +16,13 @@ import { ResponsivePicture } from '../ResponsivePicture';
  * 2. Enquiry / Query Form
  * 3. Minimal Dark Footer linking cleanly to /about, /properties, /join, /contact
  */
-export const HomeEditorialSections = memo(function HomeEditorialSections() {
+interface HomeEditorialSectionsProps {
+  defaultEnquiryType?: EnquiryType;
+}
+
+export const HomeEditorialSections = memo(function HomeEditorialSections({
+  defaultEnquiryType = 'Plot Enquiry',
+}: HomeEditorialSectionsProps) {
   const { settings } = useSiteData();
   const { openWhatsApp } = useWhatsApp();
 
@@ -79,8 +86,14 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
 
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Enquiry Form Card */}
-            <div className="rounded-2xl border border-[#E2E8EF] bg-white p-6 shadow-sm sm:p-8 lg:col-span-7 lg:p-10">
-              <EnquiryForm heading="Send an Enquiry or Site Visit Request" />
+            <div
+              id="contact-enquiry-card"
+              className="rounded-2xl border border-[#E2E8EF] bg-white p-6 shadow-sm sm:p-8 lg:col-span-7 lg:p-10"
+            >
+              <EnquiryForm
+                heading="Send an Enquiry or Site Visit Request"
+                defaultEnquiryType={defaultEnquiryType}
+              />
             </div>
 
             {/* Direct Contact Summary Card */}
@@ -183,7 +196,7 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
       </section>
 
       {/* 4. Minimal Dark Footer */}
-      <footer className="home-cinematic-shell border-t border-white/10 bg-[#050505] py-14 text-white">
+      <footer className="home-cinematic-shell border-t border-white/10 bg-[#050505] pt-14 pb-28 text-white md:py-14">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-6 sm:flex-row sm:items-center lg:px-10">
           <div>
             <div className="inline-block rounded-xl bg-white px-4 py-2 shadow-sm">
@@ -202,28 +215,32 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-5 text-xs text-white/65">
-            <Link to="/" className="hover:text-[#31C6E8]">
-              Home
-            </Link>
-            <Link to="/about" className="hover:text-[#31C6E8]">
-              About
-            </Link>
-            <Link to="/projects" className="hover:text-[#31C6E8]">
-              Projects
-            </Link>
-            <Link to="/join" className="hover:text-[#31C6E8]">
-              Join With Us
-            </Link>
-            <Link to="/contact" className="hover:text-[#31C6E8]">
-              Contact
-            </Link>
-            <Link to="/land-development" className="hover:text-[#31C6E8]">
-              Engineering
-            </Link>
-            <Link to="/gallery" className="hover:text-[#31C6E8]">
-              Gallery
-            </Link>
+          <div className="flex flex-col items-start gap-5 sm:items-end">
+            <div className="flex flex-wrap gap-5 text-xs text-white/65">
+              <Link to="/" className="hover:text-[#31C6E8]">
+                Home
+              </Link>
+              <Link to="/about" className="hover:text-[#31C6E8]">
+                About
+              </Link>
+              <Link to="/projects" className="hover:text-[#31C6E8]">
+                Projects
+              </Link>
+              <Link to="/join" className="hover:text-[#31C6E8]">
+                Join With Us
+              </Link>
+              <Link to="/contact" className="hover:text-[#31C6E8]">
+                Contact
+              </Link>
+              <Link to="/land-development" className="hover:text-[#31C6E8]">
+                Engineering
+              </Link>
+              <Link to="/gallery" className="hover:text-[#31C6E8]">
+                Gallery
+              </Link>
+            </div>
+
+            <SocialChannelButtons variant="dark" whatsappMessage={whatsappDefault} />
           </div>
         </div>
       </footer>
