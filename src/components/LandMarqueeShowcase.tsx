@@ -126,7 +126,7 @@ export function LandMarqueeShowcase() {
   return (
     <section
       aria-label="Six Land Developments and Layout Showcase"
-      className="relative border-b border-[#E2E8EF] bg-white py-14 sm:py-20 lg:py-24"
+      className="relative bg-white pt-14 pb-40 sm:pt-20 sm:pb-44 lg:pt-20 lg:pb-36"
     >
       <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10">
         {/* Side Headings Column (always visible; never disappears or traps scroll) */}

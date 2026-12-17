@@ -38,8 +38,25 @@ export function HomeEditorialSections() {
       {/* 2. Query & Enquiry Section (AFTER Visakhapatnam Land Showcase — matching Contact page) */}
       <section
         id="contact"
-        className="border-t border-[#E2E8EF] bg-white py-16 text-[#050505] sm:py-24"
+        className="relative bg-white pt-28 pb-16 text-[#050505] sm:pt-36 sm:pb-24"
       >
+        {/* Architectural separation line + 'FIND US' figure seated flush along the divider */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[4px] -translate-y-1/2 bg-[#036E8E] sm:h-[4.5px] lg:h-[5px]"
+        />
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <img
+            src="/images/contact-find-us.webp"
+            alt="Property advisor looking ahead holding a Find Us sign on the enquiries section divider"
+            width={337}
+            height={525}
+            loading="lazy"
+            decoding="async"
+            className="w-[144px] -translate-y-[60.1%] select-none sm:ml-4 sm:w-[172px] lg:ml-0 lg:w-[196px]"
+          />
+        </div>
+
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-10 max-w-2xl space-y-3">
             <div className="flex items-center gap-3">
