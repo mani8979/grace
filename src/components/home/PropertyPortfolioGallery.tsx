@@ -108,7 +108,20 @@ export function PropertyPortfolioGallery({
 }: PropertyPortfolioGalleryProps) {
   const navigate = useNavigate();
   const sectionRef = useRef<HTMLDivElement | null>(null);
+  const desktopDeckRef = useRef<HTMLDivElement | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
+  const activeDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    triggered: boolean;
+  } | null>(null);
+  const suppressClickUntilRef = useRef<number>(0);
+  const lastSwipeTsRef = useRef<number>(0);
+  const touchSwipeRef = useRef<{ startX: number; startY: number; triggered: boolean } | null>(null);
+  const wheelAccumRef = useRef<number>(0);
+  const wheelLastTsRef = useRef<number>(0);
+  const wheelCooldownUntilRef = useRef<number>(0);
   // Monotonic cursor preserves stable DOM keys across steps so cards glide smoothly from slot to slot
   const [cursor, setCursor] = useState(0);
   const [inView, setInView] = useState(false);
@@ -184,6 +197,181 @@ export function PropertyPortfolioGallery({
     },
     [count, handlePrev, handleNext]
   );
+
+  // Horizontal touchpad / Shift+Wheel side scrolling for touch laptops & desktop trackpads
+  useEffect(() => {
+    const deck = desktopDeckRef.current;
+    if (!deck || count <= 1) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      const isHorizontalIntent =
+        (absX > 1.5 && absX >= absY * 1.05) || (e.shiftKey && absY > 1.5);
+      if (!isHorizontalIntent) return;
+
+      e.preventDefault();
+      const now = Date.now();
+      if (now < wheelCooldownUntilRef.current) {
+        wheelLastTsRef.current = now;
+        return;
+      }
+
+      if (now - wheelLastTsRef.current > 180) {
+        wheelAccumRef.current = 0;
+      }
+      wheelLastTsRef.current = now;
+
+      const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 240 : 1;
+      const rawDelta = absX >= absY ? e.deltaX : e.deltaY;
+      wheelAccumRef.current += rawDelta * scale;
+
+      if (Math.abs(wheelAccumRef.current) >= 32) {
+        stepCursorBy(wheelAccumRef.current > 0 ? 1 : -1);
+        wheelAccumRef.current = 0;
+        wheelCooldownUntilRef.current = now + 360;
+      }
+    };
+
+    deck.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      deck.removeEventListener('wheel', handleWheel);
+    };
+  }, [count, loading, error, stepCursorBy]);
+
+  const triggerSwipe = useCallback(
+    (delta: number) => {
+      const now = Date.now();
+      if (now - lastSwipeTsRef.current < 240) return;
+      lastSwipeTsRef.current = now;
+      suppressClickUntilRef.current = now + 450;
+      stepCursorBy(delta);
+    },
+    [stepCursorBy]
+  );
+
+  // Touchscreen swipe & mouse/pen horizontal drag on desktop/tablet carousel deck
+  useEffect(() => {
+    const handleWindowPointerMove = (e: PointerEvent) => {
+      const drag = activeDragRef.current;
+      if (!drag || drag.pointerId !== e.pointerId || drag.triggered) return;
+
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx) * 1.35) {
+        // User is scrolling vertically; release horizontal tracking
+        activeDragRef.current = null;
+        return;
+      }
+
+      if (Math.abs(dx) >= 36 && Math.abs(dx) >= Math.abs(dy) * 1.1) {
+        drag.triggered = true;
+        triggerSwipe(dx < 0 ? 1 : -1);
+      }
+    };
+
+    const handleWindowPointerUp = (e: PointerEvent) => {
+      const drag = activeDragRef.current;
+      if (!drag || drag.pointerId !== e.pointerId) return;
+
+      if (!drag.triggered) {
+        const dx = e.clientX - drag.startX;
+        const dy = e.clientY - drag.startY;
+        if (Math.abs(dx) >= 30 && Math.abs(dx) >= Math.abs(dy) * 1.1) {
+          triggerSwipe(dx < 0 ? 1 : -1);
+        } else if (Math.abs(dx) > 12) {
+          suppressClickUntilRef.current = Date.now() + 250;
+        }
+      }
+      activeDragRef.current = null;
+    };
+
+    const handleWindowPointerCancel = (e: PointerEvent) => {
+      const drag = activeDragRef.current;
+      if (drag && drag.pointerId === e.pointerId) {
+        activeDragRef.current = null;
+      }
+    };
+
+    window.addEventListener('pointermove', handleWindowPointerMove);
+    window.addEventListener('pointerup', handleWindowPointerUp);
+    window.addEventListener('pointercancel', handleWindowPointerCancel);
+    return () => {
+      window.removeEventListener('pointermove', handleWindowPointerMove);
+      window.removeEventListener('pointerup', handleWindowPointerUp);
+      window.removeEventListener('pointercancel', handleWindowPointerCancel);
+    };
+  }, [triggerSwipe]);
+
+  const handleDeckTouchStart = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      if (count <= 1 || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      touchSwipeRef.current = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        triggered: false,
+      };
+    },
+    [count]
+  );
+
+  const handleDeckTouchMove = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      const state = touchSwipeRef.current;
+      if (!state || state.triggered || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const dx = touch.clientX - state.startX;
+      const dy = touch.clientY - state.startY;
+      if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx) * 1.35) {
+        touchSwipeRef.current = null;
+        return;
+      }
+      if (Math.abs(dx) >= 36 && Math.abs(dx) >= Math.abs(dy) * 1.1) {
+        state.triggered = true;
+        triggerSwipe(dx < 0 ? 1 : -1);
+      }
+    },
+    [triggerSwipe]
+  );
+
+  const handleDeckTouchEnd = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      const state = touchSwipeRef.current;
+      if (!state) return;
+      if (!state.triggered && e.changedTouches.length > 0) {
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - state.startX;
+        const dy = touch.clientY - state.startY;
+        if (Math.abs(dx) >= 30 && Math.abs(dx) >= Math.abs(dy) * 1.1) {
+          triggerSwipe(dx < 0 ? 1 : -1);
+        }
+      }
+      touchSwipeRef.current = null;
+    },
+    [triggerSwipe]
+  );
+
+  const handleDeckPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (count <= 1) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      activeDragRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        triggered: false,
+      };
+    },
+    [count]
+  );
+
+  const handleDeckClickCapture = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (Date.now() < suppressClickUntilRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, []);
 
   // Sync mobile active index indicator while finger-swiping
   const handleMobileScroll = useCallback(() => {
@@ -307,7 +495,20 @@ export function PropertyPortfolioGallery({
       }`}
     >
       {/* DESKTOP & TABLET: Layered Overlapping Architectural Portfolio Gallery with Continuous Physical Glide */}
-      <div className="relative hidden h-[520px] items-center justify-center overflow-x-clip py-4 md:flex lg:h-[565px] xl:h-[590px]">
+      <div
+        ref={desktopDeckRef}
+        onPointerDown={handleDeckPointerDown}
+        onTouchStart={handleDeckTouchStart}
+        onTouchMove={handleDeckTouchMove}
+        onTouchEnd={handleDeckTouchEnd}
+        onTouchCancel={() => {
+          touchSwipeRef.current = null;
+        }}
+        onClickCapture={handleDeckClickCapture}
+        onDragStart={(e) => e.preventDefault()}
+        style={{ touchAction: 'pan-y', overscrollBehaviorX: 'contain' }}
+        className="relative hidden h-[520px] select-none items-center justify-center overflow-x-clip py-4 md:flex lg:h-[565px] xl:h-[590px]"
+      >
         {desktopSlots.map((slot) => {
           const isCenter = slot.offset === 0;
           const isOuterWing = Math.abs(slot.offset) >= 2;
@@ -594,7 +795,11 @@ export function PropertyPortfolioGallery({
           ref={mobileTrackRef}
           onScroll={handleMobileScroll}
           className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 pt-1"
-          style={{ WebkitOverflowScrolling: 'touch' }}
+          style={{
+            WebkitOverflowScrolling: 'touch',
+            touchAction: 'pan-x pan-y',
+            overscrollBehaviorX: 'contain',
+          }}
         >
           {properties.map((prop, idx) => {
             const isActive = idx === activeIndex;

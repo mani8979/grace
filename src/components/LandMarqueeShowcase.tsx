@@ -283,10 +283,12 @@ export function LandMarqueeShowcase() {
           ) : (
             <div
               ref={scrollerRef}
+              onDragStart={(e) => e.preventDefault()}
               className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               style={{
                 WebkitOverflowScrolling: 'touch',
                 touchAction: 'pan-x pan-y',
+                overscrollBehaviorX: 'contain',
               }}
             >
               {items.map((item, idx) => (
