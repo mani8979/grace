@@ -20,6 +20,10 @@ export function HomeLocationPinsOverlay({
   onSelectLocation,
 }: HomeLocationPinsOverlayProps) {
   const pinRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const pillRefs = useRef<Record<string, HTMLSpanElement | null>>({});
+  const stemRefs = useRef<Record<string, HTMLSpanElement | null>>({});
+  const placementRefs = useRef<Record<string, string>>({});
 
   useEffect(() => {
     if (!viewer || viewer.isDestroyed() || !visible || !locations.length) return;
@@ -31,12 +35,39 @@ export function HomeLocationPinsOverlay({
 
     let cachedW = viewer.scene.canvas.clientWidth || window.innerWidth;
     let cachedH = viewer.scene.canvas.clientHeight || window.innerHeight;
+    // Measure pill dimensions once cleanly and refresh only on resize or location list change
+    const measuredDims = new Map<string, { w: number; h: number }>();
+    const measurePills = () => {
+      measuredDims.clear();
+      locations.forEach((loc) => {
+        const pill = pillRefs.current[loc.id];
+        if (!pill) return;
+        const w = pill.offsetWidth;
+        const h = pill.offsetHeight;
+        if (w > 0 && h > 0) {
+          measuredDims.set(loc.id, { w, h });
+        }
+      });
+    };
+
     const ro = new ResizeObserver(() => {
       if (viewer.isDestroyed()) return;
       cachedW = viewer.scene.canvas.clientWidth || window.innerWidth;
       cachedH = viewer.scene.canvas.clientHeight || window.innerHeight;
+      measurePills();
     });
     ro.observe(viewer.scene.canvas);
+    measurePills();
+
+    interface ScreenBox {
+      left: number;
+      right: number;
+      top: number;
+      bottom: number;
+    }
+
+    const boxesOverlap = (a: ScreenBox, b: ScreenBox) =>
+      a.left - 8 < b.right && a.right + 8 > b.left && a.top - 6 < b.bottom && a.bottom + 6 > b.top;
 
     const updatePositions = () => {
       if (viewer.isDestroyed()) return;
@@ -50,9 +81,19 @@ export function HomeLocationPinsOverlay({
           ? new Cesium.EllipsoidalOccluder(Cesium.Ellipsoid.WGS84, viewer.camera.positionWC)
           : null;
 
+      if (measuredDims.size < locations.length) {
+        measurePills();
+      }
+
+      const topSafe = 68;
+      const bottomSafe = width < 640 ? 128 : 94;
+      const placedBoxes: ScreenBox[] = [];
+
       locations.forEach((loc, idx) => {
         const el = pinRefs.current[loc.id];
-        if (!el) return;
+        const btn = buttonRefs.current[loc.id];
+        const stem = stemRefs.current[loc.id];
+        if (!el || !btn || !stem) return;
 
         const worldPos = worldPositions[idx];
         if (occluder && !occluder.isPointVisible(worldPos)) {
@@ -74,6 +115,73 @@ export function HomeLocationPinsOverlay({
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
           return;
+        }
+
+        const dims = measuredDims.get(loc.id) ?? {
+          w: width < 640 ? 164 : 196,
+          h: width < 640 ? 30 : 34,
+        };
+        const halfW = dims.w * 0.5;
+        const pillH = dims.h;
+        const dotRadius = 6;
+
+        const makeBox = (dir: 'up' | 'down', stemPx: number): ScreenBox =>
+          dir === 'up'
+            ? {
+                left: win.x - halfW,
+                right: win.x + halfW,
+                top: win.y - dotRadius - stemPx - pillH,
+                bottom: win.y - dotRadius - stemPx,
+              }
+            : {
+                left: win.x - halfW,
+                right: win.x + halfW,
+                top: win.y + dotRadius + stemPx,
+                bottom: win.y + dotRadius + stemPx + pillH,
+              };
+
+        const candidates: Array<{ dir: 'up' | 'down'; stemPx: number; key: string }> = [
+          { dir: 'up', stemPx: 14, key: 'up:14' },
+          { dir: 'down', stemPx: 14, key: 'down:14' },
+          { dir: 'up', stemPx: 54, key: 'up:54' },
+          { dir: 'down', stemPx: 54, key: 'down:54' },
+        ];
+
+        let chosen = candidates[0];
+        let chosenBox = makeBox(chosen.dir, chosen.stemPx);
+
+        for (const cand of candidates) {
+          const box = makeBox(cand.dir, cand.stemPx);
+          const insideY = box.top >= topSafe && box.bottom <= height - bottomSafe;
+          const overlaps = placedBoxes.some((placed) => boxesOverlap(box, placed));
+          if (insideY && !overlaps) {
+            chosen = cand;
+            chosenBox = box;
+            break;
+          }
+        }
+
+        // If all bounded slots overlapped, still pick non-overlapping slot preferring alternating up/down
+        if (placedBoxes.some((placed) => boxesOverlap(chosenBox, placed))) {
+          for (const cand of candidates) {
+            const box = makeBox(cand.dir, cand.stemPx);
+            if (!placedBoxes.some((placed) => boxesOverlap(box, placed))) {
+              chosen = cand;
+              chosenBox = box;
+              break;
+            }
+          }
+        }
+
+        placedBoxes.push(chosenBox);
+
+        if (placementRefs.current[loc.id] !== chosen.key) {
+          placementRefs.current[loc.id] = chosen.key;
+          btn.dataset.placement = chosen.dir;
+          btn.style.flexDirection = chosen.dir === 'down' ? 'column-reverse' : 'column';
+          btn.style.transform =
+            chosen.dir === 'down' ? 'translate(-50%, -6px)' : 'translate(-50%, calc(-100% + 6px))';
+          stem.style.height = `${chosen.stemPx}px`;
         }
 
         el.style.transform = `translate3d(${win.x.toFixed(1)}px, ${win.y.toFixed(1)}px, 0)`;
@@ -116,7 +224,11 @@ export function HomeLocationPinsOverlay({
             }}
           >
             <button
+              ref={(el) => {
+                buttonRefs.current[loc.id] = el;
+              }}
               type="button"
+              data-placement="up"
               onClick={(e) => {
                 e.stopPropagation();
                 onSelectLocation(loc);
@@ -125,11 +237,17 @@ export function HomeLocationPinsOverlay({
               onFocus={() => onHoverLocation(loc.id)}
               title={`Load ${loc.ventureTitle} (${loc.name})`}
               aria-label={`${loc.code} ${loc.name} — Click to load property`}
-              style={{ transform: 'translate(-50%, calc(-100% + 6px))' }}
-              className="group flex flex-col items-center focus:outline-none"
+              style={{
+                flexDirection: 'column',
+                transform: 'translate(-50%, calc(-100% + 6px))',
+              }}
+              className="group flex items-center focus:outline-none"
             >
               {/* Floating Numbered Location Pill */}
               <span
+                ref={(el) => {
+                  pillRefs.current[loc.id] = el;
+                }}
                 className={`flex items-center gap-2 rounded-lg border px-2 py-1 text-left transition-all duration-200 sm:px-2.5 sm:py-1.5 ${
                   isHighlighted
                     ? 'scale-[1.03] border-[#38BDF8] bg-[#0B6AB0] text-white shadow-[0_10px_28px_rgba(11,106,176,0.58)]'
@@ -161,7 +279,11 @@ export function HomeLocationPinsOverlay({
 
               {/* Vertical Connector Tick */}
               <span
-                className={`h-3 w-[1.5px] transition-colors ${
+                ref={(el) => {
+                  stemRefs.current[loc.id] = el;
+                }}
+                style={{ height: '14px' }}
+                className={`w-[1.5px] transition-colors ${
                   isHighlighted ? 'bg-[#7DD3FC]' : 'bg-white/90 group-hover:bg-[#7DD3FC]'
                 }`}
               />

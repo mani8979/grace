@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from './ResponsivePicture';
 
 interface LandShowcaseItem {
+  id: string;
   code: string;
   title: string;
   subtitle: string;
@@ -12,68 +14,85 @@ interface LandShowcaseItem {
   to: string;
 }
 
-const LAND_SHOWCASE_ITEMS: LandShowcaseItem[] = [
-  {
-    code: '01',
-    title: 'North Vizag Plotted Development',
-    subtitle: 'North Visakhapatnam · Gated Plotted Layout',
-    tag: 'Ongoing',
-    image: '/images/hero-plotted-layout.jpg',
-    to: '/properties/north-vizag-plotted-development',
-  },
-  {
-    code: '02',
-    title: 'Vizag Residential Layout',
-    subtitle: 'Coastal Visakhapatnam · Residential Plots',
-    tag: 'Upcoming',
-    image: '/images/vizag-corridor-aerial.jpg',
-    to: '/properties/vizag-residential-layout',
-  },
-  {
-    code: '03',
-    title: 'Suburban Residential Development',
-    subtitle: 'Suburban Visakhapatnam · Planned Layout',
-    tag: 'Completed',
-    image: '/images/layout-internal-avenue.jpg',
-    to: '/properties/suburban-residential-development',
-  },
-  {
-    code: '04',
-    title: 'Road Formation & Grading',
-    subtitle: 'Sub-Base Earthworks & Kerbs · Vizag Terrain',
-    tag: 'Site Progress',
-    image: '/images/site-progress-earthworks.jpg',
-    to: '/land-development',
-  },
-  {
-    code: '05',
-    title: 'Parks & Green Open Spaces',
-    subtitle: 'Walkways, Shade & Landscaped Buffers',
-    tag: 'Layout Standard',
-    image: '/images/layout-green-park.jpg',
-    to: '/gallery',
-  },
-  {
-    code: '06',
-    title: 'Architectural Entry & Stone',
-    subtitle: 'Gated Layout Access & Perimeter Boundaries',
-    tag: 'Site Identity',
-    image: '/images/layout-entrance-portal.jpg',
-    to: '/properties',
-  },
-];
+const COUNT_WORDS: Record<number, string> = {
+  1: 'One',
+  2: 'Two',
+  3: 'Three',
+  4: 'Four',
+  5: 'Five',
+  6: 'Six',
+  7: 'Seven',
+  8: 'Eight',
+  9: 'Nine',
+  10: 'Ten',
+  11: 'Eleven',
+  12: 'Twelve',
+};
+
+function formatCountLabel(count: number): { title: string; lower: string } {
+  const label = COUNT_WORDS[count] ?? String(count);
+  return { title: label, lower: label.toLowerCase() };
+}
 
 export function LandMarqueeShowcase() {
+  const { properties, loading } = useSiteData();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLAnchorElement | null>>([]);
 
+  const items: LandShowcaseItem[] = useMemo(
+    () =>
+      properties.map((property, idx) => {
+        const locationLabel = property.location || property.corridorFilter || 'Visakhapatnam, AP';
+        const subtitle = [locationLabel, property.category].filter(Boolean).join(' · ');
+        const tag = property.developmentStatus || property.status || 'Planned Layout';
+        const fallbackImg = property.gallery?.find((g) => g.src)?.src || '/images/hero-plotted-layout.jpg';
+        return {
+          id: property.id || property.slug || `land-${idx}`,
+          code: String(idx + 1).padStart(2, '0'),
+          title: property.title,
+          subtitle,
+          tag,
+          image: property.heroImage || fallbackImg,
+          to: property.slug ? `/properties/${property.slug}` : '/properties',
+        };
+      }),
+    [properties]
+  );
+
+  const count = items.length;
+  const { title: countTitle, lower: countLower } = formatCountLabel(count);
+  const isInitialLoading = loading && count === 0;
+
+  const headingFirstLine = isInitialLoading
+    ? 'Planned'
+    : count === 0
+      ? 'Upcoming'
+      : `${countTitle} Planned`;
+  const headingHighlight = count === 1 ? 'Land Horizon' : 'Land Horizons';
+  const headingDescription = isInitialLoading
+    ? 'Loading our planned residential layouts and plotted developments across Visakhapatnam.'
+    : count === 0
+      ? 'Explore plotted residential layouts and upcoming land developments across Visakhapatnam growth corridors.'
+      : count === 1
+        ? 'Explore our planned land development in Visakhapatnam—from coastal growth corridor connectivity to residential layout details.'
+        : `Scroll to glide through all ${countLower} planned land developments—from coastal growth corridors to plotted residential avenues.`;
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(true);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  useEffect(() => {
+    cardRefs.current.length = count;
+    setActiveIndex((prev) => (count === 0 ? 0 : Math.min(prev, count - 1)));
+  }, [count]);
 
   const syncScrollState = useCallback(() => {
     const el = scrollerRef.current;
-    if (!el) return;
+    if (!el || count === 0) {
+      setCanScrollPrev(false);
+      setCanScrollNext(false);
+      return;
+    }
 
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
     const nextPrev = el.scrollLeft > 8;
@@ -81,8 +100,16 @@ export function LandMarqueeShowcase() {
     setCanScrollPrev((p) => (p === nextPrev ? p : nextPrev));
     setCanScrollNext((p) => (p === nextNext ? p : nextNext));
 
-    // Track nearest snapped card using offsetLeft relative to scroller (no forced card rects)
-    const targetLeft = el.scrollLeft + el.offsetLeft;
+    if (maxScroll <= 8) return;
+
+    // Interpolate target x from first card to last card so even rightmost cards track accurately
+    const firstCard = cardRefs.current[0];
+    const lastCard = cardRefs.current[count - 1];
+    const firstLeft = firstCard ? firstCard.offsetLeft : el.offsetLeft;
+    const lastLeft = lastCard ? lastCard.offsetLeft : el.offsetLeft + maxScroll;
+    const scrollRatio = Math.max(0, Math.min(1, el.scrollLeft / maxScroll));
+    const targetLeft = firstLeft + scrollRatio * Math.max(0, lastLeft - firstLeft);
+
     let closestIdx = 0;
     let closestDist = Number.POSITIVE_INFINITY;
     cardRefs.current.forEach((card, idx) => {
@@ -94,7 +121,7 @@ export function LandMarqueeShowcase() {
       }
     });
     setActiveIndex((p) => (p === closestIdx ? p : closestIdx));
-  }, []);
+  }, [count]);
 
   useEffect(() => {
     syncScrollState();
@@ -117,19 +144,24 @@ export function LandMarqueeShowcase() {
     };
   }, [syncScrollState]);
 
-  const scrollToIndex = useCallback((idx: number) => {
-    const clamped = Math.max(0, Math.min(LAND_SHOWCASE_ITEMS.length - 1, idx));
-    const el = scrollerRef.current;
-    const targetCard = cardRefs.current[clamped];
-    if (!el || !targetCard) return;
+  const scrollToIndex = useCallback(
+    (idx: number) => {
+      if (count === 0) return;
+      const clamped = Math.max(0, Math.min(count - 1, idx));
+      const el = scrollerRef.current;
+      const targetCard = cardRefs.current[clamped];
+      if (!el || !targetCard) return;
 
-    const targetLeft = Math.max(0, targetCard.offsetLeft - el.offsetLeft);
-    el.scrollTo({
-      left: targetLeft,
-      behavior: 'smooth',
-    });
-    setActiveIndex(clamped);
-  }, []);
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      const targetLeft = Math.max(0, Math.min(maxScroll, targetCard.offsetLeft - el.offsetLeft));
+      el.scrollTo({
+        left: targetLeft,
+        behavior: 'smooth',
+      });
+      setActiveIndex(clamped);
+    },
+    [count]
+  );
 
   const handleStep = (dir: -1 | 1) => {
     scrollToIndex(activeIndex + dir);
@@ -137,7 +169,7 @@ export function LandMarqueeShowcase() {
 
   return (
     <section
-      aria-label="Six Land Developments and Layout Showcase"
+      aria-label={`${headingFirstLine} ${headingHighlight} Across Vizag`}
       className="relative bg-white pt-14 pb-40 sm:pt-20 sm:pb-44 lg:pt-20 lg:pb-36"
     >
       <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10">
@@ -152,13 +184,13 @@ export function LandMarqueeShowcase() {
 
           <div className="flex flex-col items-start gap-2">
             <h2 className="font-heading text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-[#1C2733] sm:text-4xl xl:text-[46px]">
-              Six Planned
+              {headingFirstLine}
             </h2>
             <span
               style={{ color: '#FFFFFF' }}
               className="inline-block rounded-lg border-l-4 border-[#20B7D5] bg-[#1264A0] px-4 py-1.5 font-heading text-2xl font-semibold tracking-[-0.015em] text-white shadow-sm sm:px-5 sm:py-2 sm:text-3xl xl:text-[34px]"
             >
-              Land Horizons
+              {headingHighlight}
             </span>
             <p className="font-heading text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-[#1C2733] sm:text-4xl xl:text-[44px]">
               Across Vizag
@@ -166,119 +198,144 @@ export function LandMarqueeShowcase() {
           </div>
 
           <p className="max-w-sm text-[13px] leading-relaxed text-[#55565A] sm:text-[14px]">
-            Scroll to glide through all six land development views—from coastal growth corridors to
-            paved layout avenues.
+            {headingDescription}
           </p>
 
           {/* Compact Scrollable Side Index + Desktop Arrows */}
-          <div className="mt-2 flex flex-col gap-3">
-            <div
-              className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible"
-              style={{ scrollbarWidth: 'none' }}
-              aria-label="Jump to land showcase item"
-            >
-              {LAND_SHOWCASE_ITEMS.map((item, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={item.code}
-                    type="button"
-                    onClick={() => scrollToIndex(idx)}
-                    className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold tracking-wide transition ${
-                      isActive
-                        ? 'border-[#1264A0] bg-[#1264A0] text-white shadow-sm'
-                        : 'border-[#E2E8EF] bg-[#F7F9FB] text-[#55565A] hover:border-[#1264A0]/40 hover:text-[#1264A0]'
-                    }`}
-                  >
-                    {item.code}
-                  </button>
-                );
-              })}
-            </div>
+          {count > 0 && (
+            <div className="mt-2 flex flex-col gap-3">
+              <div
+                className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible"
+                style={{ scrollbarWidth: 'none' }}
+                aria-label="Jump to land showcase item"
+              >
+                {items.map((item, idx) => {
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => scrollToIndex(idx)}
+                      className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold tracking-wide transition ${
+                        isActive
+                          ? 'border-[#1264A0] bg-[#1264A0] text-white shadow-sm'
+                          : 'border-[#E2E8EF] bg-[#F7F9FB] text-[#55565A] hover:border-[#1264A0]/40 hover:text-[#1264A0]'
+                      }`}
+                    >
+                      {item.code}
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Laptop / Desktop Arrow Navigation */}
-            <div className="hidden items-center gap-3 pt-1 lg:flex">
-              <button
-                type="button"
-                onClick={() => handleStep(-1)}
-                disabled={!canScrollPrev}
-                aria-label="Previous land showcase card"
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[#1264A0]/25 bg-white text-[#1264A0] shadow-sm transition hover:border-[#1264A0] hover:bg-[#1264A0] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1264A0]"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleStep(1)}
-                disabled={!canScrollNext}
-                aria-label="Next land showcase card"
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[#1264A0]/25 bg-white text-[#1264A0] shadow-sm transition hover:border-[#1264A0] hover:bg-[#1264A0] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1264A0]"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-              <span className="ml-1 font-mono text-xs font-medium tracking-wider text-[#55565A]">
-                {String(activeIndex + 1).padStart(2, '0')} / {String(LAND_SHOWCASE_ITEMS.length).padStart(2, '0')}
-              </span>
+              {/* Laptop / Desktop Arrow Navigation */}
+              <div className="hidden items-center gap-3 pt-1 lg:flex">
+                <button
+                  type="button"
+                  onClick={() => handleStep(-1)}
+                  disabled={activeIndex <= 0 && !canScrollPrev}
+                  aria-label="Previous land showcase card"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#1264A0]/25 bg-white text-[#1264A0] shadow-sm transition hover:border-[#1264A0] hover:bg-[#1264A0] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1264A0]"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStep(1)}
+                  disabled={activeIndex >= count - 1 && !canScrollNext}
+                  aria-label="Next land showcase card"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#1264A0]/25 bg-white text-[#1264A0] shadow-sm transition hover:border-[#1264A0] hover:bg-[#1264A0] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1264A0]"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+                <span className="ml-1 font-mono text-xs font-medium tracking-wider text-[#55565A]">
+                  {String(activeIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Native Smooth Horizontal Scroll Track (Swipe on Mobile, Arrows or Scroll on Laptop) */}
         <div className="relative min-w-0 flex-1">
-          <div
-            ref={scrollerRef}
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            style={{
-              WebkitOverflowScrolling: 'touch',
-              touchAction: 'pan-x pan-y',
-            }}
-          >
-            {LAND_SHOWCASE_ITEMS.map((item, idx) => (
-              <Link
-                key={item.code}
-                ref={(node) => {
-                  cardRefs.current[idx] = node;
-                }}
-                to={item.to}
-                className="group relative h-[320px] w-[84vw] shrink-0 snap-start overflow-hidden rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] shadow-[0_12px_32px_rgba(22,75,120,0.08)] transition-all duration-300 hover:border-[#1264A0]/50 hover:shadow-[0_18px_42px_rgba(22,75,120,0.14)] sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px]"
-              >
-                <ResponsivePicture
-                  src={item.image}
-                  alt={item.title}
-                  sizes="(max-width: 640px) 84vw, (max-width: 1024px) 46vw, 440px"
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+          {isInitialLoading ? (
+            <div className="flex gap-4 overflow-hidden pb-3 pt-1 sm:gap-6">
+              {[0, 1].map((skeletonIdx) => (
+                <div
+                  key={skeletonIdx}
+                  className="h-[320px] w-[84vw] shrink-0 animate-pulse rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px]"
                 />
+              ))}
+            </div>
+          ) : count === 0 ? (
+            <div className="flex h-[280px] flex-col items-center justify-center gap-4 rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] p-8 text-center">
+              <p className="font-heading text-xl font-semibold text-[#1C2733]">
+                No plotted developments published yet
+              </p>
+              <Link
+                to="/properties"
+                className="inline-flex items-center gap-2 rounded-full bg-[#1264A0] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#164B78]"
+              >
+                <span>View Properties Page</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          ) : (
+            <div
+              ref={scrollerRef}
+              className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={{
+                WebkitOverflowScrolling: 'touch',
+                touchAction: 'pan-x pan-y',
+              }}
+            >
+              {items.map((item, idx) => (
+                <Link
+                  key={item.id}
+                  ref={(node) => {
+                    cardRefs.current[idx] = node;
+                  }}
+                  to={item.to}
+                  className="group relative h-[320px] w-[84vw] shrink-0 snap-start overflow-hidden rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] shadow-[0_12px_32px_rgba(22,75,120,0.08)] transition-all duration-300 hover:border-[#1264A0]/50 hover:shadow-[0_18px_42px_rgba(22,75,120,0.14)] sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px]"
+                >
+                  <ResponsivePicture
+                    src={item.image}
+                    alt={item.title}
+                    sizes="(max-width: 640px) 84vw, (max-width: 1024px) 46vw, 440px"
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  />
 
-                {/* Top Badge Strip */}
-                <div className="absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
-                  <span className="rounded-full border border-[#E2E8EF] bg-white/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0] shadow-sm sm:text-[11px]">
-                    {item.code} · {item.tag}
-                  </span>
-                </div>
-
-                {/* Bottom Architectural Caption Overlay */}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D2B49]/95 via-[#164B78]/82 to-transparent p-4 pt-16 text-white sm:p-6">
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#31C6E8] sm:text-[11px]">
-                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{item.subtitle}</span>
-                  </div>
-                  <div className="mt-1.5 flex items-end justify-between gap-3">
-                    <h3
-                      style={{ color: '#FFFFFF' }}
-                      className="font-heading text-xl font-semibold leading-tight tracking-[-0.015em] text-white sm:text-2xl"
-                    >
-                      {item.title}
-                    </h3>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#164B78] shadow-sm transition-colors group-hover:bg-[#31C6E8] group-hover:text-white sm:px-4 sm:py-2 sm:text-[12px]">
-                      <span>Explore</span>
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  {/* Top Badge Strip */}
+                  <div className="absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
+                    <span className="rounded-full border border-[#E2E8EF] bg-white/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0] shadow-sm sm:text-[11px]">
+                      {item.code} · {item.tag}
                     </span>
                   </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+
+                  {/* Bottom Architectural Caption Overlay */}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D2B49]/95 via-[#164B78]/82 to-transparent p-4 pt-16 text-white sm:p-6">
+                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#31C6E8] sm:text-[11px]">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{item.subtitle}</span>
+                    </div>
+                    <div className="mt-1.5 flex items-end justify-between gap-3">
+                      <h3
+                        style={{ color: '#FFFFFF' }}
+                        className="font-heading text-xl font-semibold leading-tight tracking-[-0.015em] text-white sm:text-2xl"
+                      >
+                        {item.title}
+                      </h3>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#164B78] shadow-sm transition-colors group-hover:bg-[#31C6E8] group-hover:text-white sm:px-4 sm:py-2 sm:text-[12px]">
+                        <span>Explore</span>
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

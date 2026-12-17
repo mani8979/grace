@@ -51,6 +51,47 @@ function formatAltitude(altMeters: number): string {
   return `${Math.round(altMeters)} m`;
 }
 
+function PropertyPinNumberButtons({
+  locations,
+  activeId,
+  onSelect,
+}: {
+  locations: HomeCorridorPin[];
+  activeId?: string;
+  onSelect: (loc: HomeCorridorPin) => void;
+}) {
+  if (locations.length === 0) return null;
+
+  return (
+    <div
+      className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto"
+      role="group"
+      aria-label="Select property by number to load plots"
+    >
+      {locations.map((loc) => {
+        const isActive = loc.id === activeId;
+        return (
+          <button
+            key={loc.id}
+            type="button"
+            onClick={() => onSelect(loc)}
+            title={`${loc.code} · ${loc.ventureTitle} (${loc.totalPlots > 0 ? `${loc.totalPlots} plots` : loc.status})`}
+            aria-label={`Load plots for ${loc.code} ${loc.ventureTitle}`}
+            aria-pressed={isActive}
+            className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg border px-2 font-mono text-xs font-semibold transition sm:min-h-[34px] sm:min-w-[34px] sm:px-2.5 ${
+              isActive
+                ? 'border-[#31C6E8] bg-[#31C6E8]/20 text-white shadow-[0_0_12px_rgba(49,198,232,0.3)]'
+                : 'border-white/20 bg-white/5 text-white/80 hover:border-[#31C6E8]/60 hover:bg-[#0B6AB0]/50 hover:text-white'
+            }`}
+          >
+            {loc.code}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function HomeJourneyHUD({
   visible,
   scrollProgress,
@@ -294,30 +335,44 @@ export function HomeJourneyHUD({
       <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-3">
         {isPropertyLoaded && selectedLocation ? (
           <>
-            {/* Compact Mobile Single-Row Footer Bar */}
-            <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#050505]/80 px-3.5 py-2.5 text-xs text-white backdrop-blur-md sm:hidden">
-              <span className="inline-flex items-center gap-1.5 truncate text-white/85">
-                <Layers className="h-3.5 w-3.5 shrink-0 text-[#31C6E8]" />
-                {loadingPlots ? (
-                  <span>Loading plots…</span>
-                ) : plots.length > 0 ? (
-                  <span>
-                    <strong className="text-white">{plots.length}</strong> Plots ·{' '}
-                    <span className="text-[#4ADE80]">{availableCount} Avail</span>
-                  </span>
-                ) : (
-                  <span>{selectedLocation.availabilityStatus} · Boundary View</span>
+            {/* Compact Mobile Footer Bar (Plot Summary + Property Number Switcher) */}
+            <div className="pointer-events-auto flex w-full flex-col gap-2 rounded-2xl border border-white/15 bg-[#050505]/80 px-3.5 py-2.5 text-xs text-white backdrop-blur-md sm:hidden">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 truncate text-white/85">
+                  <Layers className="h-3.5 w-3.5 shrink-0 text-[#31C6E8]" />
+                  {loadingPlots ? (
+                    <span>Loading plots…</span>
+                  ) : plots.length > 0 ? (
+                    <span>
+                      <strong className="text-white">{plots.length}</strong> Plots ·{' '}
+                      <span className="text-[#4ADE80]">{availableCount} Avail</span>
+                    </span>
+                  ) : (
+                    <span>{selectedLocation.availabilityStatus} · Boundary View</span>
+                  )}
+                </span>
+                {!hideScrollBelow && (
+                  <button
+                    type="button"
+                    onClick={onScrollBelow}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white sm:min-h-0"
+                  >
+                    <span>Sections</span>
+                    <ChevronDown className="h-3 w-3 text-[#31C6E8]" />
+                  </button>
                 )}
-              </span>
-              {!hideScrollBelow && (
-                <button
-                  type="button"
-                  onClick={onScrollBelow}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white sm:min-h-0"
-                >
-                  <span>Sections</span>
-                  <ChevronDown className="h-3 w-3 text-[#31C6E8]" />
-                </button>
+              </div>
+              {locations.length > 1 && (
+                <div className="flex items-center gap-2 border-t border-white/10 pt-2">
+                  <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-white/55">
+                    Plots:
+                  </span>
+                  <PropertyPinNumberButtons
+                    locations={locations}
+                    activeId={selectedLocation.id}
+                    onSelect={onSelectLocation}
+                  />
+                </div>
               )}
             </div>
 
@@ -368,7 +423,7 @@ export function HomeJourneyHUD({
             </div>
           </>
         ) : inLocationsOverview ? (
-          <div className="pointer-events-auto flex w-full items-center justify-between gap-2.5 rounded-2xl border border-white/15 bg-[#061A30]/85 px-3 py-2.5 text-white shadow-2xl backdrop-blur-md sm:flex-wrap sm:gap-3 sm:px-4 sm:py-3">
+          <div className="pointer-events-auto flex w-full flex-col gap-2.5 rounded-2xl border border-white/15 bg-[#061A30]/85 px-3 py-2.5 text-white shadow-2xl backdrop-blur-md sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
             <div className="hidden items-start gap-2.5 sm:flex">
               <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#31C6E8]" />
               <div>
@@ -382,43 +437,67 @@ export function HomeJourneyHUD({
               </div>
             </div>
 
-            <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-wrap">
-              {activeHighlight && (
-                <button
-                  type="button"
-                  onClick={() => onSelectLocation(activeHighlight)}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 truncate rounded-lg border border-[#38BDF8]/50 bg-[#0B6AB0] px-3 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-[#142F80] sm:min-h-0 sm:flex-none sm:px-4"
-                >
-                  <span className="truncate">
-                    Load {activeHighlight.code} · {activeHighlight.name}
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+              {locations.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-white/60 sm:hidden">
+                    Properties:
                   </span>
-                </button>
+                  <PropertyPinNumberButtons
+                    locations={locations}
+                    activeId={activeHighlight?.id}
+                    onSelect={onSelectLocation}
+                  />
+                </div>
               )}
-              <button
-                type="button"
-                onClick={() => onJumpToProgress(0)}
-                className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white sm:inline-flex"
-              >
-                Back to Sky
-              </button>
-              {!hideScrollBelow && (
+
+              <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-wrap">
+                {activeHighlight && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectLocation(activeHighlight)}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 truncate rounded-lg border border-[#38BDF8]/50 bg-[#0B6AB0] px-3 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-[#142F80] sm:min-h-[34px] sm:flex-none sm:px-4"
+                  >
+                    <span className="truncate">
+                      Load {activeHighlight.code} · {activeHighlight.name}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={onScrollBelow}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3.5 py-2 text-[11px] font-medium text-white transition hover:bg-white/15 sm:min-h-0 sm:bg-white/5 sm:px-3 sm:text-white/80"
+                  onClick={() => onJumpToProgress(0)}
+                  className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white sm:inline-flex"
                 >
-                  <span>Details</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#31C6E8]" />
+                  Back to Sky
                 </button>
-              )}
+                {!hideScrollBelow && (
+                  <button
+                    type="button"
+                    onClick={onScrollBelow}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3.5 py-2 text-[11px] font-medium text-white transition hover:bg-white/15 sm:min-h-[34px] sm:bg-white/5 sm:px-3 sm:text-white/80"
+                  >
+                    <span>Details</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-[#31C6E8]" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ) : (
           <div className="pointer-events-none" />
         )}
 
-        {isPropertyLoaded ? (
+        {isPropertyLoaded && selectedLocation ? (
           <div className="pointer-events-auto hidden flex-wrap items-center gap-2 sm:flex">
+            {locations.length > 1 && (
+              <div className="flex items-center rounded-full border border-white/15 bg-[#050505]/75 px-2 py-1 backdrop-blur-md">
+                <PropertyPinNumberButtons
+                  locations={locations}
+                  activeId={selectedLocation.id}
+                  onSelect={onSelectLocation}
+                />
+              </div>
+            )}
             <button
               type="button"
               onClick={onBackToLocations}

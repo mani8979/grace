@@ -11,7 +11,7 @@ import { ResponsivePicture } from '../ResponsivePicture';
 
 /**
  * Home lower band:
- * 1. Preserved Visakhapatnam Land Showcase ("Six Planned Land Horizons Across Vizag")
+ * 1. Visakhapatnam Land Showcase (synced dynamically with live Properties section listings)
  * 2. Enquiry / Query Form
  * 3. Minimal Dark Footer linking cleanly to /about, /properties, /join, /contact
  */
