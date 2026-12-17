@@ -10,10 +10,14 @@ interface HeroCloudTransitionProps {
 }
 
 /**
- * GSAP ScrollTrigger cinematic 3D multi-layer cloud transition.
- * Clouds rise from the bottom of the Hero sunrise photo, expand with layered parallax depth,
- * temporarily envelop the screen around p = 0.44–0.56, and part smoothly away to reveal the
- * Visakhapatnam corridor map already positioned underneath — fully reversible on upward scroll.
+ * Scroll-controlled sunlit valley cloud transition (GSAP ScrollTrigger, scrub: true).
+ * Matches the Hero's warm peach-cream valley mist seamlessly:
+ *   0.00–0.05 : Clear Hero with gentle ambient lower valley mist moving softly on load.
+ *   0.05–0.36 : Valley clouds swell & rise diagonally UP from bottom-left & bottom-right toward center.
+ *   0.22–0.38 : Formations overlap & merge into one continuous atmospheric cloud bank across viewport.
+ *   0.38–0.68 : Merged cloud mass descends linearly (locked 1-to-1 to getCloudWipeCutVh), while splitting
+ *               outward to leave off the bottom-left and bottom-right edges revealing Total Visakhapatnam.
+ *   0.70–1.00 : Completely clear (opacity 0). Scrolling upward reverses smoothly.
  */
 export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTransitionProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -29,15 +33,14 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
 
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(root);
-      const farMist = q('.cloud-layer-far');
-      const midLeft = q('.cloud-layer-mid-left');
-      const midRight = q('.cloud-layer-mid-right');
-      const coreBlanket = q('.cloud-layer-core');
-      const foreLeft = q('.cloud-layer-fore-left');
-      const foreRight = q('.cloud-layer-fore-right');
+      const leftMain = q('.scloud-left-main');
+      const rightMain = q('.scloud-right-main');
+      const leftDepth = q('.scloud-left-depth');
+      const rightDepth = q('.scloud-right-depth');
+      const mergeCore = q('.scloud-merge-core');
+      const descendGroup = q('.scloud-descend-group');
 
-      // Initial resting states (completely clear over original Hero sunrise photo)
-      gsap.set([farMist, midLeft, midRight, coreBlanket, foreLeft, foreRight], {
+      gsap.set([leftMain, rightMain, leftDepth, rightDepth, mergeCore, descendGroup], {
         force3D: true,
         transformOrigin: 'center center',
       });
@@ -52,95 +55,138 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
           },
         });
         tlReduced
-          .fromTo(coreBlanket, { opacity: 0 }, { opacity: 0.96, duration: 0.34, ease: 'power1.inOut' }, 0.08)
-          .to(coreBlanket, { opacity: 0, duration: 0.24, ease: 'power1.inOut' }, 0.44)
+          .fromTo(mergeCore, { opacity: 0 }, { opacity: 0.9, duration: 0.25, ease: 'power1.inOut' }, 0.2)
+          .to(mergeCore, { opacity: 0, duration: 0.22, ease: 'power1.inOut' }, 0.48)
           .set({}, {}, 1.0);
         return;
       }
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: triggerEl,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.5,
-          invalidateOnRefresh: true,
-        },
+      const mm = gsap.matchMedia();
+
+      // Desktop & Tablet (>= 640px): Preserve verified wide diagonal sweep
+      mm.add('(min-width: 640px)', () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: triggerEl,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        // Stage 1 & 2: Light valley clouds swell & rise diagonally from bottom-left/bottom-right UP to center
+        tl.fromTo(
+          leftMain,
+          { xPercent: -72, yPercent: 56, scale: 0.86, opacity: 0 },
+          { xPercent: -4, yPercent: 0, scale: 1.2, opacity: 1, duration: 0.31, ease: 'power1.out' },
+          0.05
+        );
+        tl.fromTo(
+          rightMain,
+          { xPercent: 72, yPercent: 60, scale: 0.86, opacity: 0 },
+          { xPercent: 4, yPercent: 2, scale: 1.2, opacity: 1, duration: 0.31, ease: 'power1.out' },
+          0.05
+        );
+
+        // Slower diagonal mist depth layers (desktop/tablet)
+        tl.fromTo(
+          leftDepth,
+          { xPercent: -82, yPercent: 48, scale: 0.92, opacity: 0 },
+          { xPercent: -10, yPercent: 0, scale: 1.24, opacity: 0.92, duration: 0.33, ease: 'none' },
+          0.04
+        );
+        tl.fromTo(
+          rightDepth,
+          { xPercent: 82, yPercent: 52, scale: 0.92, opacity: 0 },
+          { xPercent: 10, yPercent: 0, scale: 1.24, opacity: 0.92, duration: 0.33, ease: 'none' },
+          0.04
+        );
+
+        // Stage 3: Soft warm-to-white valley merge cushion binds left & right seamlessly into one formation
+        tl.fromTo(
+          mergeCore,
+          { yPercent: 34, scale: 0.86, opacity: 0 },
+          { yPercent: 0, scale: 1.18, opacity: 1, duration: 0.16, ease: 'power1.inOut' },
+          0.22
+        );
+
+        // Stage 4: Merged cloud formation lifts UPWARD linearly (disappearing from bottom FIRST -> ZERO Hero peek)
+        tl.fromTo(
+          descendGroup,
+          { yPercent: 0, scale: 1.0 },
+          { yPercent: -102, scale: 1.06, duration: 0.3, ease: 'none' },
+          0.38
+        );
+
+        // Simultaneously clear from bottom center and sweep outward toward upper-left & upper-right edges
+        tl.to(leftMain, { xPercent: -52, yPercent: -14, duration: 0.28, ease: 'power1.in' }, 0.42);
+        tl.to(rightMain, { xPercent: 52, yPercent: -16, duration: 0.28, ease: 'power1.in' }, 0.42);
+        tl.to(leftDepth, { xPercent: -48, yPercent: -12, duration: 0.28, ease: 'power1.in' }, 0.42);
+        tl.to(rightDepth, { xPercent: 48, yPercent: -12, duration: 0.28, ease: 'power1.in' }, 0.42);
+
+        // Gentle fade out strictly as the clouds lift away off the top edge
+        tl.to(
+          [leftMain, rightMain, mergeCore, leftDepth, rightDepth],
+          { opacity: 0, duration: 0.06, ease: 'power1.in' },
+          0.65
+        );
+
+        // Lock total timeline duration to 1.0 exactly so timestamps match scrollProgress 1-to-1
+        tl.set({}, {}, 1.0);
       });
 
-      // Layer 1: Distant horizon mist bank rises gently from bottom edge
-      tl.fromTo(
-        farMist,
-        { yPercent: 95, xPercent: -6, scale: 1.15, opacity: 0 },
-        { yPercent: 14, xPercent: 2, scale: 1.48, opacity: 0.88, duration: 0.32, ease: 'power1.out' },
-        0.04
-      ).to(
-        farMist,
-        { yPercent: -28, xPercent: 10, scale: 1.88, opacity: 0, duration: 0.2, ease: 'power2.in' },
-        0.44
-      );
+      // Portrait Mobile (< 640px): Natural-aspect wide cloud banks rising gracefully bottom-up & side-in
+      mm.add('(max-width: 639px)', () => {
+        const tlMob = gsap.timeline({
+          scrollTrigger: {
+            trigger: triggerEl,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
 
-      // Layer 2: Midground sculpted white/slate-grey cumulus billowing from bottom-left
-      tl.fromTo(
-        midLeft,
-        { yPercent: 118, xPercent: -16, scale: 0.96, opacity: 0 },
-        { yPercent: 8, xPercent: -4, scale: 1.5, opacity: 1, duration: 0.29, ease: 'power2.out' },
-        0.06
-      ).to(
-        midLeft,
-        { yPercent: -48, xPercent: -58, scale: 2.2, opacity: 0, duration: 0.21, ease: 'power2.inOut' },
-        0.44
-      );
+        tlMob.fromTo(
+          leftMain,
+          { xPercent: -82, yPercent: 56, scale: 0.94, opacity: 0 },
+          { xPercent: -12, yPercent: 0, scale: 1.08, opacity: 1, duration: 0.31, ease: 'power1.inOut' },
+          0.05
+        );
+        tlMob.fromTo(
+          rightMain,
+          { xPercent: 82, yPercent: 58, scale: 0.94, opacity: 0 },
+          { xPercent: 12, yPercent: 2, scale: 1.08, opacity: 1, duration: 0.31, ease: 'power1.inOut' },
+          0.05
+        );
 
-      // Layer 3: Midground mirrored cumulus counter-billowing from bottom-right
-      tl.fromTo(
-        midRight,
-        { yPercent: 122, xPercent: 18, scale: 0.98, scaleX: -0.98, opacity: 0 },
-        { yPercent: 10, xPercent: 5, scale: 1.54, scaleX: -1.54, opacity: 1, duration: 0.28, ease: 'power2.out' },
-        0.08
-      ).to(
-        midRight,
-        { yPercent: -52, xPercent: 60, scale: 2.25, scaleX: -2.25, opacity: 0, duration: 0.21, ease: 'power2.inOut' },
-        0.45
-      );
+        tlMob.fromTo(
+          mergeCore,
+          { yPercent: 48, scale: 0.92, opacity: 0 },
+          { yPercent: 0, scale: 1.12, opacity: 1, duration: 0.18, ease: 'power1.inOut' },
+          0.18
+        );
 
-      // Layer 4: Luminous sculptural cloud core covering peak moment (0.39–0.47) then parting cleanly by 0.67
-      tl.fromTo(
-        coreBlanket,
-        { yPercent: 58, scale: 1.08, opacity: 0 },
-        { yPercent: 0, scale: 1.24, opacity: 1, duration: 0.19, ease: 'power2.inOut' },
-        0.2
-      ).to(
-        coreBlanket,
-        { yPercent: -26, scale: 1.5, opacity: 0, duration: 0.2, ease: 'power2.inOut' },
-        0.47
-      );
+        // Lift UPWARD linearly (locked 1-to-1 to getCloudWipeCutVh -> clouds disappear from bottom FIRST)
+        tlMob.fromTo(
+          descendGroup,
+          { yPercent: 0, scale: 1.0 },
+          { yPercent: -102, scale: 1.04, duration: 0.3, ease: 'none' },
+          0.38
+        );
 
-      // Layer 5 & 6: Close foreground cloud puffs rushing past the camera lens for 3D depth
-      tl.fromTo(
-        foreLeft,
-        { yPercent: 125, xPercent: -10, scale: 0.88, opacity: 0 },
-        { yPercent: 18, xPercent: -24, scale: 1.65, opacity: 0.92, duration: 0.18, ease: 'power1.out' },
-        0.19
-      ).to(
-        foreLeft,
-        { yPercent: -70, xPercent: -54, scale: 2.45, opacity: 0, duration: 0.2, ease: 'power2.in' },
-        0.43
-      );
+        tlMob.to(leftMain, { xPercent: -48, yPercent: -12, duration: 0.28, ease: 'power1.in' }, 0.42);
+        tlMob.to(rightMain, { xPercent: 48, yPercent: -12, duration: 0.28, ease: 'power1.in' }, 0.42);
 
-      tl.fromTo(
-        foreRight,
-        { yPercent: 130, xPercent: 14, scale: 0.92, scaleX: -0.92, opacity: 0 },
-        { yPercent: 14, xPercent: 22, scale: 1.72, scaleX: -1.72, opacity: 0.9, duration: 0.17, ease: 'power1.out' },
-        0.21
-      ).to(
-        foreRight,
-        { yPercent: -74, xPercent: 58, scale: 2.55, scaleX: -2.55, opacity: 0, duration: 0.21, ease: 'power2.in' },
-        0.44
-      );
+        tlMob.to(
+          [leftMain, rightMain, mergeCore],
+          { opacity: 0, duration: 0.06, ease: 'power1.in' },
+          0.65
+        );
 
-      // Lock total timeline duration to exactly 1.0 so timestamps map 1-to-1 to scrollProgress
-      tl.set({}, {}, 1.0);
+        tlMob.set({}, {}, 1.0);
+      });
     }, root);
 
     return () => {
@@ -154,61 +200,213 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
       className="pointer-events-none absolute inset-0 z-[15] overflow-hidden select-none"
       aria-hidden="true"
     >
-      {/* Layer 4 (under mid-front puffs): full luminous white/soft-grey cloud canopy core */}
-      <div
-        className="cloud-layer-core absolute -inset-x-[12%] -inset-y-[18%] opacity-0 will-change-transform"
-        style={{
-          background:
-            'radial-gradient(ellipse 88% 72% at 50% 56%, rgba(248,250,253,0.98) 0%, rgba(232,238,246,0.96) 44%, rgba(206,216,229,0.94) 76%, rgba(196,208,224,0.88) 100%)',
-        }}
-      >
-        <img
-          src="/images/cumulus-veil.webp"
-          alt=""
-          className="h-full w-full scale-125 object-cover opacity-75"
-          decoding="async"
-        />
+      {/* Unified descending stage — carries merged warm valley clouds down and outward off screen */}
+      <div className="scloud-descend-group absolute inset-x-0 top-[-14vh] h-[130vh] will-change-transform">
+        {/* Depth Layer (desktop/tablet): Soft trailing warm mist veils */}
+        <div className="scloud-left-depth absolute left-[-10%] top-[4%] hidden w-[82vw] max-w-[1140px] opacity-0 will-change-transform sm:block">
+          <img
+            src="/images/valley-mist-warm.webp"
+            alt=""
+            className="h-auto w-full object-contain blur-[2px]"
+            decoding="async"
+          />
+          <img
+            src="/images/valley-mist-warm.webp"
+            alt=""
+            className="-mt-[18%] h-auto w-full object-contain blur-[2px]"
+            style={{ transform: 'scaleY(-1)' }}
+            decoding="async"
+          />
+        </div>
+        <div className="scloud-right-depth absolute right-[-10%] top-[4%] hidden w-[82vw] max-w-[1140px] opacity-0 will-change-transform sm:block">
+          <img
+            src="/images/valley-mist-warm.webp"
+            alt=""
+            className="h-auto w-full object-contain blur-[2px]"
+            style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-mist-warm.webp"
+            alt=""
+            className="-mt-[18%] h-auto w-full object-contain blur-[2px]"
+            style={{ transform: 'scale(-1, -1)' }}
+            decoding="async"
+          />
+        </div>
+
+        {/* Center merge cushion (natural-aspect overlapping clouds on mobile; verified fill on sm+) */}
+        <div className="scloud-merge-core absolute left-1/2 top-[0%] h-[102%] w-[210vw] max-w-[1560px] -translate-x-1/2 opacity-0 will-change-transform sm:top-[10%] sm:h-[82%] sm:w-[98vw]">
+          {/* Mobile (<640px): 5 unstretched natural-aspect warm cumulus banks */}
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[19%] h-auto w-full sm:hidden"
+            style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[38%] h-auto w-full sm:hidden"
+            style={{ transform: 'scaleY(-1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[57%] h-auto w-full sm:hidden"
+            style={{ transform: 'scale(-1, -1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
+            style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          {/* Desktop & Tablet (>=640px) */}
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-0 hidden h-[58%] w-full object-fill sm:block"
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 bottom-0 hidden h-[62%] w-full object-fill sm:block"
+            style={{ transform: 'scale(-1, -1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-mist-warm.webp"
+            alt=""
+            className="absolute inset-x-[-8%] top-[16%] hidden h-[70%] w-[116%] max-w-none object-fill opacity-95 sm:block"
+            decoding="async"
+          />
+        </div>
+
+        {/* Primary Left Warm Valley Cloud Formation */}
+        <div className="scloud-left-main absolute left-[-32vw] top-[-2%] h-[104%] w-[195vw] max-w-[1080px] opacity-0 will-change-transform sm:left-[-8%] sm:top-[2%] sm:h-[88%] sm:w-[76vw] md:w-[68vw]">
+          {/* Mobile (<640px): 5 unstretched natural-aspect warm cumulus banks */}
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[18%] h-auto w-full sm:hidden"
+            style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[38%] h-auto w-full sm:hidden"
+            style={{ transform: 'scaleY(-1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[56%] h-auto w-full sm:hidden"
+            style={{ transform: 'scale(-1, -1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
+            style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          {/* Desktop & Tablet (>=640px) */}
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-0 hidden h-[58%] w-full object-fill sm:block"
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 bottom-0 hidden h-[62%] w-full object-fill sm:block"
+            style={{ transform: 'scaleY(-1)' }}
+            decoding="async"
+          />
+        </div>
+
+        {/* Primary Right Warm Valley Cloud Formation (asymmetric mix for organic realism) */}
+        <div className="scloud-right-main absolute right-[-32vw] top-[0%] h-[104%] w-[195vw] max-w-[1080px] opacity-0 will-change-transform sm:right-[-8%] sm:top-[7%] sm:h-[86%] sm:w-[76vw] md:w-[68vw]">
+          {/* Mobile (<640px): 5 unstretched natural-aspect warm cumulus banks */}
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
+            style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[20%] h-auto w-full sm:hidden"
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[40%] h-auto w-full sm:hidden"
+            style={{ transform: 'scale(-1, -1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-[58%] h-auto w-full sm:hidden"
+            style={{ transform: 'scaleY(-1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
+            decoding="async"
+          />
+          {/* Desktop & Tablet (>=640px) */}
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 top-0 hidden h-[60%] w-full object-fill sm:block"
+            style={{ transform: 'scaleX(-1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-mist-warm.webp"
+            alt=""
+            className="absolute inset-x-0 bottom-[8%] hidden h-[58%] w-full object-fill opacity-95 sm:block"
+            style={{ transform: 'scale(-1, -1)' }}
+            decoding="async"
+          />
+          <img
+            src="/images/valley-cloud-warm.webp"
+            alt=""
+            className="absolute inset-x-0 bottom-0 hidden h-[52%] w-full object-fill sm:block"
+            style={{ transform: 'scaleY(-1)' }}
+            decoding="async"
+          />
+        </div>
       </div>
-
-      {/* Layer 1: Far horizon mist shelf */}
-      <img
-        src="/images/cumulus-veil.webp"
-        alt=""
-        className="cloud-layer-far absolute bottom-[-8%] left-[-12%] h-auto w-[124%] max-w-none object-contain opacity-0 blur-[2px] will-change-transform"
-        decoding="async"
-      />
-
-      {/* Layer 2: Mid-left billowing white & soft-grey cumulus bank */}
-      <img
-        src="/images/cumulus-bank.webp"
-        alt=""
-        className="cloud-layer-mid-left absolute bottom-[-10%] left-[-26%] h-auto w-[108%] min-w-[680px] max-w-none object-contain opacity-0 will-change-transform sm:w-[92%]"
-        decoding="async"
-      />
-
-      {/* Layer 3: Mid-right mirrored billowing cumulus bank */}
-      <img
-        src="/images/cumulus-bank.webp"
-        alt=""
-        className="cloud-layer-mid-right absolute bottom-[-12%] right-[-26%] h-auto w-[110%] min-w-[680px] max-w-none object-contain opacity-0 will-change-transform sm:w-[94%]"
-        decoding="async"
-      />
-
-      {/* Layer 5: Close foreground left cloud puff rushing past camera */}
-      <img
-        src="/images/cumulus-bank.webp"
-        alt=""
-        className="cloud-layer-fore-left absolute bottom-[-18%] left-[-22%] h-auto w-[116%] min-w-[720px] max-w-none object-contain opacity-0 blur-[4px] will-change-transform sm:w-[96%]"
-        decoding="async"
-      />
-
-      {/* Layer 6: Close foreground right mist veil rushing past camera */}
-      <img
-        src="/images/cumulus-veil.webp"
-        alt=""
-        className="cloud-layer-fore-right absolute bottom-[-16%] right-[-20%] h-auto w-[120%] min-w-[760px] max-w-none object-contain opacity-0 blur-[6px] will-change-transform sm:w-[100%]"
-        decoding="async"
-      />
     </div>
   );
 }

@@ -8,7 +8,6 @@ interface LandShowcaseItem {
   subtitle: string;
   tag: string;
   image: string;
-  provenance: string;
   to: string;
 }
 
@@ -19,7 +18,6 @@ const LAND_SHOWCASE_ITEMS: LandShowcaseItem[] = [
     subtitle: 'North Visakhapatnam · Gated Plotted Layout',
     tag: 'Ongoing',
     image: '/images/hero-plotted-layout.jpg',
-    provenance: 'Illustrative Visual',
     to: '/properties/north-vizag-plotted-development',
   },
   {
@@ -28,7 +26,6 @@ const LAND_SHOWCASE_ITEMS: LandShowcaseItem[] = [
     subtitle: 'Coastal Visakhapatnam · Residential Plots',
     tag: 'Upcoming',
     image: '/images/vizag-corridor-aerial.jpg',
-    provenance: 'Illustrative Visual',
     to: '/properties/vizag-residential-layout',
   },
   {
@@ -37,7 +34,6 @@ const LAND_SHOWCASE_ITEMS: LandShowcaseItem[] = [
     subtitle: 'Suburban Visakhapatnam · Planned Layout',
     tag: 'Completed',
     image: '/images/layout-internal-avenue.jpg',
-    provenance: 'Illustrative Visual',
     to: '/properties/suburban-residential-development',
   },
   {
@@ -46,7 +42,6 @@ const LAND_SHOWCASE_ITEMS: LandShowcaseItem[] = [
     subtitle: 'Sub-Base Earthworks & Kerbs · Vizag Terrain',
     tag: 'Site Progress',
     image: '/images/site-progress-earthworks.jpg',
-    provenance: 'Illustrative Visual',
     to: '/land-development',
   },
   {
@@ -55,7 +50,6 @@ const LAND_SHOWCASE_ITEMS: LandShowcaseItem[] = [
     subtitle: 'Walkways, Shade & Landscaped Buffers',
     tag: 'Layout Standard',
     image: '/images/layout-green-park.jpg',
-    provenance: 'Illustrative Visual',
     to: '/gallery',
   },
   {
@@ -64,7 +58,6 @@ const LAND_SHOWCASE_ITEMS: LandShowcaseItem[] = [
     subtitle: 'Gated Layout Access & Perimeter Boundaries',
     tag: 'Site Identity',
     image: '/images/layout-entrance-portal.jpg',
-    provenance: 'Illustrative Visual',
     to: '/properties',
   },
 ];
@@ -248,9 +241,6 @@ export function LandMarqueeShowcase() {
                 <div className="absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
                   <span className="rounded-full border border-[#E2E8EF] bg-white/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0] shadow-sm sm:text-[11px]">
                     {item.code} · {item.tag}
-                  </span>
-                  <span className="rounded-full bg-[#164B78]/90 px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm sm:text-[10px]">
-                    {item.provenance}
                   </span>
                 </div>
 

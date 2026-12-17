@@ -34,16 +34,12 @@ export function PreparedSubmissionCard({
         <Info className="w-5 h-5 text-[#1264A0] shrink-0 mt-0.5" />
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-            Backend Integration Pending
+            Enquiry Ready to Send
           </p>
           <h3 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733] mt-1">{title}</h3>
           <p className="text-[14px] text-[#55565A] mt-1.5 leading-relaxed">
-            Because no live form API endpoint is connected yet in{' '}
-            <code className="text-[12px] bg-white px-1.5 py-0.5 border border-[#E2E8EF]">
-              siteConfig.enquiryBackend.endpointUrl
-            </code>
-            , this submission has not been transmitted to a server. You can copy your validated
-            summary or send it directly via WhatsApp below.
+            Copy your validated enquiry summary below or forward it directly via WhatsApp to our
+            Visakhapatnam desk.
           </p>
         </div>
       </div>

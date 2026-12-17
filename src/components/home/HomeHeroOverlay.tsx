@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react';
+import { CLOUD_WIPE_END_P, CLOUD_WIPE_START_P, getCloudWipeCutVh } from './homeJourneyConfig';
 
 interface HomeHeroOverlayProps {
   scrollProgress: number;
@@ -11,7 +12,7 @@ interface HomeHeroOverlayProps {
 /**
  * Scene 2: Full-Screen Edge-to-Edge Sunrise Hero
  * - Single primary 16:9 sunrise aerial landscape image (object-cover)
- * - Dissolves smoothly through soft atmospheric cloud transition into Cesium Global Earth
+ * - Wiped cleanly upward strictly inside the opaque belly of the moving cloud curtain
  */
 export function HomeHeroOverlay({
   scrollProgress,
@@ -20,23 +21,31 @@ export function HomeHeroOverlay({
   tagline = 'Building Better Tomorrow',
   onScrollToExplore,
 }: HomeHeroOverlayProps) {
-  // Keep original sunrise Hero photo visible behind incoming clouds, then swap smoothly at cloud peak (p = 0.36–0.47)
-  const photoOpacity =
-    scrollProgress <= 0.36
-      ? 1
-      : scrollProgress >= 0.47
-      ? 0
-      : Math.max(0, 1 - (scrollProgress - 0.36) / 0.11);
-  const photoScale = 1.0 + Math.min(1, scrollProgress / 0.47) * 0.12;
+  const cutVh = getCloudWipeCutVh(scrollProgress);
+  const heroCleared = scrollProgress >= CLOUD_WIPE_END_P || cutVh >= 112;
+  const wiping = scrollProgress > CLOUD_WIPE_START_P && !heroCleared;
+  const photoScale = 1.0 + Math.min(1, scrollProgress / CLOUD_WIPE_END_P) * 0.1;
 
-  if (photoOpacity <= 0.01 && heroVisibility <= 0.01) return null;
+  if (heroCleared && heroVisibility <= 0.01) return null;
+
+  // Reveal Total Visakhapatnam cleanly from the BOTTOM up as clouds disappear from bottom and lift away
+  const maskGradient = wiping
+    ? `linear-gradient(to top, transparent 0%, transparent ${(cutVh - 7).toFixed(2)}%, #000 ${(cutVh + 7).toFixed(2)}%, #000 100%)`
+    : undefined;
 
   return (
     <>
-      {photoOpacity > 0.01 && (
+      {!heroCleared && (
         <div
           className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
-          style={{ opacity: photoOpacity }}
+          style={
+            maskGradient
+              ? {
+                  WebkitMaskImage: maskGradient,
+                  maskImage: maskGradient,
+                }
+              : undefined
+          }
         >
           <div className="hero-sunrise-scale h-full w-full will-change-transform">
             <img
@@ -49,18 +58,58 @@ export function HomeHeroOverlay({
             />
           </div>
 
-          {/* Seamless drifting clouds strictly clipped to the Hero background image */}
+          {/* Light ambient valley clouds gently moving on page load (no scroll required) */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[52%] overflow-hidden opacity-55"
+            className="pointer-events-none absolute inset-x-0 bottom-[-2%] h-[52%] overflow-hidden opacity-55 sm:bottom-[-4%] sm:h-[58%] sm:opacity-60"
+            style={{
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 26%, #000 62%, #000 100%)',
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 26%, #000 62%, #000 100%)',
+            }}
             aria-hidden="true"
           >
-            <div className="hero-cloud-upper absolute inset-y-0 left-0 w-[200%]" />
+            <div className="hero-ambient-mist-a flex h-full w-[420%] items-end sm:w-[200%]">
+              <img
+                src="/images/valley-mist-warm.webp"
+                alt=""
+                className="h-full w-1/2 object-contain object-bottom"
+                decoding="async"
+              />
+              <img
+                src="/images/valley-mist-warm.webp"
+                alt=""
+                className="h-full w-1/2 object-contain object-bottom"
+                style={{ transform: 'scaleX(-1)' }}
+                decoding="async"
+              />
+            </div>
           </div>
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] overflow-hidden opacity-65 mix-blend-screen"
+            className="pointer-events-none absolute inset-x-0 bottom-[-5%] h-[46%] overflow-hidden opacity-45 sm:bottom-[-6%] sm:h-[50%] sm:opacity-50"
+            style={{
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.32) 28%, #000 66%, #000 100%)',
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.32) 28%, #000 66%, #000 100%)',
+            }}
             aria-hidden="true"
           >
-            <div className="hero-cloud-valley absolute inset-y-0 left-0 w-[200%]" />
+            <div className="hero-ambient-mist-b flex h-full w-[420%] items-end sm:w-[200%]">
+              <img
+                src="/images/valley-mist-warm.webp"
+                alt=""
+                className="h-full w-1/2 object-contain object-bottom"
+                style={{ transform: 'scaleX(-1)' }}
+                decoding="async"
+              />
+              <img
+                src="/images/valley-mist-warm.webp"
+                alt=""
+                className="h-full w-1/2 object-contain object-bottom"
+                decoding="async"
+              />
+            </div>
           </div>
 
           <div

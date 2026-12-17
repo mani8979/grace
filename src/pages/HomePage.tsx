@@ -426,7 +426,7 @@ export function HomePage() {
                 />
               )}
 
-              {/* Layered 3D Photorealistic GSAP ScrollTrigger Cloud Transition */}
+              {/* Scroll-controlled Left + Right converging clouds merging then descending downward */}
               {!introActive && <HeroCloudTransition triggerSelector="#home" />}
 
               <HomeJourneyHUD

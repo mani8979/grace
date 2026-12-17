@@ -202,12 +202,11 @@ export function PublicLayoutExplorerDrawer({
                 <Compass className="w-9 h-9 text-[#1264A0]" />
                 <div className="max-w-lg space-y-2">
                   <h3 className="font-heading text-xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                    Interactive Plot Layout Pending Release
+                    Layout Preview &amp; Project Brief
                   </h3>
                   <p className="text-[14px] leading-relaxed text-[#55565A]">
-                    Plot-level boundaries for <strong>{project.title}</strong> are being prepared by
-                    Grace SRK and will appear here as soon as they are published. Request the project
-                    brief or schedule a site inspection in the meantime.
+                    Plot-level details for <strong>{project.title}</strong> are available from our
+                    Visakhapatnam desk. Request the project brief or schedule a site inspection.
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-3">
@@ -239,8 +238,8 @@ export function PublicLayoutExplorerDrawer({
                 {gisPlots.length === 0 && !gisData?.ventureGeo?.enabled && (
                   <div className="bg-[#164B78] text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-[#20B7D5]/30">
                     <span>
-                      Showing <strong>3D Global Corridor View</strong> — individual plot boundaries for{' '}
-                      {project.title} will appear here once published.
+                      <strong>3D Regional View:</strong> Exploring surroundings and corridor access
+                      for {project.title}.
                     </span>
                     <button
                       type="button"

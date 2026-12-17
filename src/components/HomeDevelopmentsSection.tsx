@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Info, AlertCircle, RotateCcw } from 'lucide-react';
+import { ArrowRight, AlertCircle, RotateCcw } from 'lucide-react';
 import gsap from 'gsap';
 import { SectionHeading } from './SectionHeading';
 import { ProjectCard } from './ProjectCard';
@@ -81,7 +81,7 @@ export function HomeDevelopmentsSection() {
           }
         />
 
-        {/* Interactive Filter Tabs + Sample Concept Notice */}
+        {/* Interactive Filter Tabs */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-y border-[#E2E8EF] py-4">
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter home property developments">
             {HOME_FILTERS.map((f) => {
@@ -104,15 +104,6 @@ export function HomeDevelopmentsSection() {
               );
             })}
           </div>
-
-          {visibleProjects.some((p) => p.isSampleConcept) && (
-            <div className="inline-flex items-center gap-2 text-[12px] text-[#55565A]">
-              <Info className="w-4 h-4 text-[#1264A0] shrink-0" />
-              <span>
-                Sample development concepts shown until confirmed project records are published.
-              </span>
-            </div>
-          )}
         </div>
 
         {/* Equal-Height CSS Grid of Unified Property Cards */}

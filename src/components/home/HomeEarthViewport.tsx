@@ -5,6 +5,13 @@ import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
 import type { GeoAnchor, GisPlot, LocalBounds, VenturePark, VentureRoad } from '../../gis/types';
 import { hasWebGLSupport, readCesiumCenterMetrics } from '../../gis/utils/cesiumHelpers';
 import {
+  hasPositiveSize,
+  isPageVisible,
+  isZeroDimensionRenderError,
+  safeRequestRender,
+  safeResizeCesiumViewer,
+} from '../../gis/utils/cesiumViewportGuard';
+import {
   buildEnuFrame,
   computeLocalBounds,
   deriveLayoutObjectPlacements,
@@ -485,7 +492,7 @@ export function HomeEarthViewport({
     }, 350);
   }, []);
 
-  // Initialize single Cesium Viewer cleanly
+  // Initialize single Cesium Viewer cleanly (waits for non-zero container dimensions so background tabs never throw)
   useEffect(() => {
     const container = containerRef.current;
     if (!container || viewerRef.current) return;
@@ -506,255 +513,331 @@ export function HomeEarthViewport({
     const isMobile =
       window.innerWidth < 768 || Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 
-    let viewer: Cesium.Viewer;
-    try {
-      setLoadingStage('initializing');
-      viewer = new Cesium.Viewer(container, {
-        baseLayer: false,
-        geocoder: false,
-        baseLayerPicker: false,
-        homeButton: false,
-        sceneModePicker: false,
-        navigationHelpButton: false,
-        animation: false,
-        timeline: false,
-        fullscreenButton: false,
-        vrButton: false,
-        infoBox: false,
-        selectionIndicator: false,
-        showRenderLoopErrors: false,
-        shadows: false,
-        shouldAnimate: true,
-        requestRenderMode: false,
-        msaaSamples: 1,
-        contextOptions: {
-          webgl: {
-            alpha: false,
-            antialias: !isMobile,
-            powerPreference: isMobile ? 'default' : 'high-performance',
-          },
-        },
-      });
-    } catch (err) {
-      onWebGLErrorRef.current(
-        err instanceof Error ? err.message : 'Failed to initialize 3D geospatial engine.'
-      );
-      return;
-    }
-
-    viewerRef.current = viewer;
-    setViewerInstance(viewer);
-
-    viewer.useBrowserRecommendedResolution = true;
-    viewer.resolutionScale = isMobile ? 0.75 : 1.0;
-
-    const scene = viewer.scene;
-    scene.backgroundColor = Cesium.Color.BLACK;
-    scene.globe.show = true;
-    scene.globe.depthTestAgainstTerrain = false;
-    scene.globe.baseColor = Cesium.Color.fromCssColorString('#143B64');
-    scene.globe.enableLighting = false;
-    scene.globe.showGroundAtmosphere = true;
-    scene.globe.atmosphereLightIntensity = isMobile ? 10.0 : 16.0;
-    scene.globe.maximumScreenSpaceError = isMobile ? 2.8 : 1.5;
-    scene.globe.tileCacheSize = isMobile ? 80 : 450;
-    scene.fog.enabled = !isMobile;
-    scene.fog.density = 0.0001;
-    scene.fog.minimumBrightness = 0.08;
-    scene.pickTranslucentDepth = false;
-
-    if (scene.skyBox) scene.skyBox.show = true;
-    if (scene.skyAtmosphere) {
-      scene.skyAtmosphere.show = true;
-      scene.skyAtmosphere.hueShift = 0.0;
-      scene.skyAtmosphere.saturationShift = 0.1;
-      scene.skyAtmosphere.brightnessShift = 0.06;
-    }
-    if (scene.sun) scene.sun.show = !isMobile;
-    if (scene.moon) scene.moon.show = false;
-
-    viewer.clock.currentTime = Cesium.JulianDate.fromIso8601('2026-04-15T06:45:00Z');
-    viewer.clock.multiplier = 0;
-
-    const startPose = sampleHomeCameraJourney(scrollProgressRef.current);
-    applyCameraPose(viewer, startPose, mapModeRef.current);
-
-    // Keep mouse wheel free for Lenis scroll journey; allow rotate, pan & right-drag/pinch zoom + HUD +/- buttons
-    const ctrl = scene.screenSpaceCameraController;
-    ctrl.enableInputs = true;
-    ctrl.enableRotate = true;
-    ctrl.enableTranslate = true;
-    ctrl.enableTilt = true;
-    ctrl.enableZoom = true;
-    ctrl.zoomEventTypes = [Cesium.CameraEventType.RIGHT_DRAG, Cesium.CameraEventType.PINCH];
-    ctrl.minimumZoomDistance = 35;
-    ctrl.maximumZoomDistance = 26_000_000;
-
-    const canvasEl = scene.canvas;
-    const handleContextLost = (e: Event) => {
-      e.preventDefault();
-      if (!viewer.isDestroyed()) {
-        setImageryError('WebGL rendering context was interrupted. Click Retry to restore the globe.');
-        setLoadingStage('error');
-      }
-    };
-    const handleContextRestored = () => {
-      if (!viewer.isDestroyed()) {
-        setImageryError(null);
-        setLoadingStage('ready');
-        viewer.useDefaultRenderLoop = true;
-        viewer.scene.requestRender();
-      }
-    };
-    canvasEl.addEventListener('webglcontextlost', handleContextLost);
-    canvasEl.addEventListener('webglcontextrestored', handleContextRestored);
-
-    const removeRenderError = scene.renderError.addEventListener((_s: any, err: any) => {
-      const msg = err instanceof Error ? err.message : String(err || '3D render error');
-      if (!viewer.isDestroyed()) {
-        setImageryError(`Geospatial viewport paused (${msg}). Click Retry to reload.`);
-        setLoadingStage('error');
-      }
-    });
-
     let disposed = false;
-    const initProviders = async () => {
-      applyCesiumTerrain(viewer);
-      if (!disposed) {
-        await loadSatelliteLayers(viewer);
-      }
-    };
-    void initProviders();
+    let initObserver: ResizeObserver | null = null;
+    let cleanupViewer: (() => void) | null = null;
 
-    const emitLiveTelemetry = (pending = 0) => {
-      if (viewer.isDestroyed()) return;
-      const poseNow = sampleHomeCameraJourney(scrollProgressRef.current);
-      const liveCoords = readLiveCameraCoords(viewer);
-      onTelemetryRef.current({
-        pose: poseNow,
-        liveCoords,
-        tileLoadPending: pending,
-        imageryReady: viewer.imageryLayers.length > 0,
-        loadingStage: pending === 0 ? 'ready' : 'loading_imagery',
-        isInteractingFree: scrollProgressRef.current >= 0.82,
-      });
-    };
+    const mountViewer = () => {
+      if (disposed || viewerRef.current || !hasPositiveSize(container) || !isPageVisible()) return;
 
-    const removeTileListener = scene.globe.tileLoadProgressEvent.addEventListener((pending: number) => {
-      tilePendingRef.current = pending;
-      if (pending === 0 && flightDoneRef.current && plotsDoneRef.current && !locLoaderCompletedRef.current) {
-        window.clearTimeout(locLoaderTilesTimerRef.current);
-        locLoaderTilesTimerRef.current = window.setTimeout(() => {
-          finishLocationLoader();
-        }, 450);
+      if (initObserver) {
+        initObserver.disconnect();
+        initObserver = null;
       }
-      const now = performance.now();
-      if (now - lastTelemetryEmitRef.current > 120 || pending === 0) {
-        lastTelemetryEmitRef.current = now;
-        emitLiveTelemetry(pending);
-      }
-    });
 
-    viewer.camera.percentageChanged = 0.04;
-    const removeCamChanged = viewer.camera.changed.addEventListener(() => {
-      const now = performance.now();
-      if (now - lastTelemetryEmitRef.current > 90) {
-        lastTelemetryEmitRef.current = now;
-        emitLiveTelemetry(0);
-      }
-    });
-
-    // Plot Hover & Click Picking (active only when a corridor location is selected)
-    const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
-    let lastHoverPickMs = 0;
-    handler.setInputAction((movement: Cesium.ScreenSpaceEventHandler.MotionEvent) => {
-      if (viewer.isDestroyed()) return;
-      if (!selectedLocationRef.current) {
-        if (hoveredPlotRef.current) {
-          hoveredPlotRef.current = null;
-          setHoveredPlot(null);
+      let viewer: Cesium.Viewer;
+      try {
+        setLoadingStage('initializing');
+        viewer = new Cesium.Viewer(container, {
+          baseLayer: false,
+          geocoder: false,
+          baseLayerPicker: false,
+          homeButton: false,
+          sceneModePicker: false,
+          navigationHelpButton: false,
+          animation: false,
+          timeline: false,
+          fullscreenButton: false,
+          vrButton: false,
+          infoBox: false,
+          selectionIndicator: false,
+          showRenderLoopErrors: false,
+          shadows: false,
+          shouldAnimate: true,
+          requestRenderMode: false,
+          msaaSamples: 1,
+          contextOptions: {
+            webgl: {
+              alpha: false,
+              antialias: !isMobile,
+              powerPreference: isMobile ? 'default' : 'high-performance',
+            },
+          },
+        });
+      } catch (err) {
+        if (isZeroDimensionRenderError(err)) {
+          // Layout collapsed momentarily during mount; retry when visible and sized
+          initObserver = new ResizeObserver(() => mountViewer());
+          initObserver.observe(container);
+          return;
         }
-        scene.canvas.style.cursor = 'grab';
+        onWebGLErrorRef.current(
+          err instanceof Error ? err.message : 'Failed to initialize 3D geospatial engine.'
+        );
         return;
       }
 
-      const now = performance.now();
-      if (now - lastHoverPickMs < 75) return;
-      lastHoverPickMs = now;
+      viewerRef.current = viewer;
+      setViewerInstance(viewer);
 
-      try {
-        const picked = scene.pick(movement.endPosition);
-        const pickedEntity = Cesium.defined(picked) ? (picked.id as Cesium.Entity | undefined) : undefined;
-        const plotNum = pickedEntity?.properties?.plotNumber?.getValue?.(Cesium.JulianDate.now()) as
-          | string
-          | undefined;
+      viewer.useBrowserRecommendedResolution = true;
+      viewer.resolutionScale = isMobile ? 0.75 : 1.0;
 
-        if (plotNum && plotsMapRef.current.has(String(plotNum))) {
-          const rec = plotsMapRef.current.get(String(plotNum)) || null;
-          scene.canvas.style.cursor = 'pointer';
-          setCursorPos({ x: movement.endPosition.x, y: movement.endPosition.y });
-          if (hoveredPlotRef.current?.plotNumber !== rec?.plotNumber) {
-            hoveredPlotRef.current = rec;
-            setHoveredPlot(rec);
+      const scene = viewer.scene;
+      scene.backgroundColor = Cesium.Color.BLACK;
+      scene.globe.show = true;
+      scene.globe.depthTestAgainstTerrain = false;
+      scene.globe.baseColor = Cesium.Color.fromCssColorString('#143B64');
+      scene.globe.enableLighting = false;
+      scene.globe.showGroundAtmosphere = true;
+      scene.globe.atmosphereLightIntensity = isMobile ? 10.0 : 16.0;
+      scene.globe.maximumScreenSpaceError = isMobile ? 2.8 : 1.5;
+      scene.globe.tileCacheSize = isMobile ? 80 : 450;
+      scene.fog.enabled = !isMobile;
+      scene.fog.density = 0.0001;
+      scene.fog.minimumBrightness = 0.08;
+      scene.pickTranslucentDepth = false;
+
+      if (scene.skyBox) scene.skyBox.show = true;
+      if (scene.skyAtmosphere) {
+        scene.skyAtmosphere.show = true;
+        scene.skyAtmosphere.hueShift = 0.0;
+        scene.skyAtmosphere.saturationShift = 0.1;
+        scene.skyAtmosphere.brightnessShift = 0.06;
+      }
+      if (scene.sun) scene.sun.show = !isMobile;
+      if (scene.moon) scene.moon.show = false;
+
+      viewer.clock.currentTime = Cesium.JulianDate.fromIso8601('2026-04-15T06:45:00Z');
+      viewer.clock.multiplier = 0;
+
+      const startPose = sampleHomeCameraJourney(scrollProgressRef.current);
+      applyCameraPose(viewer, startPose, mapModeRef.current);
+
+      // Keep mouse wheel free for Lenis scroll journey; allow rotate, pan & right-drag/pinch zoom + HUD +/- buttons
+      const ctrl = scene.screenSpaceCameraController;
+      ctrl.enableInputs = true;
+      ctrl.enableRotate = true;
+      ctrl.enableTranslate = true;
+      ctrl.enableTilt = true;
+      ctrl.enableZoom = true;
+      ctrl.zoomEventTypes = [Cesium.CameraEventType.RIGHT_DRAG, Cesium.CameraEventType.PINCH];
+      ctrl.minimumZoomDistance = 35;
+      ctrl.maximumZoomDistance = 26_000_000;
+
+      let recoverTimer: number | undefined;
+      const syncViewportLoop = () => {
+        if (disposed || viewer.isDestroyed()) return;
+        if (!hasPositiveSize(container) || !isPageVisible()) {
+          viewer.useDefaultRenderLoop = false;
+          return;
+        }
+        window.clearTimeout(recoverTimer);
+        if (safeResizeCesiumViewer(viewer, container)) {
+          viewer.useDefaultRenderLoop = true;
+          safeRequestRender(viewer, container);
+        }
+      };
+
+      const scheduleViewportRecovery = () => {
+        window.clearTimeout(recoverTimer);
+        recoverTimer = window.setTimeout(() => {
+          if (disposed || viewer.isDestroyed()) return;
+          if (hasPositiveSize(container) && isPageVisible()) {
+            setImageryError(null);
+            safeResizeCesiumViewer(viewer, container);
+            viewer.useDefaultRenderLoop = true;
+            safeRequestRender(viewer, container);
+          } else {
+            scheduleViewportRecovery();
           }
-        } else {
-          scene.canvas.style.cursor = 'grab';
+        }, 120);
+      };
+
+      const canvasEl = scene.canvas;
+      const handleContextLost = (e: Event) => {
+        e.preventDefault();
+        if (!viewer.isDestroyed()) {
+          viewer.useDefaultRenderLoop = false;
+          setImageryError('WebGL rendering context was interrupted. Click Retry to restore the globe.');
+          setLoadingStage('error');
+        }
+      };
+      const handleContextRestored = () => {
+        if (!viewer.isDestroyed()) {
+          setImageryError(null);
+          setLoadingStage('ready');
+          syncViewportLoop();
+        }
+      };
+      canvasEl.addEventListener('webglcontextlost', handleContextLost);
+      canvasEl.addEventListener('webglcontextrestored', handleContextRestored);
+
+      const removeRenderError = scene.renderError.addEventListener((_s: any, err: any) => {
+        if (viewer.isDestroyed()) return;
+        if (isZeroDimensionRenderError(err)) {
+          // Transient 0-width/height layout or background-tab tick: pause & auto-resume silently
+          viewer.useDefaultRenderLoop = false;
+          scheduleViewportRecovery();
+          return;
+        }
+        const msg = err instanceof Error ? err.message : String(err || '3D render error');
+        viewer.useDefaultRenderLoop = false;
+        setImageryError(`Geospatial viewport paused (${msg}). Click Retry to reload.`);
+        setLoadingStage('error');
+      });
+
+      const initProviders = async () => {
+        applyCesiumTerrain(viewer);
+        if (!disposed) {
+          await loadSatelliteLayers(viewer);
+        }
+      };
+      void initProviders();
+
+      const emitLiveTelemetry = (pending = 0) => {
+        if (viewer.isDestroyed()) return;
+        const poseNow = sampleHomeCameraJourney(scrollProgressRef.current);
+        const liveCoords = readLiveCameraCoords(viewer);
+        onTelemetryRef.current({
+          pose: poseNow,
+          liveCoords,
+          tileLoadPending: pending,
+          imageryReady: viewer.imageryLayers.length > 0,
+          loadingStage: pending === 0 ? 'ready' : 'loading_imagery',
+          isInteractingFree: scrollProgressRef.current >= 0.82,
+        });
+      };
+
+      const removeTileListener = scene.globe.tileLoadProgressEvent.addEventListener((pending: number) => {
+        tilePendingRef.current = pending;
+        if (pending === 0 && flightDoneRef.current && plotsDoneRef.current && !locLoaderCompletedRef.current) {
+          window.clearTimeout(locLoaderTilesTimerRef.current);
+          locLoaderTilesTimerRef.current = window.setTimeout(() => {
+            finishLocationLoader();
+          }, 450);
+        }
+        const now = performance.now();
+        if (now - lastTelemetryEmitRef.current > 120 || pending === 0) {
+          lastTelemetryEmitRef.current = now;
+          emitLiveTelemetry(pending);
+        }
+      });
+
+      viewer.camera.percentageChanged = 0.04;
+      const removeCamChanged = viewer.camera.changed.addEventListener(() => {
+        const now = performance.now();
+        if (now - lastTelemetryEmitRef.current > 90) {
+          lastTelemetryEmitRef.current = now;
+          emitLiveTelemetry(0);
+        }
+      });
+
+      // Plot Hover & Click Picking (active only when a corridor location is selected)
+      const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
+      let lastHoverPickMs = 0;
+      handler.setInputAction((movement: Cesium.ScreenSpaceEventHandler.MotionEvent) => {
+        if (viewer.isDestroyed()) return;
+        if (!selectedLocationRef.current) {
           if (hoveredPlotRef.current) {
             hoveredPlotRef.current = null;
             setHoveredPlot(null);
           }
+          scene.canvas.style.cursor = 'grab';
+          return;
         }
-      } catch {
-        // Ignore transient pick error during camera flight
-      }
-    }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 
-    handler.setInputAction((click: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
-      if (viewer.isDestroyed() || !selectedLocationRef.current) return;
-      try {
-        const picked = scene.pick(click.position);
-        const pickedEntity = Cesium.defined(picked) ? (picked.id as Cesium.Entity | undefined) : undefined;
-        const plotNum = pickedEntity?.properties?.plotNumber?.getValue?.(Cesium.JulianDate.now()) as
-          | string
-          | undefined;
-        if (!plotNum) return;
+        const now = performance.now();
+        if (now - lastHoverPickMs < 75) return;
+        lastHoverPickMs = now;
 
-        const record = plotsMapRef.current.get(String(plotNum));
-        if (record) {
-          onSelectPlotRef.current(record);
+        try {
+          const picked = scene.pick(movement.endPosition);
+          const pickedEntity = Cesium.defined(picked) ? (picked.id as Cesium.Entity | undefined) : undefined;
+          const plotNum = pickedEntity?.properties?.plotNumber?.getValue?.(Cesium.JulianDate.now()) as
+            | string
+            | undefined;
+
+          if (plotNum && plotsMapRef.current.has(String(plotNum))) {
+            const rec = plotsMapRef.current.get(String(plotNum)) || null;
+            scene.canvas.style.cursor = 'pointer';
+            setCursorPos({ x: movement.endPosition.x, y: movement.endPosition.y });
+            if (hoveredPlotRef.current?.plotNumber !== rec?.plotNumber) {
+              hoveredPlotRef.current = rec;
+              setHoveredPlot(rec);
+            }
+          } else {
+            scene.canvas.style.cursor = 'grab';
+            if (hoveredPlotRef.current) {
+              hoveredPlotRef.current = null;
+              setHoveredPlot(null);
+            }
+          }
+        } catch {
+          // Ignore transient pick error during camera flight
         }
-      } catch {
-        // Ignore transient pick errors
-      }
-    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+      }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 
-    const resizeObserver = new ResizeObserver(() => {
-      if (!viewer.isDestroyed()) {
-        viewer.resize();
-      }
-    });
-    resizeObserver.observe(container);
+      handler.setInputAction((click: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
+        if (viewer.isDestroyed() || !selectedLocationRef.current) return;
+        try {
+          const picked = scene.pick(click.position);
+          const pickedEntity = Cesium.defined(picked) ? (picked.id as Cesium.Entity | undefined) : undefined;
+          const plotNum = pickedEntity?.properties?.plotNumber?.getValue?.(Cesium.JulianDate.now()) as
+            | string
+            | undefined;
+          if (!plotNum) return;
 
-    const handleResize = () => {
-      if (!viewer.isDestroyed()) viewer.resize();
+          const record = plotsMapRef.current.get(String(plotNum));
+          if (record) {
+            onSelectPlotRef.current(record);
+          }
+        } catch {
+          // Ignore transient pick errors
+        }
+      }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+      const resizeObserver = new ResizeObserver(() => {
+        syncViewportLoop();
+      });
+      resizeObserver.observe(container);
+
+      window.addEventListener('resize', syncViewportLoop);
+      document.addEventListener('visibilitychange', syncViewportLoop);
+
+      // Pause immediately if layout collapsed right after Viewer constructor
+      syncViewportLoop();
+
+      cleanupViewer = () => {
+        window.clearTimeout(recoverTimer);
+        resizeObserver.disconnect();
+        window.removeEventListener('resize', syncViewportLoop);
+        document.removeEventListener('visibilitychange', syncViewportLoop);
+        if (typeof removeRenderError === 'function') removeRenderError();
+        canvasEl.removeEventListener('webglcontextlost', handleContextLost);
+        canvasEl.removeEventListener('webglcontextrestored', handleContextRestored);
+        handler.destroy();
+        removeTileListener();
+        removeCamChanged();
+        setViewerInstance(null);
+        if (!viewer.isDestroyed()) {
+          viewer.destroy();
+        }
+        viewerRef.current = null;
+      };
     };
-    window.addEventListener('resize', handleResize);
+
+    const handlePendingMount = () => mountViewer();
+
+    if (hasPositiveSize(container) && isPageVisible()) {
+      mountViewer();
+    } else {
+      initObserver = new ResizeObserver(handlePendingMount);
+      initObserver.observe(container);
+      document.addEventListener('visibilitychange', handlePendingMount);
+    }
 
     return () => {
       disposed = true;
-      resizeObserver.disconnect();
-      window.removeEventListener('resize', handleResize);
-      if (typeof removeRenderError === 'function') removeRenderError();
-      canvasEl.removeEventListener('webglcontextlost', handleContextLost);
-      canvasEl.removeEventListener('webglcontextrestored', handleContextRestored);
-      handler.destroy();
-      removeTileListener();
-      removeCamChanged();
-      setViewerInstance(null);
-      if (!viewer.isDestroyed()) {
-        viewer.destroy();
+      if (initObserver) {
+        initObserver.disconnect();
+        initObserver = null;
       }
-      viewerRef.current = null;
+      document.removeEventListener('visibilitychange', handlePendingMount);
+      if (cleanupViewer) {
+        cleanupViewer();
+        cleanupViewer = null;
+      }
     };
   }, [loadSatelliteLayers, retrySeq]);
 
@@ -817,7 +900,7 @@ export function HomeEarthViewport({
       if (viewer.isDestroyed()) return;
       if (scrollChanged && !selectedLocationRef.current && (!selectedPlotRef.current || p < 0.94)) {
         applyCameraPose(viewer, pose, mapMode);
-        viewer.scene.requestRender();
+        safeRequestRender(viewer, containerRef.current);
       }
     });
 

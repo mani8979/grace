@@ -17,7 +17,7 @@ export function Footer() {
   const officeAddress =
     settings?.contact?.officeAddress ||
     siteConfig.contact.officeAddress ||
-    'Visakhapatnam, Andhra Pradesh (Office address pending update)';
+    'Visakhapatnam, Andhra Pradesh';
   const phone = settings?.contact?.phone || siteConfig.contact.phone;
   const email = settings?.contact?.email || siteConfig.contact.email;
   const whatsappDefault =
@@ -57,11 +57,11 @@ export function Footer() {
               Plotted developments, planned residential layouts, and disciplined land development
               focused on Visakhapatnam, Andhra Pradesh.
             </p>
-            <div className="pt-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                Social Channels
-              </p>
-              {configuredSocials.length > 0 ? (
+            {configuredSocials.length > 0 && (
+              <div className="pt-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                  Social Channels
+                </p>
                 <div className="flex flex-wrap gap-4 mt-2">
                   {configuredSocials.map((s) => (
                     <a
@@ -76,13 +76,8 @@ export function Footer() {
                     </a>
                   ))}
                 </div>
-              ) : (
-                <p className="text-[13px] text-[#55565A]/80 mt-1.5">
-                  Official social profiles will be linked once confirmed in{' '}
-                  <span className="font-medium text-[#1C2733]">siteConfig.ts</span>.
-                </p>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Primary Navigation */}
@@ -171,7 +166,7 @@ export function Footer() {
                     {phone}
                   </a>
                 ) : (
-                  <span>Official telephone pending configuration</span>
+                  <span>Available via enquiry form</span>
                 )}
               </li>
               <li className="flex items-start gap-2.5">
@@ -184,7 +179,7 @@ export function Footer() {
                     {email}
                   </a>
                 ) : (
-                  <span>Official email pending configuration</span>
+                  <span>Available upon enquiry</span>
                 )}
               </li>
             </ul>

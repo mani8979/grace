@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, SlidersHorizontal, RotateCcw, Info, ArrowRight, X, AlertCircle } from 'lucide-react';
-import gsap from 'gsap';
+import { Search, SlidersHorizontal, RotateCcw, ArrowRight, X } from 'lucide-react';
 import {
   projectCategories,
   projectStatuses,
@@ -9,12 +8,11 @@ import {
   PropertyProject,
 } from '../data/projects';
 import { useSiteData } from '../context/SiteDataContext';
-import { ProjectCard } from '../components/ProjectCard';
+import { PropertyPortfolioGallery } from '../components/home/PropertyPortfolioGallery';
 import { PublicLayoutExplorerDrawer } from '../components/PublicLayoutExplorerDrawer';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
-import { ensureGsapPlugins, prefersReducedMotion } from '../utils/gsapSetup';
 
 export function PropertiesPage() {
   const { properties, loading, error, refreshSiteData } = useSiteData();
@@ -31,7 +29,6 @@ export function PropertiesPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedPlotSize, setSelectedPlotSize] = useState<string>('All');
   const [layoutExplorerProject, setLayoutExplorerProject] = useState<PropertyProject | null>(null);
-  const gridRef = useRef<HTMLDivElement | null>(null);
 
   const projectCorridors = useMemo(
     () => Array.from(new Set(properties.map((p) => p.corridorFilter).filter(Boolean))),
@@ -52,22 +49,6 @@ export function PropertiesPage() {
       return true;
     });
   }, [properties, searchQuery, selectedStatus, selectedCorridor, selectedCategory, selectedPlotSize]);
-
-  useEffect(() => {
-    ensureGsapPlugins();
-    const el = gridRef.current;
-    if (!el || prefersReducedMotion()) return;
-    const ctx = gsap.context(() => {
-      const cards = el.children;
-      if (!cards.length) return;
-      gsap.fromTo(
-        cards,
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.45, stagger: 0.06, ease: 'power2.out', clearProps: 'transform' }
-      );
-    }, gridRef);
-    return () => ctx.revert();
-  }, [filteredProjects]);
 
   const activeChips: { label: string; clear: () => void }[] = [
     selectedCorridor !== 'All' && {
@@ -123,7 +104,7 @@ export function PropertiesPage() {
               <p className="mt-4 text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
                 Explore residential plots, planned layouts, and upcoming land developments across
                 Visakhapatnam growth corridors. Every project page houses layout specifications,
-                plot availability schemas, and approval verification status.
+                plot availability, and approval status.
               </p>
             </div>
             <div className="lg:col-span-4 flex lg:justify-end gap-3">
@@ -136,18 +117,6 @@ export function PropertiesPage() {
               </Link>
             </div>
           </div>
-
-          {properties.some((p) => p.isSampleConcept) && (
-            <div className="rounded-2xl bg-white border border-[#E2E8EF] border-l-4 border-l-[#20B7D5] p-4 flex items-start gap-3 text-[13px] text-[#55565A]">
-              <Info className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
-              <div>
-                <span className="font-semibold text-[#1C2733]">Portfolio Notice: </span>
-                Sample development concepts are included below and remain editable via the{' '}
-                <strong className="text-[#1C2733]">Grace SRK Admin Dashboard</strong> until
-                verified project names, plot dimensions, and statutory approvals are published.
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
@@ -263,49 +232,39 @@ export function PropertiesPage() {
         </div>
       </section>
 
-      {/* Filtered Properties Grid */}
-      <section className="bg-[#F7F9FB] py-14 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-              {[0, 1, 2].map((skeleton) => (
-                <div
-                  key={skeleton}
-                  className="h-[540px] rounded-2xl bg-white border border-[#E2E8EF] animate-pulse"
-                />
-              ))}
-            </div>
-          ) : error ? (
-            <div className="rounded-2xl bg-red-50 border border-red-200 p-8 text-center space-y-4">
-              <AlertCircle className="w-6 h-6 text-red-700 mx-auto" />
-              <p className="font-heading text-xl font-semibold text-red-900">
-                Unable to load properties from database
-              </p>
-              <p className="text-[14px] text-red-800">{error}</p>
-              <button
-                type="button"
-                onClick={refreshSiteData}
-                className="px-5 py-2.5 bg-[#1264A0] text-white text-[13px] font-semibold rounded-xl cursor-pointer"
-              >
-                Retry Connection
-              </button>
-            </div>
-          ) : filteredProjects.length > 0 ? (
-            <div
-              ref={gridRef}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 items-stretch"
-            >
-              {filteredProjects.map((project, idx) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  revealDelay={idx * 110}
-                  onExploreLayout={(proj) => setLayoutExplorerProject(proj)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-12 text-center space-y-4">
+      {/* Overlapping Architectural Properties Portfolio Gallery */}
+      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_78%_60%_at_50%_22%,#3E4F63_0%,#2E3A49_52%,#212B37_100%)] pt-20 pb-12 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
+        {/* Subtle edge-to-edge architectural accent sheen */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#20B7D5]/45 to-transparent"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
+          aria-hidden="true"
+        />
+        {/* Full-bleed edge-to-edge uppercase background typography (scaled cleanly inside mobile width with zero clipping) */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-[3.5%] bottom-[11%] flex flex-col items-center justify-between overflow-hidden px-3 text-center font-heading font-medium uppercase leading-none tracking-[0.03em] text-white/[0.095] select-none sm:top-[4%] sm:bottom-[15%] sm:px-0 sm:tracking-[0.05em]"
+          aria-hidden="true"
+        >
+          <span className="whitespace-nowrap text-[6.1vw] sm:text-[3.8rem] md:text-[5rem] lg:text-[6rem] xl:text-[6.6rem]">
+            Visakhapatnam Lands
+          </span>
+          <span className="whitespace-nowrap text-[6.1vw] sm:text-[3.8rem] md:text-[5rem] lg:text-[6rem] xl:text-[6.6rem]">
+            Planned Layouts Where
+          </span>
+          <span className="whitespace-nowrap text-[6.1vw] sm:text-[3.8rem] md:text-[5rem] lg:text-[6rem] xl:text-[6.6rem]">
+            Space Meets Lasting
+          </span>
+          <span className="whitespace-nowrap text-[6.1vw] sm:text-[3.8rem] md:text-[5rem] lg:text-[6rem] xl:text-[6.6rem]">
+            Value &amp; Clarity
+          </span>
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {!loading && !error && filteredProjects.length === 0 && properties.length > 0 ? (
+            <div className="rounded-2xl bg-white border border-white/80 p-12 text-center shadow-[0_28px_72px_-20px_rgba(8,15,28,0.55)] space-y-4">
               <p className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
                 No properties match your current filters
               </p>
@@ -316,11 +275,19 @@ export function PropertiesPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="px-5 py-2.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] cursor-pointer"
+                className="px-5 py-2.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-xl cursor-pointer"
               >
                 Show All Properties
               </button>
             </div>
+          ) : (
+            <PropertyPortfolioGallery
+              properties={filteredProjects}
+              loading={loading}
+              error={error}
+              onRetry={refreshSiteData}
+              onExploreLayout={(proj) => setLayoutExplorerProject(proj)}
+            />
           )}
         </div>
       </section>

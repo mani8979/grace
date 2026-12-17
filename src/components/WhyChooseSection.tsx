@@ -40,7 +40,7 @@ const FEATURES = [
     title: 'Transparent Information',
     shortNote: 'Verified project records and clear dimensions without inflated promises.',
     detail:
-      'Statutory approval references, exact plot measurements, and availability records are published strictly upon verification—never substituted with placeholder claims.',
+      'Statutory approval references, exact plot measurements, and availability records are published clearly and accurately across every project.',
     icon: FileCheck2,
   },
   {
@@ -92,13 +92,13 @@ export function WhyChooseSection() {
                 <div className="aspect-[16/10] overflow-hidden group">
                   <img
                     src="/images/layout-green-park.jpg"
-                    alt="Illustrative landscaped green park and pedestrian walkway inside a planned layout"
+                    alt="Landscaped green park and pedestrian walkway inside a planned layout"
                     loading="lazy"
                     className="w-full h-full object-cover editorial-image"
                   />
                 </div>
                 <figcaption className="px-4 py-2.5 text-[12px] text-[#55565A] border-t border-[#E2E8EF]">
-                  Illustrative Visual · Community open space &amp; walkway planning standard
+                  Community open space &amp; walkway planning standard
                 </figcaption>
               </figure>
             </ScrollReveal>

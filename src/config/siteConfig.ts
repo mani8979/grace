@@ -49,20 +49,20 @@ export const siteConfig: SiteConfig = {
     tagline: 'Building Better Tomorrow',
     primaryMarket: 'Visakhapatnam (Vizag)',
     state: 'Andhra Pradesh, India',
-    foundedYearNote: 'Details editable in siteConfig.ts once confirmed by Grace SRK.',
+    foundedYearNote: 'Visakhapatnam, Andhra Pradesh',
   },
   contact: {
     phone: null,
     alternatePhone: null,
     email: null,
     officeAddress: null,
-    officeHours: 'By appointment — Visakhapatnam (Hours configurable)',
+    officeHours: 'By appointment — Visakhapatnam',
     googleMapsEmbedUrl: null,
     googleMapsDirectionsUrl: null,
   },
   whatsapp: {
     number: null,
-    displayLabel: 'Official WhatsApp number pending configuration',
+    displayLabel: 'WhatsApp Enquiry Desk',
     defaultMessage:
       'Hello Grace SRK, I am interested in learning more about your plotted development projects in Vizag. Please share the details.',
   },

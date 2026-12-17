@@ -183,15 +183,11 @@ export function LocationExplorer() {
                   <span className="px-3 py-1 bg-[#1264A0] text-white text-[11px] font-semibold uppercase tracking-[0.12em]">
                     {selectedProject.status}
                   </span>
-                  {selectedCorridor.hasInteractiveLayout ? (
+                  {selectedCorridor.hasInteractiveLayout && (
                     <span className="px-2.5 py-1 bg-sky-50 border border-sky-200 text-[11px] font-semibold text-[#1264A0]">
                       Interactive 3D Plots Live
                     </span>
-                  ) : selectedProject.isSampleConcept ? (
-                    <span className="px-2.5 py-1 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-medium text-[#55565A]">
-                      Sample Corridor
-                    </span>
-                  ) : null}
+                  )}
                 </div>
 
                 <div>

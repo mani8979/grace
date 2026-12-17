@@ -4,18 +4,18 @@ import { siteConfig } from '../../config/siteConfig';
 import { useSiteData } from '../../context/SiteDataContext';
 import { EnquiryForm } from '../EnquiryForm';
 import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
-import { ProjectCard } from '../ProjectCard';
 import { useWhatsApp } from '../WhatsAppWidget';
+import { ContactDiscoveryIllustration } from './ContactDiscoveryIllustration';
+import { cleanPublicText } from '../../utils/cleanPublicCopy';
 
 /**
  * Home lower band:
- * 1. Properties / Products (before Showcase): shows up to 5; shows "See More" ONLY when > 5 exist
- * 2. Preserved Visakhapatnam Land Showcase ("Six Planned Land Horizons Across Vizag")
- * 3. Enquiry / Query Form (matching Contact page)
- * 4. Minimal Dark Footer linking cleanly to /about, /projects, /join, /contact
+ * 1. Preserved Visakhapatnam Land Showcase ("Six Planned Land Horizons Across Vizag")
+ * 2. Enquiry / Query Form (with minimal architectural discovery illustration)
+ * 3. Minimal Dark Footer linking cleanly to /about, /properties, /join, /contact
  */
 export function HomeEditorialSections() {
-  const { properties, settings, loading } = useSiteData();
+  const { settings } = useSiteData();
   const { openWhatsApp } = useWhatsApp();
 
   const brand = settings?.brand;
@@ -23,92 +23,29 @@ export function HomeEditorialSections() {
   const phone = contactInfo?.phone || siteConfig.contact.phone;
   const email = contactInfo?.email || siteConfig.contact.email;
   const officeAddress = contactInfo?.officeAddress || siteConfig.contact.officeAddress;
-  const officeHours = contactInfo?.officeHours || siteConfig.contact.officeHours;
+  const officeHours =
+    cleanPublicText(contactInfo?.officeHours || siteConfig.contact.officeHours) ||
+    'By appointment — Visakhapatnam';
   const whatsappDefault =
     contactInfo?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
 
-  const visibleProperties = properties.slice(0, 5);
-  const hasMoreThanFive = properties.length > 5;
-
   return (
     <div className="relative z-10 bg-white">
-      {/* 1. Properties / Products Band (BEFORE Visakhapatnam Land Showcase) */}
-      <section
-        id="projects"
-        className="border-b border-[#E2E8EF] bg-[#F4F6F8] py-16 text-[#050505] sm:py-24"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-3">
-                <span className="h-[2px] w-6 bg-[#20B7D5]" aria-hidden="true" />
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                  Our Properties
-                </p>
-              </div>
-              <h2 className="font-heading text-3xl font-bold tracking-[-0.025em] text-[#1C2733] sm:text-4xl">
-                Planned Residential &amp; Plotted Developments
-              </h2>
-              <p className="max-w-2xl text-sm text-[#55565A] sm:text-[15px]">
-                Explore our plotted developments and land layouts across Visakhapatnam growth
-                corridors. Select any property to inspect layout specifications and live plot status.
-              </p>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-96 animate-pulse rounded-2xl border border-[#E2E8EF] bg-white/80"
-                />
-              ))}
-            </div>
-          ) : visibleProperties.length === 0 ? (
-            <div className="mt-10 rounded-2xl border border-[#E2E8EF] bg-white p-10 text-center shadow-sm">
-              <h3 className="font-heading text-xl font-semibold text-[#1C2733]">
-                New Visakhapatnam Developments Publishing Soon
-              </h3>
-              <p className="mt-2 text-sm text-[#55565A]">
-                Submit an enquiry below to receive upcoming launch updates directly.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {visibleProperties.map((project, idx) => (
-                <ProjectCard key={project.id} project={project} revealDelay={idx * 70} />
-              ))}
-            </div>
-          )}
-
-          {/* Show "See More" ONLY when there are strictly more than 5 properties */}
-          {!loading && hasMoreThanFive && (
-            <div className="mt-10 flex justify-center">
-              <Link
-                to="/projects"
-                className="inline-flex items-center gap-2 rounded-full bg-[#1264A0] px-7 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#164B78]"
-              >
-                See More Properties ({properties.length})
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 2. Preserved Visakhapatnam Land Showcase */}
+      {/* 1. Preserved Visakhapatnam Land Showcase */}
       <div id="showcase" className="relative bg-[#05080D]">
         <LandMarqueeShowcase />
       </div>
 
-      {/* 3. Query & Enquiry Section (AFTER Visakhapatnam Land Showcase — matching Contact page) */}
+      {/* 2. Query & Enquiry Section (AFTER Visakhapatnam Land Showcase — matching Contact page) */}
       <section
         id="contact"
-        className="border-t border-[#E2E8EF] bg-white py-16 text-[#050505] sm:py-24"
+        className="border-t border-[#E2E8EF] bg-white pt-10 pb-16 text-[#050505] sm:pt-14 sm:pb-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-10 max-w-2xl space-y-3">
+          {/* Minimal architectural illustration looking down toward the enquiry form */}
+          <ContactDiscoveryIllustration />
+
+          <div className="mt-8 mb-10 max-w-2xl space-y-3 sm:mt-10">
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-6 bg-[#20B7D5]" aria-hidden="true" />
               <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
@@ -157,10 +94,7 @@ export function HomeEditorialSections() {
                       </a>
                     ) : (
                       <p className="mt-0.5 text-[#55565A]">
-                        Official phone number configurable in{' '}
-                        <code className="rounded-md border border-[#E2E8EF] bg-white px-1.5 py-0.5 text-[12px]">
-                          Admin → Website Content
-                        </code>
+                        Available via the enquiry form
                       </p>
                     )}
                   </div>
@@ -181,10 +115,7 @@ export function HomeEditorialSections() {
                       </a>
                     ) : (
                       <p className="mt-0.5 text-[#55565A]">
-                        Official email configurable in{' '}
-                        <code className="rounded-md border border-[#E2E8EF] bg-white px-1.5 py-0.5 text-[12px]">
-                          Admin → Website Content
-                        </code>
+                        Available upon enquiry request
                       </p>
                     )}
                   </div>
@@ -197,8 +128,7 @@ export function HomeEditorialSections() {
                       Office Address
                     </p>
                     <p className="mt-0.5 leading-relaxed text-[#1C2733]">
-                      {officeAddress ||
-                        'Visakhapatnam, Andhra Pradesh (Exact street address configurable in Admin)'}
+                      {officeAddress || 'Visakhapatnam, Andhra Pradesh'}
                     </p>
                   </div>
                 </div>

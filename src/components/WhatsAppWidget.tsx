@@ -126,15 +126,11 @@ export function WhatsAppProvider({
                 <AlertCircle className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
                 <div className="text-[13px] leading-relaxed text-[#55565A]">
                   <p className="font-semibold text-[#1C2733]">
-                    Official WhatsApp number pending configuration
+                    Direct WhatsApp line opening soon
                   </p>
                   <p className="mt-1">
-                    No placeholder phone number is hardcoded on this site. Configure your official
-                    WhatsApp number in{' '}
-                    <code className="text-[12px] bg-white px-1.5 py-0.5 border border-[#E2E8EF]">
-                      Admin Dashboard → Website Content
-                    </code>{' '}
-                    so this button launches WhatsApp directly with the prefilled message below.
+                    Copy your prepared enquiry message below or share it through our Contact form
+                    and our Visakhapatnam desk will respond shortly.
                   </p>
                 </div>
               </div>

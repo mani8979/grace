@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, ShieldCheck, Layers, Users, Info } from 'lucide-react';
+import { ArrowRight, Compass, ShieldCheck, Layers, Users } from 'lucide-react';
 import { usePageMeta } from '../utils/usePageMeta';
+import { cleanPublicCaption } from '../utils/cleanPublicCopy';
 import { SectionHeading } from '../components/SectionHeading';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
-import { siteConfig } from '../config/siteConfig';
 import { useSiteData } from '../context/SiteDataContext';
 
 const coreValues = [
@@ -37,7 +37,6 @@ const coreValues = [
 export function AboutPage() {
   const { settings } = useSiteData();
   const about = settings?.about;
-  const foundedNote = settings?.brand?.foundedYearNote || siteConfig.company.foundedYearNote;
 
   usePageMeta({
     title: 'About Us | Grace SRK Builders & Developers — Visakhapatnam',
@@ -109,13 +108,13 @@ export function AboutPage() {
                   <div className="aspect-[16/10] overflow-hidden">
                     <img
                       src={about?.heroImage || '/images/layout-entrance-portal.jpg'}
-                      alt="Illustrative stone and concrete gated entrance portal for a planned residential layout"
+                      alt="Stone and concrete gated entrance portal for a planned residential layout"
                       className="w-full h-full object-cover editorial-image"
                     />
                   </div>
                   <figcaption className="px-4 py-2.5 text-[12px] text-[#55565A] border-t border-[#E2E8EF]">
-                    {about?.heroImageCaption ||
-                      'Illustrative Visual · Architectural perimeter and gated entrance concept'}
+                    {cleanPublicCaption(about?.heroImageCaption) ||
+                      'Architectural perimeter and gated entrance planning'}
                   </figcaption>
                 </figure>
               </ScrollReveal>
@@ -247,27 +246,6 @@ export function AboutPage() {
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Editable Company History / Leadership Placeholder Block */}
-      <section className="bg-white py-14">
-        <ScrollReveal>
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] border-l-4 border-l-[#20B7D5] p-6 sm:p-8 flex items-start gap-4">
-            <Info className="w-5 h-5 text-[#1264A0] shrink-0 mt-0.5" />
-            <div className="space-y-2 text-[14px] text-[#55565A]">
-                <p className="font-semibold text-[#1C2733]">
-                  Company History, Leadership &amp; Milestones (Pending Confirmation)
-                </p>
-              <p className="leading-relaxed">
-                To maintain complete accuracy, founding year, promoter biographies, completed acre
-                counts, and corporate recognitions are intentionally omitted until verified copy is
-                supplied by Grace SRK management ({foundedNote}).
-              </p>
-            </div>
-          </div>
-          </div>
-        </ScrollReveal>
       </section>
 
       <CtaBand />

@@ -28,7 +28,7 @@ const STAGES: ProcessStage[] = [
       'Surrounding civic infrastructure mapping',
     ],
     image: '/images/vizag-corridor-aerial.jpg',
-    imageCaption: 'Illustrative Visual · Corridor evaluation near Visakhapatnam coastal hills',
+    imageCaption: 'Corridor evaluation near Visakhapatnam coastal hills',
   },
   {
     step: '02',
@@ -56,7 +56,7 @@ const STAGES: ProcessStage[] = [
       'Park & civic open-space allocation',
     ],
     image: '/images/hero-plotted-layout.jpg',
-    imageCaption: 'Illustrative Visual · Organized plotted layout & central community park',
+    imageCaption: 'Organized plotted layout & central community park',
   },
   {
     step: '04',
@@ -70,7 +70,7 @@ const STAGES: ProcessStage[] = [
       'Drainage & utility corridor execution',
     ],
     image: '/images/site-progress-earthworks.jpg',
-    imageCaption: 'Illustrative Visual · Road sub-base earthworks, kerbs, and boundary pegs',
+    imageCaption: 'Road sub-base earthworks, kerbs, and boundary pegs',
   },
   {
     step: '05',
@@ -84,7 +84,7 @@ const STAGES: ProcessStage[] = [
       'Transparent pricing & availability updates',
     ],
     image: '/images/layout-internal-avenue.jpg',
-    imageCaption: 'Illustrative Visual · Completed internal concrete avenue & boundary stones',
+    imageCaption: 'Completed internal concrete avenue & boundary stones',
   },
   {
     step: '06',
@@ -98,7 +98,7 @@ const STAGES: ProcessStage[] = [
       'Direct documentation & enquiry support',
     ],
     image: '/images/layout-entrance-portal.jpg',
-    imageCaption: 'Illustrative Visual · Architectural entrance portal welcoming site visitors',
+    imageCaption: 'Architectural entrance portal welcoming site visitors',
   },
 ];
 
@@ -354,10 +354,6 @@ export function ProcessTimeline() {
                     </li>
                   ))}
                 </ul>
-
-                <p className="text-[11px] text-[#55565A]/80 pt-0.5">
-                  * Illustrative land-development workflow adapted to confirmed project parameters.
-                </p>
               </div>
 
               <div className="col-span-7">

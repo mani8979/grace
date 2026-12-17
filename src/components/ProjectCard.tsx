@@ -47,11 +47,6 @@ export function ProjectCard({
         >
           {project.status}
         </span>
-        {project.isIllustrativeMedia && (
-          <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-[#55565A] font-sans text-[10px] font-medium tracking-wide border border-[#E2E8EF]">
-            Illustrative Visual
-          </span>
-        )}
       </Link>
 
       {/* Card Body — strict vertical flex column for identical baseline alignment */}

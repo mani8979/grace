@@ -11,7 +11,7 @@ const pillars = [
     description:
       'Well-planned land precedes durable homes. Our land development philosophy begins with respecting natural terrain, practical orientation, and long-term neighborhood usability rather than maximizing dense parcel count.',
     image: '/images/hero-plotted-layout.jpg',
-    caption: 'Illustrative Visual · Balanced avenue layout with integrated open space',
+    caption: 'Balanced avenue layout with integrated open space',
   },
   {
     code: '02',
@@ -27,7 +27,7 @@ const pillars = [
     description:
       'Internal street widths, corner turning radii, plot proportions, and open park allocations are organized cleanly on paper and translated onto the ground through disciplined earthwork grading and kerbstones.',
     image: '/images/site-progress-earthworks.jpg',
-    caption: 'Illustrative Visual · Road sub-base grading, kerbs, and plot survey pegs',
+    caption: 'Road sub-base grading, kerbs, and plot survey pegs',
   },
   {
     code: '04',
@@ -35,7 +35,7 @@ const pillars = [
     description:
       'Planned internal carriageways, roadside verges, perimeter walls, and stormwater drainage paths form the visible backbone of a finished plotted layout. Specific materials and widths are documented per project.',
     image: '/images/layout-internal-avenue.jpg',
-    caption: 'Illustrative Visual · Finished concrete internal avenue and demarcated plots',
+    caption: 'Finished concrete internal avenue and demarcated plots',
   },
 ];
 

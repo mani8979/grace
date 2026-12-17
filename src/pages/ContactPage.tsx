@@ -6,6 +6,7 @@ import { useWhatsApp } from '../components/WhatsAppWidget';
 import { siteConfig } from '../config/siteConfig';
 import { useSiteData } from '../context/SiteDataContext';
 import { usePageMeta } from '../utils/usePageMeta';
+import { cleanPublicText } from '../utils/cleanPublicCopy';
 
 export function ContactPage() {
   usePageMeta({
@@ -21,7 +22,9 @@ export function ContactPage() {
   const phone = contactInfo?.phone || siteConfig.contact.phone;
   const email = contactInfo?.email || siteConfig.contact.email;
   const officeAddress = contactInfo?.officeAddress || siteConfig.contact.officeAddress;
-  const officeHours = contactInfo?.officeHours || siteConfig.contact.officeHours;
+  const officeHours =
+    cleanPublicText(contactInfo?.officeHours || siteConfig.contact.officeHours) ||
+    'By appointment — Visakhapatnam';
   const mapsEmbed = contactInfo?.googleMapsEmbedUrl || siteConfig.contact.googleMapsEmbedUrl;
   const whatsappDefault =
     contactInfo?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
@@ -98,10 +101,7 @@ export function ContactPage() {
                         </a>
                       ) : (
                         <p className="text-[#55565A] mt-0.5">
-                          Official phone number configurable in{' '}
-                          <code className="rounded-md bg-white px-1.5 py-0.5 border border-[#E2E8EF] text-[12px]">
-                            Admin → Website Content
-                          </code>
+                          Available via the enquiry form
                         </p>
                       )}
                     </div>
@@ -122,10 +122,7 @@ export function ContactPage() {
                         </a>
                       ) : (
                         <p className="text-[#55565A] mt-0.5">
-                          Official email configurable in{' '}
-                          <code className="rounded-md bg-white px-1.5 py-0.5 border border-[#E2E8EF] text-[12px]">
-                            Admin → Website Content
-                          </code>
+                          Available upon enquiry request
                         </p>
                       )}
                     </div>
@@ -138,8 +135,7 @@ export function ContactPage() {
                         Office Address
                       </p>
                       <p className="text-[#1C2733] mt-0.5 leading-relaxed">
-                        {officeAddress ||
-                          'Visakhapatnam, Andhra Pradesh (Exact street address configurable in Admin)'}
+                        {officeAddress || 'Visakhapatnam, Andhra Pradesh'}
                       </p>
                     </div>
                   </div>

@@ -5,7 +5,6 @@ import {
   Calendar,
   MessageCircle,
   ShieldCheck,
-  Info,
   ArrowLeft,
   CheckCircle2,
   Compass,
@@ -33,6 +32,13 @@ import { LightboxModal, LightboxImage } from '../components/LightboxModal';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useWhatsApp } from '../components/WhatsAppWidget';
 import { usePageMeta } from '../utils/usePageMeta';
+import {
+  cleanPublicCaption,
+  cleanPublicOverview,
+  cleanPublicPrice,
+  cleanPublicText,
+  isPlaceholderPlotRow,
+} from '../utils/cleanPublicCopy';
 import { resolveApiUrl } from '../utils/apiBase';
 
 const VenturePlotExplorer = lazy(() =>
@@ -201,17 +207,25 @@ export function PropertyDetailPage() {
   const lightboxImages: LightboxImage[] = project.gallery.map((g) => ({
     src: g.src,
     title: project.title,
-    caption: g.caption,
-    provenance: g.isIllustrative
-      ? 'Illustrative Visual · Representative Development'
-      : 'Verified Reference Photography',
+    caption: cleanPublicCaption(g.caption),
+    provenance: '',
   }));
 
-  const plotAvailabilities = Array.from(new Set(project.plots.map((p) => p.availability)));
+  const cleanOverviewParagraphs = cleanPublicOverview(project.overview);
+  const cleanHeroCaption = cleanPublicCaption(project.heroImageCaption);
+  const cleanPriceDisplay = cleanPublicPrice(project.priceDisplay);
+  const cleanRegionSummary =
+    cleanPublicText(project.mapIntegration.regionSummary) || `${project.location}`;
+  const cleanInfrastructure = project.infrastructureDetails.map((infra) => ({
+    title: infra.title,
+    specification: cleanPublicText(infra.specification) || 'Specifications available on enquiry.',
+  }));
+  const realPlotRows = project.plots.filter((p) => !isPlaceholderPlotRow(p.plotNo));
+  const plotAvailabilities = Array.from(new Set(realPlotRows.map((p) => p.availability)));
   const visiblePlots =
     plotFilter === 'All'
-      ? project.plots
-      : project.plots.filter((p) => p.availability === plotFilter);
+      ? realPlotRows
+      : realPlotRows.filter((p) => p.availability === plotFilter);
 
   const jumpToSiteVisit = () => {
     setFormType('Site Visit');
@@ -232,15 +246,6 @@ export function PropertyDetailPage() {
 
   return (
     <div>
-      {project.isSampleConcept && (
-        <div className="bg-[#164B78] text-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-start gap-2.5 text-[12px] sm:text-[13px]">
-            <Info className="w-4 h-4 text-[#20B7D5] shrink-0 mt-0.5" />
-            <span>{project.sampleNotice}</span>
-          </div>
-        </div>
-      )}
-
       {/* Breadcrumb & Header */}
       <section className="bg-white border-b border-[#E2E8EF] py-8 sm:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -317,10 +322,14 @@ export function PropertyDetailPage() {
                 className="w-full h-full object-cover editorial-image"
               />
             </div>
-            <figcaption className="px-4 py-2.5 text-[12px] text-[#55565A] border-t border-[#E2E8EF] flex flex-wrap justify-between gap-2">
-              <span>{project.heroImageCaption}</span>
-              <span className="font-medium text-[#1264A0]">{project.priceDisplay}</span>
-            </figcaption>
+            {(cleanHeroCaption || cleanPriceDisplay) && (
+              <figcaption className="px-4 py-2.5 text-[12px] text-[#55565A] border-t border-[#E2E8EF] flex flex-wrap justify-between gap-2">
+                <span>{cleanHeroCaption}</span>
+                {cleanPriceDisplay && (
+                  <span className="font-medium text-[#1264A0]">{cleanPriceDisplay}</span>
+                )}
+              </figcaption>
+            )}
           </figure>
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#E2E8EF] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8EF] bg-[#F7F9FB]">
@@ -475,8 +484,8 @@ export function PropertyDetailPage() {
               {publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && (
                 <div className="bg-[#164B78] text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 border border-[#E2E8EF] border-b-0">
                   <span>
-                    <strong>Live Corridor GIS View:</strong> Individual plot polygons for{' '}
-                    {project.title} are pending release; showing synchronized 2D &amp; 3D regional location map.
+                    <strong>Regional Location View:</strong> Synchronized 2D &amp; 3D terrain and
+                    corridor surroundings for {project.title}.
                   </span>
                 </div>
               )}
@@ -512,7 +521,10 @@ export function PropertyDetailPage() {
                     Project Overview
                   </h2>
                   <div className="space-y-4 text-[15px] leading-[1.75] text-[#55565A]">
-                    {project.overview.map((para, i) => (
+                    {(cleanOverviewParagraphs.length > 0
+                      ? cleanOverviewParagraphs
+                      : [project.shortIntro]
+                    ).map((para, i) => (
                       <p key={i}>{para}</p>
                     ))}
                   </div>
@@ -539,16 +551,17 @@ export function PropertyDetailPage() {
                           className="w-full max-h-[460px] object-contain mx-auto"
                         />
                       </div>
-                      <p className="text-[13px] text-[#55565A]">{project.layoutPlan.caption}</p>
+                      <p className="text-[13px] text-[#55565A]">{cleanPublicText(project.layoutPlan.caption)}</p>
                     </div>
                   ) : (
                     <div className="bg-[#F7F9FB] border border-dashed border-[#CBD6E2] p-8 text-center space-y-3">
                       <FileText className="w-8 h-8 text-[#1264A0] mx-auto" />
                       <p className="font-heading text-lg font-medium text-[#1C2733]">
-                        {project.layoutPlan.caption}
+                        {cleanPublicText(project.layoutPlan.caption) || 'Layout Plan Available on Request'}
                       </p>
                       <p className="text-[13px] text-[#55565A] max-w-md mx-auto">
-                        {project.layoutPlan.dimensionsNote}
+                        {cleanPublicText(project.layoutPlan.dimensionsNote) ||
+                          'Contact our Visakhapatnam desk to review the full layout drawing and plot dimensions.'}
                       </p>
                     </div>
                   )}
@@ -586,77 +599,86 @@ export function PropertyDetailPage() {
                     )}
                   </div>
 
-                  <p className="text-[13px] text-[#55565A] bg-[#F7F9FB] border-l-2 border-[#20B7D5] px-3.5 py-2.5">
-                    {project.plotInventoryNote}
-                  </p>
+                  {cleanPublicText(project.plotInventoryNote) && (
+                    <p className="text-[13px] text-[#55565A] bg-[#F7F9FB] border-l-2 border-[#20B7D5] px-3.5 py-2.5">
+                      {cleanPublicText(project.plotInventoryNote)}
+                    </p>
+                  )}
 
-                  <div className="overflow-x-auto border border-[#E2E8EF]">
-                    <table className="w-full text-left border-collapse text-[13px]">
-                      <thead>
-                        <tr className="bg-[#F7F9FB] border-b border-[#E2E8EF] text-[#1C2733]">
-                          <th className="py-3 px-3.5 font-semibold">Plot Ref.</th>
-                          <th className="py-3 px-3.5 font-semibold">Dimensions</th>
-                          <th className="py-3 px-3.5 font-semibold">Area (Sq. Yds.)</th>
-                          <th className="py-3 px-3.5 font-semibold">Facing</th>
-                          <th className="py-3 px-3.5 font-semibold">Availability</th>
-                          <th className="py-3 px-3.5 font-semibold">Pricing</th>
-                          <th className="py-3 px-3.5 font-semibold text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E2E8EF]">
-                        {visiblePlots.map((row) => (
-                          <tr
-                            key={row.plotNo}
-                            onClick={() => hasInteractiveGisMap && setSelectedPlotNo(row.plotNo)}
-                            className={`transition-colors ${
-                              hasInteractiveGisMap ? 'cursor-pointer' : ''
-                            } ${
-                              selectedPlotNo === row.plotNo
-                                ? 'bg-sky-50'
-                                : 'hover:bg-[#F7F9FB]/50'
-                            }`}
-                          >
-                            <td className="py-3 px-3.5 font-medium text-[#1C2733]">{row.plotNo}</td>
-                            <td className="py-3 px-3.5 text-[#55565A]">{row.dimensions}</td>
-                            <td className="py-3 px-3.5 text-[#55565A]">{row.areaSqYds}</td>
-                            <td className="py-3 px-3.5 text-[#55565A]">{row.facing}</td>
-                            <td className="py-3 px-3.5 font-medium">
-                              <span
-                                className={
-                                  row.availability === 'Available'
-                                    ? 'text-[#1264A0]'
-                                    : row.availability === 'Sold'
-                                      ? 'text-red-700'
-                                      : row.availability === 'Registered'
-                                        ? 'text-blue-700'
-                                        : 'text-amber-700'
-                                }
-                              >
-                                {row.availability}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3.5 text-[#55565A]">{row.priceNote}</td>
-                            <td className="py-3 px-3.5 text-right">
-                              {row.availability === 'Available' ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    jumpToPlotEnquiry(row.plotNo);
-                                  }}
-                                  className="text-[12px] font-semibold text-[#1264A0] hover:underline cursor-pointer"
-                                >
-                                  Enquire
-                                </button>
-                              ) : (
-                                <span className="text-[11px] text-[#55565A]/70">—</span>
-                              )}
-                            </td>
+                  {visiblePlots.length === 0 ? (
+                    <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-6 text-[13.5px] text-[#55565A]">
+                      Plot-by-plot dimensions, facing, and pricing details are available directly
+                      from our Visakhapatnam desk. Submit an enquiry or request a site visit below.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto border border-[#E2E8EF]">
+                      <table className="w-full text-left border-collapse text-[13px]">
+                        <thead>
+                          <tr className="bg-[#F7F9FB] border-b border-[#E2E8EF] text-[#1C2733]">
+                            <th className="py-3 px-3.5 font-semibold">Plot Ref.</th>
+                            <th className="py-3 px-3.5 font-semibold">Dimensions</th>
+                            <th className="py-3 px-3.5 font-semibold">Area (Sq. Yds.)</th>
+                            <th className="py-3 px-3.5 font-semibold">Facing</th>
+                            <th className="py-3 px-3.5 font-semibold">Availability</th>
+                            <th className="py-3 px-3.5 font-semibold">Pricing</th>
+                            <th className="py-3 px-3.5 font-semibold text-right">Action</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y divide-[#E2E8EF]">
+                          {visiblePlots.map((row) => (
+                            <tr
+                              key={row.plotNo}
+                              onClick={() => hasInteractiveGisMap && setSelectedPlotNo(row.plotNo)}
+                              className={`transition-colors ${
+                                hasInteractiveGisMap ? 'cursor-pointer' : ''
+                              } ${
+                                selectedPlotNo === row.plotNo
+                                  ? 'bg-sky-50'
+                                  : 'hover:bg-[#F7F9FB]/50'
+                              }`}
+                            >
+                              <td className="py-3 px-3.5 font-medium text-[#1C2733]">{row.plotNo}</td>
+                              <td className="py-3 px-3.5 text-[#55565A]">{row.dimensions}</td>
+                              <td className="py-3 px-3.5 text-[#55565A]">{row.areaSqYds}</td>
+                              <td className="py-3 px-3.5 text-[#55565A]">{row.facing}</td>
+                              <td className="py-3 px-3.5 font-medium">
+                                <span
+                                  className={
+                                    row.availability === 'Available'
+                                      ? 'text-[#1264A0]'
+                                      : row.availability === 'Sold'
+                                        ? 'text-red-700'
+                                        : row.availability === 'Registered'
+                                          ? 'text-blue-700'
+                                          : 'text-amber-700'
+                                  }
+                                >
+                                  {row.availability}
+                                </span>
+                              </td>
+                              <td className="py-3 px-3.5 text-[#55565A]">{row.priceNote}</td>
+                              <td className="py-3 px-3.5 text-right">
+                                {row.availability === 'Available' ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      jumpToPlotEnquiry(row.plotNo);
+                                    }}
+                                    className="text-[12px] font-semibold text-[#1264A0] hover:underline cursor-pointer"
+                                  >
+                                    Enquire
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-[#55565A]/70">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </ScrollReveal>
 
@@ -680,7 +702,7 @@ export function PropertyDetailPage() {
                   </div>
 
                   <div className="border-t border-[#E2E8EF] pt-5 divide-y divide-[#E2E8EF]">
-                    {project.infrastructureDetails.map((infra) => (
+                    {cleanInfrastructure.map((infra) => (
                       <div key={infra.title} className="py-3.5 first:pt-0 last:pb-0">
                         <h3 className="font-sans text-[14px] font-semibold text-[#1C2733]">
                           {infra.title}
@@ -723,9 +745,11 @@ export function PropertyDetailPage() {
                       </dd>
                     </div>
                   </dl>
-                  <p className="text-[13px] text-[#55565A] leading-relaxed">
-                    {project.approvalDetails.note}
-                  </p>
+                  {cleanPublicText(project.approvalDetails.note) && (
+                    <p className="text-[13px] text-[#55565A] leading-relaxed">
+                      {cleanPublicText(project.approvalDetails.note)}
+                    </p>
+                  )}
                 </div>
               </ScrollReveal>
 
@@ -771,7 +795,7 @@ export function PropertyDetailPage() {
                         </p>
                         <p className="text-[#55565A]">
                           Anchor: {publicVentureAnchor.lat.toFixed(6)}° N,{' '}
-                          {publicVentureAnchor.lng.toFixed(6)}° E · {project.mapIntegration.regionSummary}
+                          {publicVentureAnchor.lng.toFixed(6)}° E · {cleanRegionSummary}
                         </p>
                       </div>
                       <button
@@ -786,12 +810,11 @@ export function PropertyDetailPage() {
                   ) : (
                     <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-6 space-y-2 text-[13px]">
                       <p className="font-semibold text-[#1C2733]">
-                        Interactive Site Map — Pending Verified Coordinates
+                        Regional Location Overview
                       </p>
                       <p className="text-[#55565A]">
-                        {project.mapIntegration.regionSummary}. Google Maps embeds activate
-                        automatically once coordinates or embed URLs are published in the{' '}
-                        <strong className="text-[#1C2733]">Admin Dashboard</strong>.
+                        {cleanRegionSummary}. Contact our Visakhapatnam desk to
+                        request site directions and schedule a guided visit.
                       </p>
                     </div>
                   )}
@@ -827,7 +850,7 @@ export function PropertyDetailPage() {
                           />
                         </div>
                         <p className="p-2.5 text-[11px] text-[#55565A] leading-snug">
-                          {photo.caption}
+                          {cleanPublicCaption(photo.caption)}
                         </p>
                       </button>
                     ))}

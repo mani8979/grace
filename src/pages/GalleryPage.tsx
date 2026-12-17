@@ -49,7 +49,7 @@ export function GalleryPage() {
     src: item.src,
     title: item.title,
     caption: item.caption,
-    provenance: item.provenance,
+    provenance: item.isIllustrative ? '' : item.provenance,
   }));
 
   return (
@@ -67,8 +67,8 @@ export function GalleryPage() {
             Land, Infrastructure &amp; Location Gallery
           </h1>
           <p className="text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
-            Every visual is labeled transparently to distinguish verified Visakhapatnam &amp; civil
-            engineering photography from representative illustrative land-development visuals.
+            Explore Visakhapatnam growth corridors, civil infrastructure progress, and planned
+            residential layout views across our development practice.
           </p>
         </div>
       </section>
@@ -122,9 +122,6 @@ export function GalleryPage() {
                   <div className="p-5 space-y-2">
                     <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.1em]">
                       <span className="text-[#1264A0]">{item.category}</span>
-                      <span className="text-[#55565A]">
-                        {item.isIllustrative ? 'Illustrative' : 'Real Photo'}
-                      </span>
                     </div>
                     <h2 className="font-heading text-xl font-semibold text-[#1C2733]">
                       {item.title}
@@ -132,9 +129,11 @@ export function GalleryPage() {
                     <p className="text-[13px] text-[#55565A] leading-relaxed">{item.caption}</p>
                   </div>
                 </div>
-                <div className="px-5 py-2.5 bg-[#F7F9FB] border-t border-[#E2E8EF] text-[11px] text-[#55565A]">
-                  {item.provenance}
-                </div>
+                {!item.isIllustrative && item.provenance && (
+                  <div className="px-5 py-2.5 bg-[#F7F9FB] border-t border-[#E2E8EF] text-[11px] text-[#55565A]">
+                    {item.provenance}
+                  </div>
+                )}
               </button>
             ))}
           </div>

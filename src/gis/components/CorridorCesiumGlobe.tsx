@@ -44,6 +44,13 @@ import {
 } from '../utils/geojsonNormalizer';
 import { isCoarseOrMobileViewport } from '../utils/mobilePerf';
 import {
+  hasPositiveSize,
+  isPageVisible,
+  isZeroDimensionRenderError,
+  safeRequestRender,
+  safeResizeCesiumViewer,
+} from '../utils/cesiumViewportGuard';
+import {
   fetchPropertyGisLayout,
   mapPublicPlotRecordsToGis,
   PublicGisPayload,
@@ -420,12 +427,50 @@ export default function CorridorCesiumGlobe({
       viewer.scene.canvas.addEventListener('webglcontextlost', handleWebglContextLost);
       viewer.scene.canvas.addEventListener('webglcontextrestored', handleWebglContextRestored);
 
-      const removeRenderError = viewer.scene.renderError.addEventListener((_s: any, err: any) => {
-        const msg = err instanceof Error ? err.message : String(err || '3D render error');
-        if (!viewer.isDestroyed()) {
+      let recoverTimer: ReturnType<typeof setTimeout> | null = null;
+      const syncViewportLoop = () => {
+        if (viewer.isDestroyed()) return;
+        const el = containerRef.current;
+        if (!hasPositiveSize(el) || !isPageVisible()) {
           viewer.useDefaultRenderLoop = false;
-          setWebglError(`3D render notice (${msg}).`);
+          return;
         }
+        if (recoverTimer) {
+          clearTimeout(recoverTimer);
+          recoverTimer = null;
+        }
+        if (safeResizeCesiumViewer(viewer, el)) {
+          viewer.useDefaultRenderLoop = true;
+          safeRequestRender(viewer, el);
+        }
+      };
+
+      const scheduleRecover = () => {
+        if (recoverTimer) clearTimeout(recoverTimer);
+        recoverTimer = setTimeout(() => {
+          recoverTimer = null;
+          if (viewer.isDestroyed()) return;
+          if (hasPositiveSize(containerRef.current) && isPageVisible()) {
+            setWebglError(null);
+            safeResizeCesiumViewer(viewer, containerRef.current);
+            viewer.useDefaultRenderLoop = true;
+            safeRequestRender(viewer, containerRef.current);
+          } else {
+            scheduleRecover();
+          }
+        }, 120);
+      };
+
+      const removeRenderError = viewer.scene.renderError.addEventListener((_s: any, err: any) => {
+        if (viewer.isDestroyed()) return;
+        if (isZeroDimensionRenderError(err)) {
+          viewer.useDefaultRenderLoop = false;
+          scheduleRecover();
+          return;
+        }
+        const msg = err instanceof Error ? err.message : String(err || '3D render error');
+        viewer.useDefaultRenderLoop = false;
+        setWebglError(`3D render notice (${msg}).`);
       });
 
       const domEl = containerRef.current;
@@ -546,21 +591,26 @@ export default function CorridorCesiumGlobe({
       const ro = new ResizeObserver((entries) => {
         if (viewer.isDestroyed()) return;
         const rect = entries?.[0]?.contentRect;
-        if (rect && rect.width > 0 && rect.height > 0) {
+        if (rect && rect.width > 0 && rect.height > 0 && hasPositiveSize(containerRef.current) && isPageVisible()) {
           markProgrammatic(400);
-          viewer.resize();
-          viewer.scene.requestRender();
+          syncViewportLoop();
+        } else {
+          viewer.useDefaultRenderLoop = false;
         }
       });
       ro.observe(containerRef.current);
+      document.addEventListener('visibilitychange', syncViewportLoop);
+      syncViewportLoop();
 
       viewerRef.current = viewer;
       setViewerReady(viewer);
       setIsLoaded(true);
-      viewer.scene.requestRender();
+      safeRequestRender(viewer, containerRef.current);
 
       return () => {
+        if (recoverTimer) clearTimeout(recoverTimer);
         ro.disconnect();
+        document.removeEventListener('visibilitychange', syncViewportLoop);
         if (typeof removeTileProgress === 'function') removeTileProgress();
         if (typeof removeRenderError === 'function') removeRenderError();
         viewer.scene?.canvas?.removeEventListener('webglcontextlost', handleWebglContextLost);

@@ -45,6 +45,13 @@ import {
   readCesiumCenterMetrics,
 } from '../utils/cesiumHelpers';
 import { isCoarseOrMobileViewport } from '../utils/mobilePerf';
+import {
+  hasPositiveSize,
+  isPageVisible,
+  isZeroDimensionRenderError,
+  safeRequestRender,
+  safeResizeCesiumViewer,
+} from '../utils/cesiumViewportGuard';
 import { applyCesiumSatelliteLayers } from './SatelliteLayer';
 import { applyCesiumTerrain } from './TerrainLayer';
 import CesiumVentureLayer from './CesiumVentureLayer';
@@ -432,15 +439,36 @@ export default function CesiumGlobe({
       viewer.scene.canvas.addEventListener('webglcontextlost', handleWebglContextLost);
       viewer.scene.canvas.addEventListener('webglcontextrestored', handleWebglContextRestored);
 
+      let recoverTimer: ReturnType<typeof setTimeout> | null = null;
+      const scheduleViewportRecovery = () => {
+        if (recoverTimer) clearTimeout(recoverTimer);
+        recoverTimer = setTimeout(() => {
+          recoverTimer = null;
+          if (viewer.isDestroyed()) return;
+          if (isVisibleRef.current && hasPositiveSize(containerRef.current) && isPageVisible()) {
+            setWebglFatalError(null);
+            safeResizeCesiumViewer(viewer, containerRef.current);
+            viewer.useDefaultRenderLoop = true;
+            safeRequestRender(viewer, containerRef.current);
+          } else {
+            scheduleViewportRecovery();
+          }
+        }, 120);
+      };
+
       const removeRenderErrorListener = viewer.scene.renderError.addEventListener(
         (_scene: any, err: any) => {
-          const msg = err instanceof Error ? err.message : String(err || '3D render error');
-          if (!viewer.isDestroyed()) {
+          if (viewer.isDestroyed()) return;
+          if (isZeroDimensionRenderError(err)) {
             viewer.useDefaultRenderLoop = false;
-            setWebglFatalError(
-              `3D Globe encountered a rendering error (${msg}). You can continue in 2D Map mode.`
-            );
+            scheduleViewportRecovery();
+            return;
           }
+          const msg = err instanceof Error ? err.message : String(err || '3D render error');
+          viewer.useDefaultRenderLoop = false;
+          setWebglFatalError(
+            `3D Globe encountered a rendering error (${msg}). You can continue in 2D Map mode.`
+          );
         }
       );
 
@@ -744,23 +772,40 @@ export default function CesiumGlobe({
       setIsLoaded(true);
       viewer.scene.requestRender();
 
-      const ro = new ResizeObserver((entries) => {
+      const syncViewportLoop = () => {
         if (viewer.isDestroyed()) return;
-        const rect = entries?.[0]?.contentRect;
-        const hasSize = !rect || (rect.width > 0 && rect.height > 0);
-        if (!hasSize || !isVisibleRef.current) {
+        if (!isVisibleRef.current || !hasPositiveSize(containerRef.current) || !isPageVisible()) {
           viewer.useDefaultRenderLoop = false;
           return;
         }
-        viewer.useDefaultRenderLoop = true;
-        markProgrammatic(600);
-        viewer.resize();
-        viewer.scene.requestRender();
+        if (recoverTimer) {
+          clearTimeout(recoverTimer);
+          recoverTimer = null;
+        }
+        if (safeResizeCesiumViewer(viewer, containerRef.current)) {
+          viewer.useDefaultRenderLoop = true;
+          markProgrammatic(600);
+          safeRequestRender(viewer, containerRef.current);
+        }
+      };
+
+      const ro = new ResizeObserver((entries) => {
+        if (viewer.isDestroyed()) return;
+        const rect = entries?.[0]?.contentRect;
+        if (!rect || rect.width <= 0 || rect.height <= 0 || !hasPositiveSize(containerRef.current)) {
+          viewer.useDefaultRenderLoop = false;
+          return;
+        }
+        syncViewportLoop();
       });
       ro.observe(containerRef.current);
+      document.addEventListener('visibilitychange', syncViewportLoop);
+      syncViewportLoop();
 
       return () => {
+        if (recoverTimer) clearTimeout(recoverTimer);
         ro.disconnect();
+        document.removeEventListener('visibilitychange', syncViewportLoop);
         if (typeof removeTileProgressListener === 'function') removeTileProgressListener();
         if (typeof removeRenderErrorListener === 'function') removeRenderErrorListener();
         viewer.scene?.canvas?.removeEventListener('webglcontextlost', handleWebglContextLost);
@@ -796,10 +841,10 @@ export default function CesiumGlobe({
     }
     viewer.useDefaultRenderLoop = true;
     const syncSize = () => {
-      if (!viewer.isDestroyed()) {
+      if (!viewer.isDestroyed() && hasPositiveSize(containerRef.current) && isPageVisible()) {
         markProgrammatic(350);
-        viewer.resize();
-        viewer.scene.requestRender();
+        safeResizeCesiumViewer(viewer, containerRef.current);
+        safeRequestRender(viewer, containerRef.current);
       }
     };
     const raf = requestAnimationFrame(syncSize);
