@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Compass,
-  FileText,
   Maximize2,
   Loader2,
   AlertCircle,
@@ -26,6 +25,8 @@ import {
   Building2,
   BadgeCheck,
   Sparkles,
+  Share2,
+  Check,
 } from 'lucide-react';
 import { PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
@@ -219,6 +220,8 @@ export function PropertyDetailPage() {
   const [downloadingBrochure, setDownloadingBrochure] = useState(false);
   const [brochureError, setBrochureError] = useState<string | null>(null);
   const [brochurePendingNotice, setBrochurePendingNotice] = useState(false);
+  const [toolbarNotice, setToolbarNotice] = useState<'brochure' | 'video' | null>(null);
+  const [landSharedFeedback, setLandSharedFeedback] = useState<'copied' | 'shared' | null>(null);
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>('');
   const [plotFilter, setPlotFilter] = useState<string>('All');
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
@@ -228,6 +231,7 @@ export function PropertyDetailPage() {
   const videoSectionRef = useRef<HTMLElement | null>(null);
   const devScrollerRef = useRef<HTMLDivElement | null>(null);
   const activeGisSlugRef = useRef<string | undefined>(slug);
+  const shareTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     activeGisSlugRef.current = slug;
@@ -236,9 +240,19 @@ export function PropertyDetailPage() {
     setGisLoading(false);
     setSelectedPlotNo('');
     setBrochurePendingNotice(false);
+    setToolbarNotice(null);
+    setLandSharedFeedback(null);
     setLightboxIdx(null);
     setLightboxCustomImages(null);
   }, [slug]);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -516,6 +530,73 @@ export function PropertyDetailPage() {
     openWhatsApp(message, project.title);
   };
 
+  const handleToolbarBrochureClick = () => {
+    if (hasBrochure) {
+      void handleDownloadBrochure();
+      return;
+    }
+    setToolbarNotice((prev) => (prev === 'brochure' ? null : 'brochure'));
+  };
+
+  const handleToolbarVideoClick = () => {
+    if (parsedYouTube) {
+      jumpToVideo();
+      return;
+    }
+    setToolbarNotice((prev) => (prev === 'video' ? null : 'video'));
+  };
+
+  const handleShareLand = async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/properties/${project.slug}`;
+    const shareTitle = `${project.title} | Grace SRK Builders & Developers`;
+    const shareText = `Explore ${project.title} (${project.location}) by Grace SRK Builders & Developers.`;
+
+    const triggerFeedback = (mode: 'copied' | 'shared') => {
+      setLandSharedFeedback(mode);
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+      shareTimerRef.current = window.setTimeout(() => {
+        setLandSharedFeedback(null);
+      }, 2600);
+    };
+
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+        triggerFeedback('shared');
+        return;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+    }
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(shareUrl);
+        triggerFeedback('copied');
+        return;
+      }
+    } catch {
+      // Fallback below
+    }
+
+    const input = document.createElement('input');
+    input.value = shareUrl;
+    input.setAttribute('readonly', '');
+    input.style.position = 'fixed';
+    input.style.opacity = '0';
+    document.body.appendChild(input);
+    input.select();
+    try {
+      document.execCommand('copy');
+      triggerFeedback('copied');
+    } finally {
+      document.body.removeChild(input);
+    }
+  };
+
   const cleanOverviewParagraphs = cleanPublicOverview(project.overview);
   const cleanHeroCaption = cleanPublicCaption(project.heroImageCaption);
   const cleanPriceDisplay = cleanPublicPrice(project.priceDisplay);
@@ -649,22 +730,22 @@ export function PropertyDetailPage() {
             )}
           </figure>
 
-          {/* 5-Button Responsive Property Action Toolbar — Directly BELOW Main Image */}
+          {/* 6-Button Responsive Property Action Toolbar — Directly BELOW Main Image */}
           <div
             role="toolbar"
             aria-label="Property actions"
             className="rounded-2xl border border-[#E2E8EF] bg-[#F5F7FA] p-2.5 sm:p-3 shadow-xs"
           >
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-nowrap gap-2.5">
-              {/* 1. Download Brochure + Preview PDF (strictly hidden when no brochure is uploaded) */}
-              {hasBrochure && (
-                <div className="col-span-2 sm:col-span-3 lg:flex-[1.35] flex min-h-[48px] overflow-hidden rounded-xl border border-[#176BA0]/30 bg-white shadow-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:flex xl:flex-nowrap gap-2.5">
+              {/* 1. Download Brochure */}
+              {hasBrochure ? (
+                <div className="xl:flex-[1.2] flex min-h-[48px] overflow-hidden rounded-xl border border-[#176BA0]/30 bg-white shadow-xs">
                   <button
                     type="button"
                     disabled={downloadingBrochure}
-                    onClick={handleDownloadBrochure}
+                    onClick={handleToolbarBrochureClick}
                     title={`Download ${brochureDownloadFilename}`}
-                    className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 px-3 sm:px-3.5 py-2.5 font-heading text-[13px] font-semibold text-[#173B70] hover:bg-[#173B70] hover:text-white transition-colors duration-200 cursor-pointer disabled:opacity-70"
+                    className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 px-3 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold text-[#173B70] hover:bg-[#173B70] hover:text-white transition-colors duration-200 cursor-pointer disabled:opacity-70"
                   >
                     {downloadingBrochure ? (
                       <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -681,12 +762,20 @@ export function PropertyDetailPage() {
                     rel="noopener noreferrer"
                     title="Preview brochure PDF in new tab"
                     aria-label="Preview brochure PDF in new tab"
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 border-l border-[#E2E8EF] px-3.5 lg:px-3 font-heading text-[12px] font-semibold text-[#176BA0] hover:bg-[#DDF5FA] hover:text-[#173B70] transition-colors"
+                    className="inline-flex shrink-0 items-center justify-center gap-1 border-l border-[#E2E8EF] px-3 font-heading text-[12px] font-semibold text-[#176BA0] hover:bg-[#DDF5FA] hover:text-[#173B70] transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                    <span className="lg:hidden">Preview</span>
                   </a>
                 </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleToolbarBrochureClick}
+                  className="xl:flex-[1.15] min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-3 sm:px-3.5 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer"
+                >
+                  <FileDown className="w-4 h-4 shrink-0" />
+                  <span className="whitespace-nowrap">Download Brochure</span>
+                </button>
               )}
 
               {/* 2. Location Map */}
@@ -695,42 +784,38 @@ export function PropertyDetailPage() {
                   href={validGoogleMapsLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200"
+                  className="xl:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-3 sm:px-3.5 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200"
                 >
                   <MapPin className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Location Map</span>
+                  <span className="whitespace-nowrap">Location Map</span>
                 </a>
               ) : (
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  title="Google Maps location link not configured yet"
-                  className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold bg-white/60 border border-[#E2E8EF] text-[#55565A]/60 cursor-not-allowed"
+                  onClick={() => loadInteractiveGis(true)}
+                  className="xl:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-3 sm:px-3.5 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer"
                 >
                   <MapPin className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Location Map</span>
+                  <span className="whitespace-nowrap">Location Map</span>
                 </button>
               )}
 
-              {/* 3. Watch Video (strictly hidden when no valid YouTube URL exists) */}
-              {parsedYouTube && (
-                <button
-                  type="button"
-                  onClick={jumpToVideo}
-                  className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-heading text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer"
-                >
-                  <Play className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Watch Video</span>
-                </button>
-              )}
+              {/* 3. Watch Video */}
+              <button
+                type="button"
+                onClick={handleToolbarVideoClick}
+                className="xl:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-3 sm:px-3.5 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer"
+              >
+                <Play className="w-4 h-4 shrink-0" />
+                <span className="whitespace-nowrap">Watch Video</span>
+              </button>
 
               {/* 4. View All Photos */}
               <button
                 type="button"
                 disabled={allPropertyPhotos.length === 0}
                 onClick={() => openLightbox(0)}
-                className="lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-2.5 sm:px-4 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="xl:flex-[1.15] min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-2.5 sm:px-3.5 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-white border border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <Images className="w-4 h-4 shrink-0" />
                 <span className="whitespace-nowrap">
@@ -738,19 +823,107 @@ export function PropertyDetailPage() {
                 </span>
               </button>
 
-              {/* 5. WhatsApp Enquiry */}
+              {/* 5. Share Land */}
+              <button
+                type="button"
+                onClick={handleShareLand}
+                aria-label={`Share ${project.title}`}
+                className={`xl:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-3 sm:px-3.5 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold border transition-all duration-200 cursor-pointer ${
+                  landSharedFeedback
+                    ? 'bg-[#DDF5FA] border-[#176BA0] text-[#173B70]'
+                    : 'bg-white border-[#176BA0]/30 text-[#173B70] hover:bg-[#173B70] hover:text-white hover:border-[#173B70] hover:-translate-y-0.5 shadow-xs'
+                }`}
+              >
+                {landSharedFeedback ? (
+                  <Check className="w-4 h-4 shrink-0 text-[#1264A0]" />
+                ) : (
+                  <Share2 className="w-4 h-4 shrink-0" />
+                )}
+                <span className="whitespace-nowrap">
+                  {landSharedFeedback === 'copied'
+                    ? 'Link Copied'
+                    : landSharedFeedback === 'shared'
+                      ? 'Shared!'
+                      : 'Share Land'}
+                </span>
+              </button>
+
+              {/* 6. WhatsApp Enquiry */}
               <button
                 type="button"
                 onClick={handleWhatsAppEnquiry}
-                className={`${
-                  !parsedYouTube ? 'col-span-2 sm:col-span-1' : 'col-span-1'
-                } lg:flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-3 sm:px-4 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-[#176BA0] border border-[#176BA0] text-white hover:bg-[#173B70] hover:border-[#173B70] hover:-translate-y-0.5 shadow-sm transition-all duration-200 cursor-pointer`}
+                className="xl:flex-[1.15] min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl px-3 sm:px-3.5 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold bg-[#176BA0] border border-[#176BA0] text-white hover:bg-[#173B70] hover:border-[#173B70] hover:-translate-y-0.5 shadow-sm transition-all duration-200 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4 shrink-0 text-[#DDF5FA]" />
                 <span className="whitespace-nowrap">WhatsApp Enquiry</span>
               </button>
             </div>
           </div>
+
+          {toolbarNotice && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#20B7D5]/45 bg-[#DDF5FA]/50 px-4 py-3 text-[13px] text-[#173B70]"
+            >
+              <span>
+                {toolbarNotice === 'brochure' ? (
+                  <>
+                    The PDF brochure for <strong>{project.title}</strong> is currently being
+                    finalized. You can request a copy immediately via WhatsApp or our Contact Desk.
+                  </>
+                ) : (
+                  <>
+                    A dedicated YouTube walkthrough for <strong>{project.title}</strong> will be
+                    linked here once published. You can explore the 2D / 3D plot layout or site
+                    photographs below.
+                  </>
+                )}
+              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                {toolbarNotice === 'brochure' ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleWhatsAppEnquiry}
+                      className="font-heading text-[12px] font-semibold text-[#1264A0] hover:underline cursor-pointer"
+                    >
+                      Request on WhatsApp
+                    </button>
+                    <Link
+                      to={`/contact?intent=plot-enquiry&project=${encodeURIComponent(project.slug)}`}
+                      className="font-heading text-[12px] font-semibold text-[#173B70] hover:underline"
+                    >
+                      Contact Desk
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openLightbox(0)}
+                      className="font-heading text-[12px] font-semibold text-[#1264A0] hover:underline cursor-pointer"
+                    >
+                      View All Photos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => loadInteractiveGis(true)}
+                      className="font-heading text-[12px] font-semibold text-[#173B70] hover:underline cursor-pointer"
+                    >
+                      Explore 2D / 3D Map
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setToolbarNotice(null)}
+                  className="text-[11.5px] font-medium text-[#55565A] hover:text-[#173B70] cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
 
           {brochureError && (
             <div
@@ -970,50 +1143,6 @@ export function PropertyDetailPage() {
               </div>
             </ScrollReveal>
           </div>
-
-          <ScrollReveal>
-            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-5 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
-                    Site Blueprint
-                  </p>
-                  <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
-                    Layout &amp; Master Plan
-                  </h2>
-                </div>
-                <span className="rounded-full px-3.5 py-1 bg-[#F5F7FA] border border-[#E2E8EF] font-heading text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1264A0]">
-                  {project.layoutPlan.status}
-                </span>
-              </div>
-
-              {project.layoutPlan.imageUrl ? (
-                <div className="space-y-3">
-                  <div className="rounded-xl border border-[#E2E8EF] bg-[#F5F7FA] overflow-hidden">
-                    <ResponsivePicture
-                      src={project.layoutPlan.imageUrl}
-                      alt={`${project.title} Master Layout Plan`}
-                      sizes="(max-width: 1280px) 100vw, 1180px"
-                      loading="lazy"
-                      className="w-full max-h-[520px] object-contain mx-auto"
-                    />
-                  </div>
-                  <p className="text-[13px] text-[#55565A]">{cleanPublicText(project.layoutPlan.caption)}</p>
-                </div>
-              ) : (
-                <div className="rounded-xl bg-[#F7F9FB] border border-dashed border-[#CBD6E2] p-8 text-center space-y-3">
-                  <FileText className="w-8 h-8 text-[#1264A0] mx-auto" />
-                  <p className="font-heading text-lg font-medium text-[#1C2733]">
-                    {cleanPublicText(project.layoutPlan.caption) || 'Layout Plan Available on Request'}
-                  </p>
-                  <p className="text-[13px] text-[#55565A] max-w-md mx-auto">
-                    {cleanPublicText(project.layoutPlan.dimensionsNote) ||
-                      'Contact our Visakhapatnam desk to review the full layout drawing and plot dimensions.'}
-                  </p>
-                </div>
-              )}
-            </div>
-          </ScrollReveal>
 
           {/* Plot Dimensions & Interactive Inventory Filter */}
           <ScrollReveal>
