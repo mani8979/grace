@@ -32,22 +32,22 @@ export function buildCloudinaryResponsiveUrls(publicId: string): ResponsiveImage
   return {
     thumbnail: cloudinary.url(publicId, {
       secure: true,
-      transformation: [{ width: 400, crop: 'limit', fetch_format: 'webp', quality: 'auto:good' }],
+      transformation: [{ width: 400, crop: 'limit', fetch_format: 'auto', quality: 'auto:good' }],
     }),
     card: cloudinary.url(publicId, {
       secure: true,
-      transformation: [{ width: 800, crop: 'limit', fetch_format: 'webp', quality: 'auto:good' }],
+      transformation: [{ width: 800, crop: 'limit', fetch_format: 'auto', quality: 'auto:good' }],
     }),
     hero: cloudinary.url(publicId, {
       secure: true,
-      transformation: [{ width: 1600, crop: 'limit', fetch_format: 'webp', quality: 'auto:good' }],
+      transformation: [{ width: 1600, crop: 'limit', fetch_format: 'auto', quality: 'auto:good' }],
     }),
   };
 }
 
-export async function uploadWebpBufferToCloudinary(
+export async function ensureCloudinaryAssetFromBuffer(
   buffer: Buffer,
-  options: { category?: string; publicIdStem: string }
+  options: { category?: string; publicIdStem: string; deterministic?: boolean }
 ): Promise<{
   publicId: string;
   secureUrl: string;
@@ -55,14 +55,38 @@ export async function uploadWebpBufferToCloudinary(
   width: number | null;
   height: number | null;
   responsiveUrls: ResponsiveImageUrls;
+  reused: boolean;
 }> {
   ensureCloudinaryConfigured();
 
-  const safeCategory = (options.category || 'general')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-|-$/g, '') || 'general';
+  const safeCategory =
+    (options.category || 'general')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-|-$/g, '') || 'general';
   const folder = `grace-srk/${safeCategory}`;
+  const fullPublicId = `${folder}/${options.publicIdStem}`;
+
+  if (options.deterministic) {
+    try {
+      const existing = await cloudinary.api.resource(fullPublicId, {
+        resource_type: 'image',
+      });
+      if (existing?.secure_url && existing?.public_id) {
+        return {
+          publicId: existing.public_id,
+          secureUrl: existing.secure_url,
+          bytes: Number(existing.bytes || buffer.length),
+          width: typeof existing.width === 'number' ? existing.width : null,
+          height: typeof existing.height === 'number' ? existing.height : null,
+          responsiveUrls: buildCloudinaryResponsiveUrls(existing.public_id),
+          reused: true,
+        };
+      }
+    } catch {
+      // Resource does not exist yet — proceed with initial upload
+    }
+  }
 
   const result = await new Promise<UploadApiResponse>((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
@@ -72,8 +96,7 @@ export async function uploadWebpBufferToCloudinary(
         resource_type: 'image',
         format: 'webp',
         overwrite: false,
-        unique_filename: true,
-        transformation: [{ width: 2200, height: 2200, crop: 'limit', quality: 'auto:good' }],
+        unique_filename: !options.deterministic,
       },
       (error, res) => {
         if (error) {
@@ -97,6 +120,32 @@ export async function uploadWebpBufferToCloudinary(
     width: typeof result.width === 'number' ? result.width : null,
     height: typeof result.height === 'number' ? result.height : null,
     responsiveUrls: buildCloudinaryResponsiveUrls(result.public_id),
+    reused: false,
+  };
+}
+
+export async function uploadWebpBufferToCloudinary(
+  buffer: Buffer,
+  options: { category?: string; publicIdStem: string }
+): Promise<{
+  publicId: string;
+  secureUrl: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+  responsiveUrls: ResponsiveImageUrls;
+}> {
+  const uploaded = await ensureCloudinaryAssetFromBuffer(buffer, {
+    ...options,
+    deterministic: false,
+  });
+  return {
+    publicId: uploaded.publicId,
+    secureUrl: uploaded.secureUrl,
+    bytes: uploaded.bytes,
+    width: uploaded.width,
+    height: uploaded.height,
+    responsiveUrls: uploaded.responsiveUrls,
   };
 }
 

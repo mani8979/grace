@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { ResponsivePicture } from './ResponsivePicture';
 
 interface LandShowcaseItem {
   code: string;
@@ -75,33 +76,44 @@ export function LandMarqueeShowcase() {
     if (!el) return;
 
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    setCanScrollPrev(el.scrollLeft > 8);
-    setCanScrollNext(el.scrollLeft < maxScroll - 8);
+    const nextPrev = el.scrollLeft > 8;
+    const nextNext = el.scrollLeft < maxScroll - 8;
+    setCanScrollPrev((p) => (p === nextPrev ? p : nextPrev));
+    setCanScrollNext((p) => (p === nextNext ? p : nextNext));
 
-    // Track nearest snapped card
-    const containerLeft = el.getBoundingClientRect().left;
+    // Track nearest snapped card using offsetLeft relative to scroller (no forced card rects)
+    const targetLeft = el.scrollLeft + el.offsetLeft;
     let closestIdx = 0;
     let closestDist = Number.POSITIVE_INFINITY;
     cardRefs.current.forEach((card, idx) => {
       if (!card) return;
-      const dist = Math.abs(card.getBoundingClientRect().left - containerLeft);
+      const dist = Math.abs(card.offsetLeft - targetLeft);
       if (dist < closestDist) {
         closestDist = dist;
         closestIdx = idx;
       }
     });
-    setActiveIndex(closestIdx);
+    setActiveIndex((p) => (p === closestIdx ? p : closestIdx));
   }, []);
 
   useEffect(() => {
     syncScrollState();
     const el = scrollerRef.current;
     if (!el) return;
-    el.addEventListener('scroll', syncScrollState, { passive: true });
-    window.addEventListener('resize', syncScrollState);
+    let rafId = 0;
+    const scheduleSync = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncScrollState();
+      });
+    };
+    el.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync);
     return () => {
-      el.removeEventListener('scroll', syncScrollState);
-      window.removeEventListener('resize', syncScrollState);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
     };
   }, [syncScrollState]);
 
@@ -230,9 +242,10 @@ export function LandMarqueeShowcase() {
                 to={item.to}
                 className="group relative h-[320px] w-[84vw] shrink-0 snap-start overflow-hidden rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] shadow-[0_12px_32px_rgba(22,75,120,0.08)] transition-all duration-300 hover:border-[#1264A0]/50 hover:shadow-[0_18px_42px_rgba(22,75,120,0.14)] sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px]"
               >
-                <img
+                <ResponsivePicture
                   src={item.image}
                   alt={item.title}
+                  sizes="(max-width: 640px) 84vw, (max-width: 1024px) 46vw, 440px"
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                 />

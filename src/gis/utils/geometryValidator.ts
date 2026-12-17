@@ -1,4 +1,9 @@
-import * as turf from '@turf/turf';
+import { featureCollection, multiPolygon, polygon } from '@turf/helpers';
+import booleanValid from '@turf/boolean-valid';
+import kinks from '@turf/kinks';
+import booleanWithin from '@turf/boolean-within';
+import intersect from '@turf/intersect';
+import area from '@turf/area';
 import { LocalBounds, VentureValidationResult } from '../types';
 
 const EPS = 1e-6;
@@ -141,8 +146,8 @@ function toTurfGeoFeature(
   if (!Array.isArray(coords) || coords.length === 0) return null;
   try {
     return geomType === 'MultiPolygon'
-      ? turf.multiPolygon(coords as number[][][][], properties)
-      : turf.polygon(coords as number[][][], properties);
+      ? multiPolygon(coords as number[][][][], properties)
+      : polygon(coords as number[][][], properties);
   } catch {
     return null;
   }
@@ -198,9 +203,9 @@ export function validateVentureGeometry(params: {
 
     if (wgsFeat) {
       try {
-        if (!turf.booleanValid(wgsFeat as any)) invalidPlotIds.add(plot.plotNumber);
-        if ((turf.kinks(wgsFeat as any)?.features?.length || 0) > 0) invalidPlotIds.add(plot.plotNumber);
-        if (boundaryTurf && !turf.booleanWithin(wgsFeat as any, boundaryTurf as any)) {
+        if (!booleanValid(wgsFeat as any)) invalidPlotIds.add(plot.plotNumber);
+        if ((kinks(wgsFeat as any)?.features?.length || 0) > 0) invalidPlotIds.add(plot.plotNumber);
+        if (boundaryTurf && !booleanWithin(wgsFeat as any, boundaryTurf as any)) {
           outsideBoundaryPlots.push(plot.plotNumber);
           invalidPlotIds.add(plot.plotNumber);
         }
@@ -230,8 +235,8 @@ export function validateVentureGeometry(params: {
         continue;
       }
       try {
-        const inter = turf.intersect(turf.featureCollection([plotFeat as any, roadFeat as any]) as any);
-        const areaSqM = inter ? turf.area(inter) : 0;
+        const inter = intersect(featureCollection([plotFeat as any, roadFeat as any]) as any);
+        const areaSqM = inter ? area(inter) : 0;
         if (areaSqM > 0.2) {
           invalidPlotIds.add(plot.plotNumber);
           plotRoadIntersections.push({
@@ -269,8 +274,8 @@ export function validateVentureGeometry(params: {
         continue;
       }
       try {
-        const inter = turf.intersect(turf.featureCollection([a.feat as any, b.feat as any]) as any);
-        const areaSqM = inter ? turf.area(inter) : 0;
+        const inter = intersect(featureCollection([a.feat as any, b.feat as any]) as any);
+        const areaSqM = inter ? area(inter) : 0;
         if (areaSqM > 0.2) {
           invalidPlotIds.add(a.plot.plotNumber);
           invalidPlotIds.add(b.plot.plotNumber);

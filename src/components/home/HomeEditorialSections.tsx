@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { siteConfig } from '../../config/siteConfig';
@@ -6,6 +7,7 @@ import { EnquiryForm } from '../EnquiryForm';
 import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
 import { useWhatsApp } from '../WhatsAppWidget';
 import { cleanPublicText } from '../../utils/cleanPublicCopy';
+import { ResponsivePicture } from '../ResponsivePicture';
 
 /**
  * Home lower band:
@@ -13,7 +15,7 @@ import { cleanPublicText } from '../../utils/cleanPublicCopy';
  * 2. Enquiry / Query Form
  * 3. Minimal Dark Footer linking cleanly to /about, /properties, /join, /contact
  */
-export function HomeEditorialSections() {
+export const HomeEditorialSections = memo(function HomeEditorialSections() {
   const { settings } = useSiteData();
   const { openWhatsApp } = useWhatsApp();
 
@@ -46,9 +48,10 @@ export function HomeEditorialSections() {
           className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[4px] -translate-y-1/2 bg-[#036E8E] sm:h-[4.5px] lg:h-[5px]"
         />
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <img
+          <ResponsivePicture
             src="/images/contact-find-us.webp"
             alt="Property advisor looking ahead holding a Find Us sign on the enquiries section divider"
+            sizes="(max-width: 640px) 144px, (max-width: 1024px) 172px, 196px"
             width={337}
             height={525}
             loading="lazy"
@@ -184,9 +187,11 @@ export function HomeEditorialSections() {
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-6 sm:flex-row sm:items-center lg:px-10">
           <div>
             <div className="inline-block rounded-xl bg-white px-4 py-2 shadow-sm">
-              <img
+              <ResponsivePicture
                 src="/brand/logo-horizontal-color.png"
                 alt="GRACE SRK Builders & Developers"
+                sizes="160px"
+                loading="lazy"
                 className="h-10 w-auto object-contain"
               />
             </div>
@@ -224,4 +229,4 @@ export function HomeEditorialSections() {
       </footer>
     </div>
   );
-}
+});

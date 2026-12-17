@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowRight, Compass, MapPin } from 'lucide-react';
 import type { PropertyProject } from '../../data/projects';
+import { ResponsivePicture } from '../ResponsivePicture';
 
 interface PropertyPortfolioGalleryProps {
   properties: PropertyProject[];
@@ -247,7 +248,7 @@ export function PropertyPortfolioGallery({
 
   if (loading) {
     return (
-      <div className="relative flex items-center justify-center py-8" aria-busy="true">
+      <div className="relative flex min-h-[540px] sm:min-h-[615px] items-center justify-center py-8" aria-busy="true">
         <div className="hidden h-[250px] w-[180px] -mr-8 rounded-2xl border border-white/15 bg-white/10 animate-pulse lg:block" />
         <div className="hidden h-[330px] w-[240px] -mr-10 rounded-2xl border border-white/20 bg-white/15 animate-pulse md:block" />
         <div className="z-10 h-[490px] w-full max-w-[420px] rounded-2xl border border-white/80 bg-white/95 shadow-[0_32px_90px_-18px_rgba(8,15,28,0.62)] animate-pulse" />
@@ -402,15 +403,19 @@ export function PropertyPortfolioGallery({
                     : 'inset-0 rounded-2xl'
                 }`}
               >
-                <img
+                <ResponsivePicture
                   src={slot.heroSrc}
                   alt={prop.title}
+                  sizes="(max-width: 1024px) 60vw, 520px"
+                  loading={isCenter ? 'eager' : 'lazy'}
+                  fetchPriority={isCenter ? 'high' : 'auto'}
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045] motion-reduce:transition-none"
                 />
                 {slot.secondarySrc && (
-                  <img
+                  <ResponsivePicture
                     src={slot.secondarySrc}
                     alt={slot.secondaryAlt}
+                    sizes="(max-width: 1024px) 50vw, 420px"
                     loading="lazy"
                     className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-out group-hover:scale-[1.045] ${
                       isOuterWing ? 'opacity-100' : 'pointer-events-none opacity-0'
@@ -595,10 +600,12 @@ export function PropertyPortfolioGallery({
                 }`}
               >
                 <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#E8EDF2]">
-                  <img
+                  <ResponsivePicture
                     src={prop.heroImage}
                     alt={prop.title}
+                    sizes="(max-width: 640px) 84vw, 330px"
                     loading={idx === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={idx === 0 ? 'high' : 'auto'}
                     className="h-full w-full object-cover"
                   />
                   <span
@@ -643,7 +650,7 @@ export function PropertyPortfolioGallery({
                       <button
                         type="button"
                         onClick={() => onExploreLayout(prop)}
-                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#20B7D5]/60 bg-[#F7F9FB] px-4 py-2 font-sans text-[12.5px] font-semibold text-[#164B78] transition hover:border-[#1264A0] hover:bg-[#EBF3FA]"
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#20B7D5]/60 bg-[#F7F9FB] px-4 py-2.5 font-sans text-[12.5px] font-semibold text-[#164B78] transition hover:border-[#1264A0] hover:bg-[#EBF3FA]"
                       >
                         <Compass className="h-3.5 w-3.5 text-[#1264A0]" />
                         <span>Explore Layout</span>
@@ -651,7 +658,7 @@ export function PropertyPortfolioGallery({
                     )}
                     <Link
                       to={`/properties/${prop.slug}`}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1264A0] px-4 py-2.5 font-sans text-[13px] font-semibold text-white transition hover:bg-[#164B78]"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1264A0] px-4 py-2.5 font-sans text-[13px] font-semibold text-white transition hover:bg-[#164B78]"
                     >
                       <span>View Property</span>
                       <ArrowRight className="h-3.5 w-3.5" />

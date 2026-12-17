@@ -1,4 +1,8 @@
-import * as turf from '@turf/turf';
+import { multiPolygon, polygon } from '@turf/helpers';
+import centroid from '@turf/centroid';
+import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
+import pointOnFeature from '@turf/point-on-feature';
+import area from '@turf/area';
 import { VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 
 const EARTH_RADIUS_M = 6371008.8;
@@ -35,13 +39,13 @@ export function getPlotCentroid(
   try {
     const feat =
       type === 'MultiPolygon'
-        ? turf.multiPolygon(coordinates as number[][][][])
-        : turf.polygon(coordinates as number[][][]);
-    const center = turf.centroid(feat as any);
-    if (turf.booleanPointInPolygon(center, feat as any)) {
+        ? multiPolygon(coordinates as number[][][][])
+        : polygon(coordinates as number[][][]);
+    const center = centroid(feat as any);
+    if (booleanPointInPolygon(center, feat as any)) {
       return center.geometry.coordinates as [number, number];
     }
-    const onSurface = turf.pointOnFeature(feat as any);
+    const onSurface = pointOnFeature(feat as any);
     return onSurface.geometry.coordinates as [number, number];
   } catch {
     return fallback;
@@ -83,7 +87,7 @@ export function computeMeasurePolygonSqMeters(points: [number, number][]): numbe
   if (!Array.isArray(points) || points.length < 3) return 0;
   try {
     const ring = [...points, points[0]];
-    return turf.area(turf.polygon([ring]));
+    return area(polygon([ring]));
   } catch {
     return 0;
   }

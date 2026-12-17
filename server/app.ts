@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
 import multer from 'multer';
+import { expressCompression } from './middleware/compression.js';
 import { assertProductionRuntimeConfig, env } from './config/env.js';
 import { connectDatabase, isDbConnected } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
@@ -22,7 +23,54 @@ export function createExpressApp({ mountSpaFallback = false } = {}) {
 
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          'default-src': ["'self'"],
+          'base-uri': ["'self'"],
+          'object-src': ["'none'"],
+          'frame-ancestors': ["'self'"],
+          'form-action': ["'self'"],
+          'script-src': ["'self'", "'unsafe-eval'", "'wasm-unsafe-eval'", 'blob:'],
+          'worker-src': ["'self'", 'blob:'],
+          'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          'font-src': [
+            "'self'",
+            'data:',
+            'https://fonts.gstatic.com',
+            'https://demotiles.maplibre.org',
+            'https://api.maptiler.com',
+          ],
+          'img-src': [
+            "'self'",
+            'data:',
+            'blob:',
+            'https://res.cloudinary.com',
+            'https://server.arcgisonline.com',
+            'https://services.arcgisonline.com',
+            'https://tile.openstreetmap.org',
+            'https://*.tile.openstreetmap.org',
+            'https://api.maptiler.com',
+            'https://demotiles.maplibre.org',
+            'https://*.cesium.com',
+          ],
+          'connect-src': [
+            "'self'",
+            'data:',
+            'blob:',
+            'https://res.cloudinary.com',
+            'https://server.arcgisonline.com',
+            'https://services.arcgisonline.com',
+            'https://tile.openstreetmap.org',
+            'https://*.tile.openstreetmap.org',
+            'https://api.maptiler.com',
+            'https://demotiles.maplibre.org',
+            'https://api.cesium.com',
+            'https://*.cesium.com',
+          ],
+          'frame-src': ["'self'", 'https://www.google.com', 'https://maps.google.com'],
+        },
+      },
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
@@ -55,13 +103,14 @@ export function createExpressApp({ mountSpaFallback = false } = {}) {
     })
   );
 
+  app.use(expressCompression(1024));
   app.use(express.json({ limit: '12mb' }));
   app.use(express.urlencoded({ extended: true, limit: '12mb' }));
   app.use(cookieParser());
 
-  // Ensure API routes always respond without aggressive browser/CDN caching
+  // Keep private/admin & mutating API endpoints uncacheable by default; public read routes set explicit cache headers
   app.use('/api', (_req, res, next) => {
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'private, no-store');
     next();
   });
 
@@ -163,8 +212,13 @@ export function attachUnifiedErrorHandler(app: express.Express) {
       }
 
       console.error('[API Error]', err);
-      res.status(e?.status || 500).json({
-        error: e?.message || 'Internal server error.',
+      const status = e?.status || 500;
+      const safeError =
+        env.isProd && status >= 500
+          ? 'Internal server error.'
+          : e?.message || 'Internal server error.';
+      res.status(status).json({
+        error: safeError,
       });
     }
   );

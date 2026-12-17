@@ -15,6 +15,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PropertyProject } from '../data/projects';
+import { ResponsivePicture } from '../components/ResponsivePicture';
 import {
   fetchPropertyGisLayout,
   mapPublicPlotRecordsToGis,
@@ -66,7 +67,7 @@ export function PropertyDetailPage() {
   const [formType, setFormType] = useState<EnquiryType>('Plot Enquiry');
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>('');
   const [plotFilter, setPlotFilter] = useState<string>('All');
-  const [gisExpanded, setGisExpanded] = useState<boolean>(true);
+  const [gisExpanded, setGisExpanded] = useState<boolean>(shouldAutoOpenGis);
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
   const [gisLoading, setGisLoading] = useState<boolean>(false);
   const [gisError, setGisError] = useState<string | null>(null);
@@ -74,13 +75,13 @@ export function PropertyDetailPage() {
   const layoutSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    setGisExpanded(true);
+    setGisExpanded(shouldAutoOpenGis);
     setGisPayload(null);
     setGisError(null);
     setGisLoading(false);
     setSelectedPlotNo('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
+  }, [slug, shouldAutoOpenGis]);
 
   useEffect(() => {
     let active = true;
@@ -120,8 +121,8 @@ export function PropertyDetailPage() {
   );
 
   useEffect(() => {
-    if (!project) return;
-    void loadInteractiveGis(shouldAutoOpenGis);
+    if (!project || !shouldAutoOpenGis) return;
+    void loadInteractiveGis(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.slug, shouldAutoOpenGis, requestedMapMode]);
 
@@ -173,7 +174,7 @@ export function PropertyDetailPage() {
 
   if (fetching && !project) {
     return (
-      <section className="max-w-3xl mx-auto px-4 py-28 text-center space-y-4">
+      <section className="min-h-screen max-w-3xl mx-auto px-4 py-28 text-center space-y-4">
         <Loader2 className="w-7 h-7 animate-spin text-[#1264A0] mx-auto" />
         <p className="text-[14px] text-[#55565A]">Loading property details...</p>
       </section>
@@ -182,7 +183,7 @@ export function PropertyDetailPage() {
 
   if (!project) {
     return (
-      <section className="max-w-3xl mx-auto px-4 py-24 text-center space-y-5">
+      <section className="min-h-screen max-w-3xl mx-auto px-4 py-24 text-center space-y-5">
         <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
           Project Not Found
         </p>
@@ -316,9 +317,12 @@ export function PropertyDetailPage() {
           {/* Hero Photograph */}
           <figure className="border border-[#E2E8EF] bg-[#F7F9FB] group">
             <div className="aspect-[16/9] max-h-[520px] w-full overflow-hidden">
-              <img
+              <ResponsivePicture
                 src={project.heroImage}
                 alt={project.title}
+                sizes="(max-width: 1280px) 100vw, 1216px"
+                fetchPriority="high"
+                decoding="sync"
                 className="w-full h-full object-cover editorial-image"
               />
             </div>
@@ -503,7 +507,7 @@ export function PropertyDetailPage() {
                 <VenturePlotExplorer
                   ventureName={project.title}
                   initialAnchor={publicVentureAnchor}
-                  defaultMode={requestedMapMode}
+                  defaultMode={requestedMapMode || '2d'}
                   rawPlots={publicGisPlots}
                   roads={(gisPayload?.ventureGeo?.roads || []) as VentureRoad[]}
                   parks={(gisPayload?.ventureGeo?.parks || []) as VenturePark[]}
@@ -556,9 +560,11 @@ export function PropertyDetailPage() {
                   {project.layoutPlan.imageUrl ? (
                     <div className="space-y-3">
                       <div className="border border-[#E2E8EF] bg-[#F7F9FB] overflow-hidden">
-                        <img
+                        <ResponsivePicture
                           src={project.layoutPlan.imageUrl}
                           alt={`${project.title} Master Layout Plan`}
+                          sizes="(max-width: 1024px) 100vw, 680px"
+                          loading="lazy"
                           className="w-full max-h-[460px] object-contain mx-auto"
                         />
                       </div>
@@ -853,9 +859,10 @@ export function PropertyDetailPage() {
                         className="text-left border border-[#E2E8EF] hover:border-[#1264A0] bg-[#F7F9FB] group cursor-pointer transition-colors"
                       >
                         <div className="aspect-[16/10] overflow-hidden">
-                          <img
+                          <ResponsivePicture
                             src={photo.src}
                             alt={photo.alt}
+                            sizes="(max-width: 640px) 100vw, 240px"
                             loading="lazy"
                             className="w-full h-full object-cover editorial-image"
                           />

@@ -12,10 +12,10 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { GisPlot } from '../../gis/types';
-import type { TelemetryState } from './HomeEarthViewport';
 import {
   HOME_JOURNEY_WAYPOINTS,
   type HomeCorridorPin,
+  type TelemetryState,
 } from './homeJourneyConfig';
 
 interface HomeJourneyHUDProps {
@@ -130,7 +130,7 @@ export function HomeJourneyHUD({
                   <button
                     type="button"
                     onClick={onBackToLocations}
-                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#31C6E8]/40 bg-[#0B6AB0]/30 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7DD3FC] transition hover:bg-[#0B6AB0]/50 hover:text-white sm:px-3 sm:tracking-[0.16em]"
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#31C6E8]/40 bg-[#0B6AB0]/30 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7DD3FC] transition hover:bg-[#0B6AB0]/50 hover:text-white sm:min-h-0 sm:py-1 sm:tracking-[0.16em]"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span className="sm:hidden">Locations</span>
@@ -144,7 +144,7 @@ export function HomeJourneyHUD({
                   </span>
                   <Link
                     to={`/properties/${selectedLocation.slug}`}
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white sm:hidden"
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white sm:hidden"
                   >
                     Details
                     <ArrowUpRight className="h-3 w-3 text-[#31C6E8]" />
@@ -208,7 +208,7 @@ export function HomeJourneyHUD({
             <button
               type="button"
               onClick={onToggleTouchOrbit}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md transition ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[11px] font-semibold backdrop-blur-md transition sm:min-h-0 sm:px-3 sm:py-1.5 ${
                 touchOrbitActive
                   ? 'border-[#38BDF8] bg-[#0B6AB0] text-white shadow-md'
                   : 'border-white/20 bg-[#050505]/75 text-white/90 hover:border-[#31C6E8]'
@@ -224,7 +224,7 @@ export function HomeJourneyHUD({
                 onClick={() => onZoomStep('in')}
                 aria-label="Zoom In"
                 title="Zoom In"
-                className="px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white sm:px-3"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white sm:min-h-0 sm:min-w-0 sm:px-3"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -234,7 +234,7 @@ export function HomeJourneyHUD({
                 onClick={() => onZoomStep('out')}
                 aria-label="Zoom Out"
                 title="Zoom Out"
-                className="px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white sm:px-3"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2.5 py-1.5 text-white/85 hover:bg-white/10 hover:text-white sm:min-h-0 sm:min-w-0 sm:px-3"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -244,7 +244,7 @@ export function HomeJourneyHUD({
                 onClick={onResetView}
                 aria-label="Reset Camera Orientation"
                 title="Reset Camera View"
-                className="px-2.5 py-1.5 text-[#31C6E8] hover:bg-white/10 hover:text-white sm:px-3"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2.5 py-1.5 text-[#31C6E8] hover:bg-white/10 hover:text-white sm:min-h-0 sm:min-w-0 sm:px-3"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -313,7 +313,7 @@ export function HomeJourneyHUD({
                 <button
                   type="button"
                   onClick={onScrollBelow}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white sm:min-h-0"
                 >
                   <span>Sections</span>
                   <ChevronDown className="h-3 w-3 text-[#31C6E8]" />
@@ -387,7 +387,7 @@ export function HomeJourneyHUD({
                 <button
                   type="button"
                   onClick={() => onSelectLocation(activeHighlight)}
-                  className="inline-flex flex-1 items-center justify-center gap-2 truncate rounded-lg border border-[#38BDF8]/50 bg-[#0B6AB0] px-3 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-[#142F80] sm:flex-none sm:px-4"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 truncate rounded-lg border border-[#38BDF8]/50 bg-[#0B6AB0] px-3 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-[#142F80] sm:min-h-0 sm:flex-none sm:px-4"
                 >
                   <span className="truncate">
                     Load {activeHighlight.code} · {activeHighlight.name}
@@ -405,7 +405,7 @@ export function HomeJourneyHUD({
                 <button
                   type="button"
                   onClick={onScrollBelow}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-medium text-white transition hover:bg-white/15 sm:bg-white/5 sm:text-white/80"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-3.5 py-2 text-[11px] font-medium text-white transition hover:bg-white/15 sm:min-h-0 sm:bg-white/5 sm:px-3 sm:text-white/80"
                 >
                   <span>Details</span>
                   <ChevronDown className="h-3.5 w-3.5 text-[#31C6E8]" />

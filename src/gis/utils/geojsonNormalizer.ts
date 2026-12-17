@@ -1,12 +1,9 @@
-import * as turf from '@turf/turf';
-import {
-  Cartesian3,
-  Cartographic,
-  Ellipsoid,
-  Math as CesiumMath,
-  Matrix4,
-  Transforms,
-} from 'cesium';
+import { featureCollection, lineString, multiPolygon, polygon } from '@turf/helpers';
+import centroid from '@turf/centroid';
+import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
+import pointOnFeature from '@turf/point-on-feature';
+import turfUnion from '@turf/union';
+import turfBuffer from '@turf/buffer';
 import { VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 import {
   GeoAnchor,
@@ -21,7 +18,12 @@ import {
 import { isPointInRing, isPointNearPolygons } from './geometryValidator';
 
 const DEG_TO_RAD = Math.PI / 180;
+const RAD_TO_DEG = 180 / Math.PI;
 const METERS_PER_DEG_LAT = 110574.2727;
+const WGS84_A = 6378137.0;
+const WGS84_B = 6356752.3142451793;
+const WGS84_E2 = 1 - (WGS84_B * WGS84_B) / (WGS84_A * WGS84_A);
+const WGS84_EP2 = (WGS84_A * WGS84_A - WGS84_B * WGS84_B) / (WGS84_B * WGS84_B);
 
 interface DatasetOrigin {
   originLng: number;
@@ -93,32 +95,12 @@ export function computeDatasetOrigin(geojson: any): DatasetOrigin {
   };
 }
 
-export function buildEnuFrame(
-  baseElevationMeters = 0,
-  anchor: GeoAnchor = VIZAG_DEFAULT_ANCHOR
-): Matrix4 {
-  const originCart = Cartesian3.fromDegrees(anchor.lng, anchor.lat, baseElevationMeters);
-  return Transforms.eastNorthUpToFixedFrame(originCart, Ellipsoid.WGS84);
-}
-
 export function rotateLocalEN(east: number, north: number, bearingDeg = 0): [number, number] {
   if (!bearingDeg) return [east, north];
   const rad = -bearingDeg * DEG_TO_RAD;
   const c = Math.cos(rad);
   const s = Math.sin(rad);
   return [east * c - north * s, east * s + north * c];
-}
-
-export function localXZToWGS84Cartesian(
-  x: number,
-  z: number,
-  upMeters = 0,
-  enuMatrix?: Matrix4 | null,
-  bearingDeg = 0
-): Cartesian3 {
-  const mat = enuMatrix || buildEnuFrame(0, VIZAG_DEFAULT_ANCHOR);
-  const [east, north] = rotateLocalEN(x, -z, bearingDeg);
-  return Matrix4.multiplyByPoint(mat, new Cartesian3(east, north, upMeters), new Cartesian3());
 }
 
 export function normalizeLngLatToLocal(
@@ -130,18 +112,42 @@ export function normalizeLngLatToLocal(
   return [x, z];
 }
 
+/**
+ * Pure WGS84 ENU inverse projection (matches Cesium Transforms.eastNorthUpToFixedFrame
+ * + Cartographic.fromCartesian without bundling the Cesium library into 2D/admin routes).
+ */
 export function localMetersToAnchorLngLat(
   [x, z]: [number, number],
   anchor: GeoAnchor = VIZAG_DEFAULT_ANCHOR,
-  enuMatrix?: Matrix4 | null
+  _enuMatrix?: unknown
 ): [number, number] {
-  const mat = enuMatrix || buildEnuFrame(0, anchor);
-  const cart = localXZToWGS84Cartesian(x, z, 0, mat, anchor.bearingDeg || 0);
-  const carto = Cartographic.fromCartesian(cart, Ellipsoid.WGS84);
-  return [
-    Number(CesiumMath.toDegrees(carto.longitude).toFixed(7)),
-    Number(CesiumMath.toDegrees(carto.latitude).toFixed(7)),
-  ];
+  const lat0 = anchor.lat * DEG_TO_RAD;
+  const lng0 = anchor.lng * DEG_TO_RAD;
+  const sinLat = Math.sin(lat0);
+  const cosLat = Math.cos(lat0);
+  const sinLng = Math.sin(lng0);
+  const cosLng = Math.cos(lng0);
+
+  const n0 = WGS84_A / Math.sqrt(1 - WGS84_E2 * sinLat * sinLat);
+  const x0 = n0 * cosLat * cosLng;
+  const y0 = n0 * cosLat * sinLng;
+  const z0 = n0 * (1 - WGS84_E2) * sinLat;
+
+  const [east, north] = rotateLocalEN(x, -z, anchor.bearingDeg || 0);
+  const px = x0 + -sinLng * east + -sinLat * cosLng * north;
+  const py = y0 + cosLng * east + -sinLat * sinLng * north;
+  const pz = z0 + cosLat * north;
+
+  const p = Math.hypot(px, py);
+  const theta = Math.atan2(pz * WGS84_A, p * WGS84_B);
+  const sinTheta = Math.sin(theta);
+  const cosTheta = Math.cos(theta);
+  const lat = Math.atan2(
+    pz + WGS84_EP2 * WGS84_B * sinTheta * sinTheta * sinTheta,
+    p - WGS84_E2 * WGS84_A * cosTheta * cosTheta * cosTheta
+  );
+  const lng = Math.atan2(py, px);
+  return [Number((lng * RAD_TO_DEG).toFixed(7)), Number((lat * RAD_TO_DEG).toFixed(7))];
 }
 
 export function getPolygonRingsLocal(geometry: any, origin: DatasetOrigin): number[][][][] {
@@ -165,17 +171,16 @@ export function localPolygonsToAnchorGeoJSON(
   localPolygons: number[][][][],
   geometryType: 'Polygon' | 'MultiPolygon' = 'Polygon',
   anchor: GeoAnchor = VIZAG_DEFAULT_ANCHOR,
-  enuMatrix?: Matrix4 | null
+  enuMatrix?: unknown
 ): any {
-  const mat = enuMatrix || buildEnuFrame(0, anchor);
   if (geometryType === 'MultiPolygon') {
     return localPolygons.map((poly) =>
-      poly.map((ring) => ring.map((pt) => localMetersToAnchorLngLat([pt[0], pt[1]], anchor, mat)))
+      poly.map((ring) => ring.map((pt) => localMetersToAnchorLngLat([pt[0], pt[1]], anchor, enuMatrix)))
     );
   }
   const primary = localPolygons[0] || [];
   return primary.map((ring) =>
-    ring.map((pt) => localMetersToAnchorLngLat([pt[0], pt[1]], anchor, mat))
+    ring.map((pt) => localMetersToAnchorLngLat([pt[0], pt[1]], anchor, enuMatrix))
   );
 }
 
@@ -199,12 +204,12 @@ export function computeAnchoredPointOnSurface(
   if (!Array.isArray(coords) || coords.length === 0) return fallback;
   try {
     const feat =
-      geometryType === 'MultiPolygon' ? turf.multiPolygon(coords) : turf.polygon(coords);
-    const c = turf.centroid(feat as any);
-    if (turf.booleanPointInPolygon(c, feat as any)) {
+      geometryType === 'MultiPolygon' ? multiPolygon(coords) : polygon(coords);
+    const c = centroid(feat as any);
+    if (booleanPointInPolygon(c, feat as any)) {
       return c.geometry.coordinates as [number, number];
     }
-    return turf.pointOnFeature(feat as any).geometry.coordinates as [number, number];
+    return pointOnFeature(feat as any).geometry.coordinates as [number, number];
   } catch {
     return fallback;
   }
@@ -310,7 +315,7 @@ export function computeRingCentroid(ring: number[][]): [number, number] {
 export function reanchorPlotGeometry(
   plot: GisPlot,
   anchor: GeoAnchor = VIZAG_DEFAULT_ANCHOR,
-  enuMatrix?: Matrix4 | null
+  enuMatrix?: unknown
 ): GisPlot {
   if (!plot?.polygons?.length) return plot;
   if (plot.isRealGeoCRS && Array.isArray(plot.rawCoordinates) && plot.rawCoordinates.length) {
@@ -324,15 +329,14 @@ export function reanchorPlotGeometry(
         ) || plot.anchorCentroid,
     };
   }
-  const mat = enuMatrix || buildEnuFrame(0, anchor);
-  const centroid = plot.centroid || computeRingCentroid(plot.polygons[0][0]);
+  const centroidPt = plot.centroid || computeRingCentroid(plot.polygons[0][0]);
   const rawCoordinates = localPolygonsToAnchorGeoJSON(
     plot.polygons,
     plot.geometryType || 'Polygon',
     anchor,
-    mat
+    enuMatrix
   );
-  const fallbackAnchorPt = localMetersToAnchorLngLat(centroid, anchor, mat);
+  const fallbackAnchorPt = localMetersToAnchorLngLat(centroidPt, anchor, enuMatrix);
   return {
     ...plot,
     rawCoordinates,
@@ -363,7 +367,6 @@ export function buildAnchoredLayoutGeoJSON(
   },
   anchor: GeoAnchor = VIZAG_DEFAULT_ANCHOR
 ) {
-  const enuMatrix = buildEnuFrame(0, anchor);
   const features: any[] = [];
 
   if (ventureBounds) {
@@ -371,13 +374,11 @@ export function buildAnchoredLayoutGeoJSON(
     const boundaryGeoCoords = localPolygonsToAnchorGeoJSON(
       [[boundaryRingLocal]],
       'Polygon',
-      anchor,
-      enuMatrix
+      anchor
     );
     const boundaryCenter = localMetersToAnchorLngLat(
       [ventureBounds.centerX, ventureBounds.centerZ],
-      anchor,
-      enuMatrix
+      anchor
     );
     features.push({
       type: 'Feature',
@@ -402,11 +403,11 @@ export function buildAnchoredLayoutGeoJSON(
   for (const r of roads || []) {
     const coords = r.isRealGeoCRS
       ? r.anchorCoordinates
-      : localPolygonsToAnchorGeoJSON(r.polygons, 'Polygon', anchor, enuMatrix);
+      : localPolygonsToAnchorGeoJSON(r.polygons, 'Polygon', anchor);
     if (!Array.isArray(coords) || !coords.length) continue;
 
     try {
-      const poly = turf.polygon(coords, {
+      const poly = polygon(coords, {
         featureType: 'road',
         name: r.name,
         roadWidthFt: r.roadWidthFt || 20,
@@ -426,13 +427,11 @@ export function buildAnchoredLayoutGeoJSON(
       const isHorizontal = width >= depth;
       const startGeo = localMetersToAnchorLngLat(
         isHorizontal ? [minX, centerZ] : [centerX, minZ],
-        anchor,
-        enuMatrix
+        anchor
       );
       const endGeo = localMetersToAnchorLngLat(
         isHorizontal ? [maxX, centerZ] : [centerX, maxZ],
-        anchor,
-        enuMatrix
+        anchor
       );
       features.push({
         type: 'Feature',
@@ -450,7 +449,7 @@ export function buildAnchoredLayoutGeoJSON(
       const unioned =
         anchoredRoadPolys.length === 1
           ? anchoredRoadPolys[0]
-          : turf.union(turf.featureCollection(anchoredRoadPolys) as any);
+          : turfUnion(featureCollection(anchoredRoadPolys) as any);
       if (unioned?.geometry) {
         features.push({
           type: 'Feature',
@@ -477,7 +476,7 @@ export function buildAnchoredLayoutGeoJSON(
         type: 'Polygon',
         coordinates: p.isRealGeoCRS
           ? p.anchorCoordinates
-          : localPolygonsToAnchorGeoJSON(p.polygons, 'Polygon', anchor, enuMatrix),
+          : localPolygonsToAnchorGeoJSON(p.polygons, 'Polygon', anchor),
       },
     });
   }
@@ -490,7 +489,7 @@ export function buildAnchoredLayoutGeoJSON(
         type: 'Point',
         coordinates: a.isRealGeoCRS
           ? a.anchorCoordinates
-          : localMetersToAnchorLngLat(a.position, anchor, enuMatrix),
+          : localMetersToAnchorLngLat(a.position, anchor),
       },
     });
   }
@@ -565,7 +564,6 @@ export function parseVentureGeoJSON(
         label: ventureTitle,
         isVisualizationAnchor: false,
       };
-  const enuMat = buildEnuFrame(0, effectiveAnchor);
 
   const plots: GisPlot[] = [];
   const roads: VentureRoad[] = [];
@@ -594,15 +592,15 @@ export function parseVentureGeoJSON(
       if (polygons.length === 0) continue;
       const primaryOuter = polygons[0][0];
       const bounds = computeLocalBounds([primaryOuter]);
-      const centroid = computeRingCentroid(primaryOuter);
+      const plotCentroid = computeRingCentroid(primaryOuter);
       const fallbackAnchorPt = origin.isSyntheticNearZero
-        ? localMetersToAnchorLngLat(centroid, effectiveAnchor, enuMat)
+        ? localMetersToAnchorLngLat(plotCentroid, effectiveAnchor)
         : [
             feature.geometry.coordinates?.[0]?.[0]?.[0] || effectiveAnchor.lng,
             feature.geometry.coordinates?.[0]?.[0]?.[1] || effectiveAnchor.lat,
           ] as [number, number];
       const anchorCoordinates = origin.isSyntheticNearZero
-        ? localPolygonsToAnchorGeoJSON(polygons, feature.geometry.type, effectiveAnchor, enuMat)
+        ? localPolygonsToAnchorGeoJSON(polygons, feature.geometry.type, effectiveAnchor)
         : feature.geometry.coordinates;
       const anchorCentroid =
         computeAnchoredPointOnSurface(anchorCoordinates, feature.geometry.type, fallbackAnchorPt) ||
@@ -658,7 +656,7 @@ export function parseVentureGeoJSON(
         anchorCentroid,
         polygons,
         bounds,
-        centroid,
+        centroid: plotCentroid,
       });
     } else if (featureType === 'road') {
       let effectiveGeom = feature.geometry;
@@ -667,17 +665,16 @@ export function parseVentureGeoJSON(
         const halfWidthKm = (widthFt * 0.3048) / 2000;
         try {
           const lineFeat = origin.isSyntheticNearZero
-            ? turf.lineString(
+            ? lineString(
                 effectiveGeom.coordinates.map((pt: [number, number]) =>
                   localMetersToAnchorLngLat(
                     normalizeLngLatToLocal(pt, origin),
-                    effectiveAnchor,
-                    enuMat
+                    effectiveAnchor
                   )
                 )
               )
-            : turf.lineString(effectiveGeom.coordinates);
-          const buffered = turf.buffer(lineFeat, halfWidthKm, { units: 'kilometers' });
+            : lineString(effectiveGeom.coordinates);
+          const buffered = turfBuffer(lineFeat, halfWidthKm, { units: 'kilometers' });
           if (buffered?.geometry?.type === 'Polygon') {
             if (origin.isSyntheticNearZero) {
               const invCos = Math.cos(effectiveAnchor.lat * DEG_TO_RAD);
@@ -712,7 +709,7 @@ export function parseVentureGeoJSON(
         isRealGeoCRS: !origin.isSyntheticNearZero,
         render3D: props.render3D,
         anchorCoordinates: origin.isSyntheticNearZero
-          ? localPolygonsToAnchorGeoJSON(polygons, 'Polygon', effectiveAnchor, enuMat)
+          ? localPolygonsToAnchorGeoJSON(polygons, 'Polygon', effectiveAnchor)
           : effectiveGeom.coordinates,
         polygons,
         bounds,
@@ -722,18 +719,18 @@ export function parseVentureGeoJSON(
       const polygons = getPolygonRingsLocal(feature.geometry, origin);
       if (polygons.length === 0) continue;
       const bounds = computeLocalBounds(polygons.map((p) => p[0]));
-      const centroid = computeRingCentroid(polygons[0][0]);
+      const parkCentroid = computeRingCentroid(polygons[0][0]);
       parks.push({
         name: props.name || 'Community Park',
         demoOnly: Boolean(props.demoOnly),
         isRealGeoCRS: !origin.isSyntheticNearZero,
         render3D: props.render3D,
         anchorCoordinates: origin.isSyntheticNearZero
-          ? localPolygonsToAnchorGeoJSON(polygons, 'Polygon', effectiveAnchor, enuMat)
+          ? localPolygonsToAnchorGeoJSON(polygons, 'Polygon', effectiveAnchor)
           : feature.geometry.coordinates,
         polygons,
         bounds,
-        centroid,
+        centroid: parkCentroid,
       });
     } else if (featureType === 'amenity') {
       const coords: [number, number] =
@@ -748,7 +745,7 @@ export function parseVentureGeoJSON(
         render3D: props.render3D,
         position: coords,
         anchorCoordinates: origin.isSyntheticNearZero
-          ? localMetersToAnchorLngLat(coords, effectiveAnchor, enuMat)
+          ? localMetersToAnchorLngLat(coords, effectiveAnchor)
           : feature.geometry.coordinates,
       });
     }

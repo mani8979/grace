@@ -303,6 +303,7 @@ const PropertySchema = new Schema<IProperty>(
 
 PropertySchema.index({ title: 'text', location: 'text', locality: 'text', shortIntro: 'text' });
 PropertySchema.index({ isPublished: 1, isArchived: 1, featured: 1 });
+PropertySchema.index({ isPublished: 1, isArchived: 1, featured: -1, createdAt: 1 });
 PropertySchema.index({ category: 1, developmentStatus: 1, availabilityStatus: 1 });
 
 export const Property = mongoose.model<IProperty>('Property', PropertySchema);

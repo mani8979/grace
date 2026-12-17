@@ -18,3 +18,4 @@ playwright-report/
 test-results/
 audit_*.png
 tsconfig.tsbuildinfo
+server/backups/

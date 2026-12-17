@@ -9,6 +9,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { ClipPathHighlight, ScrollReveal } from './ScrollReveal';
+import { ResponsivePicture } from './ResponsivePicture';
 
 const FEATURES = [
   {
@@ -90,9 +91,10 @@ export function WhyChooseSection() {
             <ScrollReveal clipImage parallax>
               <figure className="border border-[#E2E8EF] bg-white">
                 <div className="aspect-[16/10] overflow-hidden group">
-                  <img
+                  <ResponsivePicture
                     src="/images/layout-green-park.jpg"
                     alt="Landscaped green park and pedestrian walkway inside a planned layout"
+                    sizes="(max-width: 1024px) 100vw, 42vw"
                     loading="lazy"
                     className="w-full h-full object-cover editorial-image"
                   />

@@ -38,7 +38,7 @@ import {
 import { TILE_PROVIDERS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 import { useSharedMapState } from '../context/SharedMapState';
 import { GisPlot, LocalBounds, VenturePark, VentureRoad } from '../types';
-import { buildEnuFrame, localXZToWGS84Cartesian } from '../utils/geojsonNormalizer';
+import { buildEnuFrame, localXZToWGS84Cartesian } from '../utils/cesiumFrame';
 import {
   enforceObliqueZoomGroundSafety,
   hasWebGLSupport,

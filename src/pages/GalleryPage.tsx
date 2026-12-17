@@ -5,6 +5,7 @@ import { LightboxModal, LightboxImage } from '../components/LightboxModal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
 import { ensureGsapPlugins, prefersReducedMotion } from '../utils/gsapSetup';
+import { ResponsivePicture } from '../components/ResponsivePicture';
 
 export function GalleryPage() {
   usePageMeta({
@@ -55,7 +56,7 @@ export function GalleryPage() {
   return (
     <div>
       {/* Header */}
-      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16">
+      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16 min-h-[330px] sm:min-h-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex items-center gap-3">
             <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
@@ -86,7 +87,7 @@ export function GalleryPage() {
                   setActiveCategory(cat);
                   setLightboxIdx(null);
                 }}
-                className={`px-3.5 py-2 text-[13px] font-medium border rounded-[2px] transition-all cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-0 px-3.5 py-2 text-[13px] font-medium border rounded-[2px] transition-all cursor-pointer ${
                   active
                     ? 'bg-[#1264A0] text-white border-[#1264A0]'
                     : 'bg-[#F7F9FB] text-[#55565A] border-[#E2E8EF] hover:border-[#1264A0] hover:text-[#1264A0]'
@@ -112,9 +113,10 @@ export function GalleryPage() {
               >
                 <div>
                   <div className="aspect-[16/10] overflow-hidden bg-[#E2E8EF]">
-                    <img
+                    <ResponsivePicture
                       src={item.src}
                       alt={item.title}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
                       loading="lazy"
                       className="w-full h-full object-cover editorial-image"
                     />

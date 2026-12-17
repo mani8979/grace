@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction, RequestHandler, CookieOptions } from 'express';
 import jwt from 'jsonwebtoken';
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit, type Store, type ClientRateLimitInfo, type Options } from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { AdminUser, AdminRole } from '../models/AdminUser.js';
@@ -41,12 +41,91 @@ export function asyncHandler(
   };
 }
 
+function createOptionalUpstashStore(prefix: string): Store | undefined {
+  const restUrl = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+  const restToken = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  if (!restUrl || !restToken) return undefined;
+
+  let windowMs = 15 * 60 * 1000;
+  const fallbackHits = new Map<string, { totalHits: number; expiresAt: number }>();
+
+  const pipeline = async (commands: Array<Array<string | number>>) => {
+    const res = await fetch(`${restUrl}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${restToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(commands),
+    });
+    if (!res.ok) {
+      throw new Error(`Upstash REST status ${res.status}`);
+    }
+    return (await res.json()) as Array<{ result?: unknown; error?: string }>;
+  };
+
+  return {
+    localKeys: false,
+    prefix,
+    init(options: Options) {
+      windowMs = options.windowMs;
+    },
+    async increment(key: string): Promise<ClientRateLimitInfo> {
+      const fullKey = `${prefix}:${key}`;
+      try {
+        const out = await pipeline([
+          ['INCR', fullKey],
+          ['PTTL', fullKey],
+        ]);
+        const hits = Number(out?.[0]?.result || 1);
+        let pttl = Number(out?.[1]?.result ?? -1);
+        if (hits === 1 || pttl < 0) {
+          await pipeline([['PEXPIRE', fullKey, windowMs]]);
+          pttl = windowMs;
+        }
+        return {
+          totalHits: hits,
+          resetTime: new Date(Date.now() + Math.max(1000, pttl)),
+        };
+      } catch {
+        const now = Date.now();
+        const prev = fallbackHits.get(fullKey);
+        if (!prev || prev.expiresAt <= now) {
+          const entry = { totalHits: 1, expiresAt: now + windowMs };
+          fallbackHits.set(fullKey, entry);
+          return { totalHits: 1, resetTime: new Date(entry.expiresAt) };
+        }
+        prev.totalHits += 1;
+        return { totalHits: prev.totalHits, resetTime: new Date(prev.expiresAt) };
+      }
+    },
+    async decrement(key: string): Promise<void> {
+      const fullKey = `${prefix}:${key}`;
+      try {
+        await pipeline([['DECR', fullKey]]);
+      } catch {
+        const prev = fallbackHits.get(fullKey);
+        if (prev && prev.totalHits > 0) prev.totalHits -= 1;
+      }
+    },
+    async resetKey(key: string): Promise<void> {
+      const fullKey = `${prefix}:${key}`;
+      try {
+        await pipeline([['DEL', fullKey]]);
+      } catch {
+        fallbackHits.delete(fullKey);
+      }
+    },
+  };
+}
+
 export const loginRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 12,
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
+  store: createOptionalUpstashStore('grace-rl-login'),
   message: {
     error: 'Too many unsuccessful login attempts. Please wait 15 minutes before trying again.',
   },
@@ -57,6 +136,7 @@ export const publicFormRateLimiter = rateLimit({
   max: 25,
   standardHeaders: true,
   legacyHeaders: false,
+  store: createOptionalUpstashStore('grace-rl-form'),
   message: {
     error: 'Too many enquiries submitted from this connection. Please wait a few minutes before retrying.',
   },
@@ -100,17 +180,20 @@ export const requireAuth = asyncHandler(
       return;
     }
 
-    // Check server-side logout revocation across serverless instances
-    if (decoded.jti) {
-      const revoked = await RevokedToken.exists({ jti: String(decoded.jti) });
-      if (revoked) {
-        res.clearCookie(ADMIN_COOKIE_NAME, getAuthCookieOptions(req));
-        res.status(401).json({ error: 'Session was signed out. Please log in again.' });
-        return;
-      }
+    // Parallelize logout revocation check + active admin lookup (cuts Atlas auth RTT in half)
+    const [revoked, admin] = await Promise.all([
+      decoded.jti ? RevokedToken.exists({ jti: String(decoded.jti) }).lean() : Promise.resolve(null),
+      AdminUser.findById(decoded.sub)
+        .select('_id email name role isActive passwordChangedAt')
+        .lean(),
+    ]);
+
+    if (revoked) {
+      res.clearCookie(ADMIN_COOKIE_NAME, getAuthCookieOptions(req));
+      res.status(401).json({ error: 'Session was signed out. Please log in again.' });
+      return;
     }
 
-    const admin = await AdminUser.findById(decoded.sub);
     if (!admin || !admin.isActive) {
       res.clearCookie(ADMIN_COOKIE_NAME, getAuthCookieOptions(req));
       res.status(401).json({ error: 'Account unavailable or deactivated.' });

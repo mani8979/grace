@@ -1,16 +1,18 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { ScrollTrigger } from 'gsap/all';
-import { ensureGsapPlugins } from './utils/gsapSetup';
 import { SiteDataProvider } from './context/SiteDataContext';
 import { AdminAuthProvider } from './admin/AdminAuthContext';
 import { WhatsAppProvider } from './components/WhatsAppWidget';
-import { IntroProvider } from './components/IntroReveal';
 import { ScrollToTop } from './components/ScrollToTop';
 import { Navbar, NavbarBridgeProvider } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { HomePage } from './pages/HomePage';
-import { AdminLayout } from './admin/AdminLayout';
+
+const HomePage = lazy(() =>
+  import('./pages/HomePage').then((m) => ({ default: m.HomePage }))
+);
+const AdminLayout = lazy(() =>
+  import('./admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
+);
 
 const PropertiesPage = lazy(() =>
   import('./pages/PropertiesPage').then((m) => ({ default: m.PropertiesPage }))
@@ -74,7 +76,7 @@ const AdminSettingsPage = lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="min-h-[55vh] flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-white">
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-[2px] bg-[#20B7D5] animate-pulse" />
         <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#1264A0]">
@@ -127,7 +129,7 @@ function PublicSiteShell() {
         }`}
       >
         <Navbar />
-        <main className={isHomeRoute ? 'flex-1' : 'flex-1 pt-[74px] sm:pt-[84px]'}>
+        <main className={isHomeRoute ? 'flex-1' : 'flex-1 min-h-screen pt-[74px] sm:pt-[84px]'}>
           <Suspense fallback={<RouteFallback />}>
             <Outlet />
           </Suspense>
@@ -141,24 +143,10 @@ function PublicSiteShell() {
     return <WhatsAppProvider hideFloatingButton>{content}</WhatsAppProvider>;
   }
 
-  return (
-    <IntroProvider>
-      <WhatsAppProvider>{content}</WhatsAppProvider>
-    </IntroProvider>
-  );
+  return <WhatsAppProvider>{content}</WhatsAppProvider>;
 }
 
 export function App() {
-  useEffect(() => {
-    ensureGsapPlugins();
-    const refresh = () => ScrollTrigger.refresh();
-    if (document.fonts) {
-      document.fonts.ready.then(refresh);
-    }
-    window.addEventListener('load', refresh);
-    return () => window.removeEventListener('load', refresh);
-  }, []);
-
   return (
     <BrowserRouter>
       <SiteDataProvider>

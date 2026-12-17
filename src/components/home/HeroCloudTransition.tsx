@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/all';
 import { CLOUD_WIPE_END_P, CLOUD_WIPE_START_P } from './homeJourneyConfig';
+import { ResponsivePicture } from '../ResponsivePicture';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,7 +21,7 @@ interface HeroCloudTransitionProps {
  *               outward to reveal Total Visakhapatnam cleanly from bottom up.
  *   0.74–1.00 : Completely clear (opacity 0). Scrolling upward reverses smoothly.
  */
-export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTransitionProps) {
+export const HeroCloudTransition = memo(function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTransitionProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {
@@ -207,93 +208,88 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
     >
       {/* Unified descending stage — carries merged warm valley clouds down and outward off screen */}
       <div className="scloud-descend-group absolute inset-x-0 top-[-14vh] h-[130vh] will-change-transform">
-        {/* Depth Layer (desktop/tablet): Soft trailing warm mist veils */}
+        {/* Depth Layer (desktop/tablet): Soft trailing warm mist veils (already soft-feathered image) */}
         <div className="scloud-left-depth absolute left-[-10%] top-[4%] hidden w-[82vw] max-w-[1140px] opacity-0 will-change-transform sm:block">
-          <img
+          <ResponsivePicture
             src="/images/valley-mist-warm.webp"
             alt=""
-            className="h-auto w-full object-contain blur-[2px]"
+            sizes="(max-width: 1024px) 82vw, 1140px"
+            className="h-auto w-full object-contain opacity-95"
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-mist-warm.webp"
             alt=""
-            className="-mt-[18%] h-auto w-full object-contain blur-[2px]"
+            sizes="(max-width: 1024px) 82vw, 1140px"
+            className="-mt-[18%] h-auto w-full object-contain opacity-95"
             style={{ transform: 'scaleY(-1)' }}
             decoding="async"
           />
         </div>
         <div className="scloud-right-depth absolute right-[-10%] top-[4%] hidden w-[82vw] max-w-[1140px] opacity-0 will-change-transform sm:block">
-          <img
+          <ResponsivePicture
             src="/images/valley-mist-warm.webp"
             alt=""
-            className="h-auto w-full object-contain blur-[2px]"
+            sizes="(max-width: 1024px) 82vw, 1140px"
+            className="h-auto w-full object-contain opacity-95"
             style={{ transform: 'scaleX(-1)' }}
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-mist-warm.webp"
             alt=""
-            className="-mt-[18%] h-auto w-full object-contain blur-[2px]"
+            sizes="(max-width: 1024px) 82vw, 1140px"
+            className="-mt-[18%] h-auto w-full object-contain opacity-95"
             style={{ transform: 'scale(-1, -1)' }}
             decoding="async"
           />
         </div>
 
-        {/* Center merge cushion (natural-aspect overlapping clouds on mobile; verified fill on sm+) */}
+        {/* Center merge cushion (3 overlapping cloud banks on mobile; full layers on sm+) */}
         <div className="scloud-merge-core absolute left-1/2 top-[0%] h-[102%] w-[210vw] max-w-[1560px] -translate-x-1/2 opacity-0 will-change-transform sm:top-[10%] sm:h-[82%] sm:w-[98vw]">
-          {/* Mobile (<640px): 5 unstretched natural-aspect warm cumulus banks */}
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="100vw"
             className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
-            className="absolute inset-x-0 top-[19%] h-auto w-full sm:hidden"
-            style={{ transform: 'scaleX(-1)' }}
-            decoding="async"
-          />
-          <img
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            className="absolute inset-x-0 top-[38%] h-auto w-full sm:hidden"
-            style={{ transform: 'scaleY(-1)' }}
-            decoding="async"
-          />
-          <img
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            className="absolute inset-x-0 top-[57%] h-auto w-full sm:hidden"
+            sizes="100vw"
+            className="absolute inset-x-0 top-[30%] h-auto w-full sm:hidden"
             style={{ transform: 'scale(-1, -1)' }}
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="100vw"
             className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
             decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="98vw"
             className="absolute inset-x-0 top-0 hidden h-[58%] w-full object-fill sm:block"
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="98vw"
             className="absolute inset-x-0 bottom-0 hidden h-[62%] w-full object-fill sm:block"
             style={{ transform: 'scale(-1, -1)' }}
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-mist-warm.webp"
             alt=""
+            sizes="100vw"
             className="absolute inset-x-[-8%] top-[16%] hidden h-[70%] w-[116%] max-w-none object-fill opacity-95 sm:block"
             decoding="async"
           />
@@ -301,111 +297,93 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
 
         {/* Primary Left Warm Valley Cloud Formation */}
         <div className="scloud-left-main absolute left-[-32vw] top-[-2%] h-[104%] w-[195vw] max-w-[1080px] opacity-0 will-change-transform sm:left-[-8%] sm:top-[2%] sm:h-[88%] sm:w-[76vw] md:w-[68vw]">
-          {/* Mobile (<640px): 5 unstretched natural-aspect warm cumulus banks */}
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="100vw"
             className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
-            className="absolute inset-x-0 top-[18%] h-auto w-full sm:hidden"
-            style={{ transform: 'scaleX(-1)' }}
-            decoding="async"
-          />
-          <img
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            className="absolute inset-x-0 top-[38%] h-auto w-full sm:hidden"
-            style={{ transform: 'scaleY(-1)' }}
-            decoding="async"
-          />
-          <img
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            className="absolute inset-x-0 top-[56%] h-auto w-full sm:hidden"
+            sizes="100vw"
+            className="absolute inset-x-0 top-[30%] h-auto w-full sm:hidden"
             style={{ transform: 'scale(-1, -1)' }}
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="100vw"
             className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
             decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="(max-width: 1024px) 76vw, 68vw"
             className="absolute inset-x-0 top-0 hidden h-[58%] w-full object-fill sm:block"
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="(max-width: 1024px) 76vw, 68vw"
             className="absolute inset-x-0 bottom-0 hidden h-[62%] w-full object-fill sm:block"
             style={{ transform: 'scaleY(-1)' }}
             decoding="async"
           />
         </div>
 
-        {/* Primary Right Warm Valley Cloud Formation (asymmetric mix for organic realism) */}
+        {/* Primary Right Warm Valley Cloud Formation */}
         <div className="scloud-right-main absolute right-[-32vw] top-[0%] h-[104%] w-[195vw] max-w-[1080px] opacity-0 will-change-transform sm:right-[-8%] sm:top-[7%] sm:h-[86%] sm:w-[76vw] md:w-[68vw]">
-          {/* Mobile (<640px): 5 unstretched natural-aspect warm cumulus banks */}
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="100vw"
             className="absolute inset-x-0 top-0 h-auto w-full sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
-            className="absolute inset-x-0 top-[20%] h-auto w-full sm:hidden"
-            decoding="async"
-          />
-          <img
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            className="absolute inset-x-0 top-[40%] h-auto w-full sm:hidden"
+            sizes="100vw"
+            className="absolute inset-x-0 top-[30%] h-auto w-full sm:hidden"
             style={{ transform: 'scale(-1, -1)' }}
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
-            className="absolute inset-x-0 top-[58%] h-auto w-full sm:hidden"
-            style={{ transform: 'scaleY(-1)' }}
-            decoding="async"
-          />
-          <img
-            src="/images/valley-cloud-warm.webp"
-            alt=""
+            sizes="100vw"
             className="absolute inset-x-0 bottom-[-2%] h-auto w-full sm:hidden"
             decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="(max-width: 1024px) 76vw, 68vw"
             className="absolute inset-x-0 top-0 hidden h-[60%] w-full object-fill sm:block"
             style={{ transform: 'scaleX(-1)' }}
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-mist-warm.webp"
             alt=""
+            sizes="(max-width: 1024px) 76vw, 68vw"
             className="absolute inset-x-0 bottom-[8%] hidden h-[58%] w-full object-fill opacity-95 sm:block"
             style={{ transform: 'scale(-1, -1)' }}
             decoding="async"
           />
-          <img
+          <ResponsivePicture
             src="/images/valley-cloud-warm.webp"
             alt=""
+            sizes="(max-width: 1024px) 76vw, 68vw"
             className="absolute inset-x-0 bottom-0 hidden h-[52%] w-full object-fill sm:block"
             style={{ transform: 'scaleY(-1)' }}
             decoding="async"
@@ -414,4 +392,4 @@ export function HeroCloudTransition({ triggerSelector = '#home' }: HeroCloudTran
       </div>
     </div>
   );
-}
+});

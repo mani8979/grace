@@ -13,113 +13,201 @@ const router = Router();
 
 router.use(requireAuth);
 
-// GET /api/admin/dashboard — live MongoDB aggregate overview
+// GET /api/admin/dashboard — consolidated MongoDB aggregation overview (8 roundtrips vs 26)
 router.get(
   '/dashboard',
   asyncHandler(async (_req, res) => {
     const [
-      totalProperties,
-      archivedProperties,
-      availableProperties,
-      upcomingProjects,
-      ongoingProjects,
-      completedProjects,
-      soldProperties,
-      totalPlots,
-      availablePlots,
-      bookedPlots,
-      reservedPlots,
-      soldPlots,
-      registeredPlots,
-      blockedPlots,
-      totalEnquiries,
-      newEnquiries,
-      totalSiteVisits,
-      pendingSiteVisits,
+      propertyAggResult,
+      plotStatusAgg,
+      enquiryAggResult,
+      siteVisitAggResult,
       totalMedia,
       activeTestimonials,
       totalAdmins,
-      recentProperties,
-      recentlyUpdatedProperties,
-      latestEnquiries,
-      latestSiteVisits,
       recentActivities,
     ] = await Promise.all([
-      Property.countDocuments({ isArchived: false }),
-      Property.countDocuments({ isArchived: true }),
-      Property.countDocuments({
-        isArchived: false,
-        availabilityStatus: { $in: ['Available', 'Limited Availability'] },
-      }),
-      Property.countDocuments({ isArchived: false, developmentStatus: 'Upcoming' }),
-      Property.countDocuments({ isArchived: false, developmentStatus: 'Ongoing' }),
-      Property.countDocuments({ isArchived: false, developmentStatus: 'Completed' }),
-      Property.countDocuments({ isArchived: false, availabilityStatus: 'Sold Out' }),
-      Plot.countDocuments({ isArchived: false }),
-      Plot.countDocuments({ isArchived: false, availabilityStatus: 'Available' }),
-      Plot.countDocuments({ isArchived: false, availabilityStatus: 'Booked' }),
-      Plot.countDocuments({ isArchived: false, availabilityStatus: 'Reserved' }),
-      Plot.countDocuments({ isArchived: false, availabilityStatus: 'Sold' }),
-      Plot.countDocuments({ isArchived: false, availabilityStatus: 'Registered' }),
-      Plot.countDocuments({ isArchived: false, availabilityStatus: 'Blocked' }),
-      Enquiry.countDocuments({ isArchived: false }),
-      Enquiry.countDocuments({ isArchived: false, status: 'New' }),
-      SiteVisitRequest.countDocuments({ isArchived: false }),
-      SiteVisitRequest.countDocuments({ isArchived: false, status: 'Pending' }),
-      Media.countDocuments(),
+      Property.aggregate([
+        {
+          $facet: {
+            activeCounts: [
+              { $match: { isArchived: false } },
+              {
+                $group: {
+                  _id: null,
+                  totalProperties: { $sum: 1 },
+                  availableProperties: {
+                    $sum: {
+                      $cond: [{ $in: ['$availabilityStatus', ['Available', 'Limited Availability']] }, 1, 0],
+                    },
+                  },
+                  upcomingProjects: {
+                    $sum: { $cond: [{ $eq: ['$developmentStatus', 'Upcoming'] }, 1, 0] },
+                  },
+                  ongoingProjects: {
+                    $sum: { $cond: [{ $eq: ['$developmentStatus', 'Ongoing'] }, 1, 0] },
+                  },
+                  completedProjects: {
+                    $sum: { $cond: [{ $eq: ['$developmentStatus', 'Completed'] }, 1, 0] },
+                  },
+                  soldProperties: {
+                    $sum: { $cond: [{ $eq: ['$availabilityStatus', 'Sold Out'] }, 1, 0] },
+                  },
+                },
+              },
+            ],
+            archivedCount: [{ $match: { isArchived: true } }, { $count: 'count' }],
+            recentProperties: [
+              { $match: { isArchived: false } },
+              { $sort: { createdAt: -1 } },
+              { $limit: 5 },
+              {
+                $project: {
+                  title: 1,
+                  slug: 1,
+                  location: 1,
+                  category: 1,
+                  developmentStatus: 1,
+                  availabilityStatus: 1,
+                  totalPlots: 1,
+                  plotStats: 1,
+                  heroImage: 1,
+                  updatedAt: 1,
+                  createdAt: 1,
+                },
+              },
+            ],
+            recentlyUpdatedProperties: [
+              { $match: { isArchived: false } },
+              { $sort: { updatedAt: -1 } },
+              { $limit: 5 },
+              {
+                $project: {
+                  title: 1,
+                  slug: 1,
+                  location: 1,
+                  developmentStatus: 1,
+                  availabilityStatus: 1,
+                  isPublished: 1,
+                  featured: 1,
+                  updatedAt: 1,
+                },
+              },
+            ],
+          },
+        },
+      ]),
+      Plot.aggregate([
+        { $match: { isArchived: false } },
+        { $group: { _id: '$availabilityStatus', count: { $sum: 1 } } },
+      ]),
+      Enquiry.aggregate([
+        { $match: { isArchived: false } },
+        {
+          $facet: {
+            counts: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
+            latestEnquiries: [
+              { $sort: { enquiryDate: -1 } },
+              { $limit: 6 },
+              {
+                $project: {
+                  customerName: 1,
+                  phone: 1,
+                  email: 1,
+                  interestedPropertyTitle: 1,
+                  enquiryType: 1,
+                  status: 1,
+                  enquiryDate: 1,
+                },
+              },
+            ],
+          },
+        },
+      ]),
+      SiteVisitRequest.aggregate([
+        { $match: { isArchived: false } },
+        {
+          $facet: {
+            counts: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
+            latestSiteVisits: [
+              { $sort: { createdAt: -1 } },
+              { $limit: 5 },
+              {
+                $project: {
+                  customerName: 1,
+                  phone: 1,
+                  propertyTitle: 1,
+                  preferredVisitDate: 1,
+                  preferredTime: 1,
+                  status: 1,
+                  createdAt: 1,
+                },
+              },
+            ],
+          },
+        },
+      ]),
+      Media.estimatedDocumentCount(),
       Testimonial.countDocuments({ isActive: true }),
       AdminUser.countDocuments({ isActive: true }),
-      Property.find({ isArchived: false })
-        .sort({ createdAt: -1 })
-        .limit(5)
-        .select('title slug location category developmentStatus availabilityStatus totalPlots plotStats heroImage updatedAt createdAt')
-        .lean(),
-      Property.find({ isArchived: false })
-        .sort({ updatedAt: -1 })
-        .limit(5)
-        .select('title slug location developmentStatus availabilityStatus isPublished featured updatedAt')
-        .lean(),
-      Enquiry.find({ isArchived: false })
-        .sort({ enquiryDate: -1 })
-        .limit(6)
-        .select('customerName phone email interestedPropertyTitle enquiryType status enquiryDate')
-        .lean(),
-      SiteVisitRequest.find({ isArchived: false })
-        .sort({ createdAt: -1 })
-        .limit(5)
-        .select('customerName phone propertyTitle preferredVisitDate preferredTime status createdAt')
-        .lean(),
       ActivityLog.find().sort({ createdAt: -1 }).limit(12).lean(),
     ]);
 
+    const propFacet = propertyAggResult[0] || {};
+    const propCounts = propFacet.activeCounts?.[0] || {};
+    const archivedProperties = propFacet.archivedCount?.[0]?.count || 0;
+
+    const plotMap = new Map<string, number>();
+    let totalPlots = 0;
+    for (const row of plotStatusAgg) {
+      plotMap.set(String(row._id), Number(row.count) || 0);
+      totalPlots += Number(row.count) || 0;
+    }
+
+    const enquiryFacet = enquiryAggResult[0] || {};
+    const enquiryMap = new Map<string, number>();
+    let totalEnquiries = 0;
+    for (const row of enquiryFacet.counts || []) {
+      enquiryMap.set(String(row._id), Number(row.count) || 0);
+      totalEnquiries += Number(row.count) || 0;
+    }
+
+    const visitFacet = siteVisitAggResult[0] || {};
+    const visitMap = new Map<string, number>();
+    let totalSiteVisits = 0;
+    for (const row of visitFacet.counts || []) {
+      visitMap.set(String(row._id), Number(row.count) || 0);
+      totalSiteVisits += Number(row.count) || 0;
+    }
+
     res.json({
       stats: {
-        totalProperties,
+        totalProperties: propCounts.totalProperties || 0,
         archivedProperties,
-        availableProperties,
-        upcomingProjects,
-        ongoingProjects,
-        completedProjects,
-        soldProperties,
+        availableProperties: propCounts.availableProperties || 0,
+        upcomingProjects: propCounts.upcomingProjects || 0,
+        ongoingProjects: propCounts.ongoingProjects || 0,
+        completedProjects: propCounts.completedProjects || 0,
+        soldProperties: propCounts.soldProperties || 0,
         totalPlots,
-        availablePlots,
-        bookedPlots,
-        reservedPlots,
-        soldPlots,
-        registeredPlots,
-        blockedPlots,
+        availablePlots: plotMap.get('Available') || 0,
+        bookedPlots: plotMap.get('Booked') || 0,
+        reservedPlots: plotMap.get('Reserved') || 0,
+        soldPlots: plotMap.get('Sold') || 0,
+        registeredPlots: plotMap.get('Registered') || 0,
+        blockedPlots: plotMap.get('Blocked') || 0,
         totalEnquiries,
-        newEnquiries,
+        newEnquiries: enquiryMap.get('New') || 0,
         totalSiteVisits,
-        pendingSiteVisits,
+        pendingSiteVisits: visitMap.get('Pending') || 0,
         totalMedia,
         activeTestimonials,
         totalAdmins,
       },
-      recentProperties,
-      recentlyUpdatedProperties,
-      latestEnquiries,
-      latestSiteVisits,
+      recentProperties: propFacet.recentProperties || [],
+      recentlyUpdatedProperties: propFacet.recentlyUpdatedProperties || [],
+      latestEnquiries: enquiryFacet.latestEnquiries || [],
+      latestSiteVisits: visitFacet.latestSiteVisits || [],
       recentActivities,
     });
   })

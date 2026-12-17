@@ -11,8 +11,8 @@ import {
   safeRequestRender,
   safeResizeCesiumViewer,
 } from '../../gis/utils/cesiumViewportGuard';
+import { buildEnuFrame } from '../../gis/utils/cesiumFrame';
 import {
-  buildEnuFrame,
   computeLocalBounds,
   deriveLayoutObjectPlacements,
   reanchorPlotGeometry,
@@ -32,27 +32,11 @@ import {
   sampleHomeCameraJourney,
   type CameraPose,
   type HomeCorridorPin,
+  type LoadingStage,
+  type TelemetryState,
 } from './homeJourneyConfig';
 
-export type LoadingStage =
-  | 'initializing'
-  | 'loading_imagery'
-  | 'preparing'
-  | 'ready'
-  | 'error';
-
-export interface TelemetryState {
-  pose: CameraPose;
-  liveCoords?: {
-    latitude: number;
-    longitude: number;
-    altitude: number;
-  };
-  tileLoadPending: number;
-  imageryReady: boolean;
-  loadingStage: LoadingStage;
-  isInteractingFree: boolean;
-}
+export type { LoadingStage, TelemetryState };
 
 interface HomeEarthViewportProps {
   scrollProgress: number;
@@ -74,6 +58,7 @@ interface HomeEarthViewportProps {
   onWebGLError: (message: string) => void;
   returnToVentureTrigger: number;
   zoomStepTrigger: { direction: 'in' | 'out'; seq: number } | null;
+  isStageActive?: boolean;
 }
 
 function computeEnuCameraEye(
@@ -225,6 +210,7 @@ export function HomeEarthViewport({
   onWebGLError,
   returnToVentureTrigger,
   zoomStepTrigger,
+  isStageActive = true,
 }: HomeEarthViewportProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<Cesium.Viewer | null>(null);
@@ -242,6 +228,9 @@ export function HomeEarthViewport({
   const lastMorphModeRef = useRef<'3d' | '2d'>('3d');
   const prevScrollAppliedRef = useRef<number>(-1);
   const lastTelemetryEmitRef = useRef<number>(0);
+  const lastEmittedStageRef = useRef<string>('');
+  const isStageActiveRef = useRef<boolean>(isStageActive);
+  isStageActiveRef.current = isStageActive;
 
   const [viewerInstance, setViewerInstance] = useState<Cesium.Viewer | null>(null);
   const [hoveredPlot, setHoveredPlot] = useState<GisPlot | null>(null);
@@ -488,6 +477,7 @@ export function HomeEarthViewport({
     window.setTimeout(() => {
       if (!viewer.isDestroyed()) {
         setLoadingStage('ready');
+        safeRequestRender(viewer, containerRef.current);
       }
     }, 350);
   }, []);
@@ -543,8 +533,9 @@ export function HomeEarthViewport({
           selectionIndicator: false,
           showRenderLoopErrors: false,
           shadows: false,
-          shouldAnimate: true,
-          requestRenderMode: false,
+          shouldAnimate: false,
+          requestRenderMode: true,
+          maximumRenderTimeChange: Infinity,
           msaaSamples: 1,
           contextOptions: {
             webgl: {
@@ -618,7 +609,7 @@ export function HomeEarthViewport({
       let recoverTimer: number | undefined;
       const syncViewportLoop = () => {
         if (disposed || viewer.isDestroyed()) return;
-        if (!hasPositiveSize(container) || !isPageVisible()) {
+        if (!isStageActiveRef.current || !hasPositiveSize(container) || !isPageVisible()) {
           viewer.useDefaultRenderLoop = false;
           return;
         }
@@ -633,6 +624,10 @@ export function HomeEarthViewport({
         window.clearTimeout(recoverTimer);
         recoverTimer = window.setTimeout(() => {
           if (disposed || viewer.isDestroyed()) return;
+          if (!isStageActiveRef.current) {
+            viewer.useDefaultRenderLoop = false;
+            return;
+          }
           if (hasPositiveSize(container) && isPageVisible()) {
             setImageryError(null);
             safeResizeCesiumViewer(viewer, container);
@@ -685,17 +680,24 @@ export function HomeEarthViewport({
       };
       void initProviders();
 
-      const emitLiveTelemetry = (pending = 0) => {
+      const emitLiveTelemetry = (pending = 0, force = false) => {
         if (viewer.isDestroyed()) return;
-        const poseNow = sampleHomeCameraJourney(scrollProgressRef.current);
-        const liveCoords = readLiveCameraCoords(viewer);
+        const pNow = scrollProgressRef.current;
+        const hudVisible = pNow >= 0.74;
+        const nextStage = pending === 0 ? 'ready' : 'loading_imagery';
+        if (!hudVisible && !force && lastEmittedStageRef.current === nextStage) {
+          return;
+        }
+        lastEmittedStageRef.current = nextStage;
+        const poseNow = sampleHomeCameraJourney(pNow);
+        const liveCoords = hudVisible ? readLiveCameraCoords(viewer) : undefined;
         onTelemetryRef.current({
           pose: poseNow,
           liveCoords,
           tileLoadPending: pending,
           imageryReady: viewer.imageryLayers.length > 0,
-          loadingStage: pending === 0 ? 'ready' : 'loading_imagery',
-          isInteractingFree: scrollProgressRef.current >= 0.82,
+          loadingStage: nextStage,
+          isInteractingFree: pNow >= 0.82,
         });
       };
 
@@ -707,17 +709,21 @@ export function HomeEarthViewport({
             finishLocationLoader();
           }, 450);
         }
+        if (pending === 0) {
+          safeRequestRender(viewer, container);
+        }
         const now = performance.now();
-        if (now - lastTelemetryEmitRef.current > 120 || pending === 0) {
+        if (now - lastTelemetryEmitRef.current > 140 || pending === 0) {
           lastTelemetryEmitRef.current = now;
-          emitLiveTelemetry(pending);
+          emitLiveTelemetry(pending, pending === 0);
         }
       });
 
       viewer.camera.percentageChanged = 0.04;
       const removeCamChanged = viewer.camera.changed.addEventListener(() => {
+        if (scrollProgressRef.current < 0.74) return;
         const now = performance.now();
-        if (now - lastTelemetryEmitRef.current > 90) {
+        if (now - lastTelemetryEmitRef.current > 110) {
           lastTelemetryEmitRef.current = now;
           emitLiveTelemetry(0);
         }
@@ -875,9 +881,24 @@ export function HomeEarthViewport({
     return () => {
       if (!viewer.isDestroyed()) {
         viewer.entities.removeById(ringId);
+        safeRequestRender(viewer, containerRef.current);
       }
     };
   }, [selectedLocation, venturePlots.length, viewerInstance]);
+
+  // Pause WebGL render loop immediately whenever scrolled past 3D stage or intro active
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+    if (!isStageActive || !hasPositiveSize(containerRef.current) || !isPageVisible()) {
+      viewer.useDefaultRenderLoop = false;
+      return;
+    }
+    if (safeResizeCesiumViewer(viewer, containerRef.current)) {
+      viewer.useDefaultRenderLoop = true;
+      safeRequestRender(viewer, containerRef.current);
+    }
+  }, [isStageActive, viewerInstance]);
 
   // Drive Camera, Cloud Layer, and Labels on scrollProgress updates
   useEffect(() => {
@@ -896,13 +917,10 @@ export function HomeEarthViewport({
       if (selectedLocationRef.current) onSelectLocationRef.current(null);
     }
 
-    const rafId = window.requestAnimationFrame(() => {
-      if (viewer.isDestroyed()) return;
-      if (scrollChanged && !selectedLocationRef.current && (!selectedPlotRef.current || p < 0.94)) {
-        applyCameraPose(viewer, pose, mapMode);
-        safeRequestRender(viewer, containerRef.current);
-      }
-    });
+    if (scrollChanged && !selectedLocationRef.current && (!selectedPlotRef.current || p < 0.94)) {
+      applyCameraPose(viewer, pose, mapMode);
+      safeRequestRender(viewer, containerRef.current);
+    }
 
     if (cloudLayerRef.current) {
       if (mapMode === '2d' || pose.altitude < 80_000 || selectedLocationRef.current) {
@@ -924,18 +942,21 @@ export function HomeEarthViewport({
       labelsLayerRef.current.alpha = labelAlpha;
     }
 
-    onTelemetryRef.current({
-      pose,
-      liveCoords: readLiveCameraCoords(viewer),
-      tileLoadPending: 0,
-      imageryReady: viewer.imageryLayers.length > 0,
-      loadingStage,
-      isInteractingFree: p >= 0.82 || Boolean(selectedLocationRef.current),
-    });
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-    };
+    const hudVisible = p >= 0.74;
+    const now = performance.now();
+    const stageTransition = lastEmittedStageRef.current !== `${loadingStage}:${pose.stageId}:${Boolean(selectedLocation)}`;
+    if ((hudVisible && (now - lastTelemetryEmitRef.current >= 110 || stageTransition)) || stageTransition) {
+      lastTelemetryEmitRef.current = now;
+      lastEmittedStageRef.current = `${loadingStage}:${pose.stageId}:${Boolean(selectedLocation)}`;
+      onTelemetryRef.current({
+        pose,
+        liveCoords: hudVisible ? readLiveCameraCoords(viewer) : undefined,
+        tileLoadPending: 0,
+        imageryReady: viewer.imageryLayers.length > 0,
+        loadingStage,
+        isInteractingFree: p >= 0.82 || Boolean(selectedLocationRef.current),
+      });
+    }
   }, [scrollProgress, mapMode, loadingStage, selectedLocation]);
 
   // Smooth Camera Flight when visitor clicks a Location Pin (or returns to overview)
@@ -1165,6 +1186,7 @@ export function HomeEarthViewport({
     } else {
       viewer.camera.zoomOut(Math.min(step * 1.35, 22_000_000 - currentHeight));
     }
+    safeRequestRender(viewer, containerRef.current);
   }, [zoomStepTrigger]);
 
   const canvasInteractive = (!isTouchDevice && scrollProgress >= 0.82) || (touchOrbitActive && scrollProgress >= 0.82);

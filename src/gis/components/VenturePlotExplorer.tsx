@@ -29,7 +29,6 @@ import {
 } from '../types';
 import {
   buildAnchoredLayoutGeoJSON,
-  buildEnuFrame,
   buildVentureBoundaryLocalRing,
   computeLocalBounds,
   deriveLayoutObjectPlacements,
@@ -138,8 +137,7 @@ function VentureExplorerInner({
   );
 
   const plots = useMemo(() => {
-    const enuMat = buildEnuFrame(0, propertyAnchor);
-    return rawPlots.map((p) => reanchorPlotGeometry(p, propertyAnchor, enuMat));
+    return rawPlots.map((p) => reanchorPlotGeometry(p, propertyAnchor));
   }, [rawPlots, propertyAnchor]);
 
   const anchoredLayoutGeoJSON = useMemo(
@@ -164,17 +162,16 @@ function VentureExplorerInner({
   );
 
   const validation = useMemo(() => {
-    const enuMat = buildEnuFrame(0, propertyAnchor);
     const boundaryLocal = ventureBounds
       ? buildVentureBoundaryLocalRing(ventureBounds, 9, 8)
       : [];
     const ventureBoundaryRing =
       boundaryLocal.length >= 4
-        ? localPolygonsToAnchorGeoJSON([[boundaryLocal]], 'Polygon', propertyAnchor, enuMat)[0]
+        ? localPolygonsToAnchorGeoJSON([[boundaryLocal]], 'Polygon', propertyAnchor)[0]
         : undefined;
     const anchoredRoads = roads.map((r) => ({
       ...r,
-      anchorCoordinates: localPolygonsToAnchorGeoJSON(r.polygons, 'Polygon', propertyAnchor, enuMat),
+      anchorCoordinates: localPolygonsToAnchorGeoJSON(r.polygons, 'Polygon', propertyAnchor),
     }));
     return validateVentureGeometry({
       plots,
@@ -437,7 +434,7 @@ function VentureExplorerInner({
               type="button"
               onClick={() => setQueryDrawerOpen((v) => !v)}
               aria-label={`Filter plots (${plots.length})`}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+              className={`inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                 queryDrawerOpen
                   ? 'bg-white text-[#1264A0] border-white shadow'
                   : 'bg-slate-950/35 hover:bg-slate-950/55 text-white border-white/20'
@@ -453,7 +450,7 @@ function VentureExplorerInner({
                 type="button"
                 onClick={handleToggleMoveVenture}
                 title="Drag the entire venture layout (boundary, plots & roads together) to a new location"
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                className={`inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                   adminMoveMode === 'venture'
                     ? 'bg-[#A6CA45] text-slate-950 border-lime-200 shadow'
                     : 'bg-slate-950/60 hover:bg-slate-950 text-sky-200 border-white/20'
@@ -894,7 +891,7 @@ function ModePillButton({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
+      className={`inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
         active ? 'bg-[#1264A0] text-white shadow-sm' : 'text-slate-300 hover:bg-slate-700 hover:text-white'
       }`}
     >

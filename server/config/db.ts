@@ -63,7 +63,7 @@ export async function connectDatabase(): Promise<typeof mongoose> {
         maxPoolSize: 10,
         minPoolSize: 0,
         maxIdleTimeMS: 30000,
-        autoIndex: true,
+        autoIndex: !env.isProd,
       })
       .then((m) => {
         cached.conn = m;

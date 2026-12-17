@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { PropertyProject } from '../data/projects';
 import { JoinTrack } from '../data/joinOpportunities';
 import { resolveApiUrl } from '../utils/apiBase';
@@ -93,13 +94,17 @@ export function useSiteData() {
 }
 
 export function SiteDataProvider({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
   const [properties, setProperties] = useState<PropertyProject[]>([]);
   const [settings, setSettings] = useState<WebsiteSettingsData | null>(null);
   const [testimonials, setTestimonials] = useState<PublicTestimonial[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isAdminRoute);
   const [error, setError] = useState<string | null>(null);
+  const hasFetchedRef = useRef(false);
 
   const refreshSiteData = useCallback(async () => {
+    hasFetchedRef.current = true;
     try {
       setError(null);
       const res = await fetch(resolveApiUrl('/api/public/bootstrap'), { credentials: 'include' });
@@ -118,8 +123,12 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshSiteData();
-  }, [refreshSiteData]);
+    if (!isAdminRoute && !hasFetchedRef.current) {
+      void refreshSiteData();
+    } else if (isAdminRoute && loading) {
+      setLoading(false);
+    }
+  }, [isAdminRoute, loading, refreshSiteData]);
 
   return (
     <SiteDataContext.Provider

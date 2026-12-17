@@ -6,6 +6,7 @@ import { SectionHeading } from '../components/SectionHeading';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
 import { useSiteData } from '../context/SiteDataContext';
+import { ResponsivePicture } from '../components/ResponsivePicture';
 
 const coreValues = [
   {
@@ -106,9 +107,11 @@ export function AboutPage() {
               <ScrollReveal clipImage parallax>
                 <figure className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] shadow-sm group">
                   <div className="aspect-[16/10] overflow-hidden">
-                    <img
+                    <ResponsivePicture
                       src={about?.heroImage || '/images/layout-entrance-portal.jpg'}
                       alt="Stone and concrete gated entrance portal for a planned residential layout"
+                      sizes="(max-width: 1024px) 100vw, 50vw"
+                      fetchPriority="high"
                       className="w-full h-full object-cover editorial-image"
                     />
                   </div>
@@ -218,11 +221,13 @@ export function AboutPage() {
               {/* Official Stacked Brand Lockup showcased on pure white */}
               <ScrollReveal delay={0.12}>
                 <div className="rounded-2xl bg-white border border-[#E2E8EF] p-8 flex justify-center shadow-sm">
-                  <img
+                  <ResponsivePicture
                     src="/brand/logo-stacked.png"
                     alt="Grace SRK Builders & Developers Official Stacked Emblem"
+                    sizes="260px"
                     width={1394}
                     height={1211}
+                    loading="lazy"
                     className="max-h-52 w-auto object-contain"
                   />
                 </div>

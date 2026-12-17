@@ -85,8 +85,6 @@ router.get(
   '/export.csv',
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const query = buildEnquiryFilter(req.query as Record<string, unknown>);
-    const items = await Enquiry.find(query).sort({ enquiryDate: -1 }).lean();
-
     const headers = [
       'ID',
       'Date',
@@ -102,10 +100,15 @@ router.get(
       'Admin Notes',
     ];
 
-    const lines = [
-      headers.join(','),
-      ...items.map((row) =>
-        [
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="grace-srk-enquiries.csv"');
+    res.write(headers.join(',') + '\r\n');
+
+    let rowCount = 0;
+    const cursor = Enquiry.find(query).sort({ enquiryDate: -1 }).lean().cursor();
+    try {
+      for await (const row of cursor) {
+        const line = [
           row._id,
           new Date(row.enquiryDate || row.createdAt).toISOString(),
           row.customerName,
@@ -120,21 +123,23 @@ router.get(
           row.adminNotes,
         ]
           .map(csvEscape)
-          .join(',')
-      ),
-    ];
+          .join(',');
+        res.write(line + '\r\n');
+        rowCount += 1;
+      }
+    } finally {
+      await cursor.close().catch(() => {});
+    }
 
     await recordActivity({
       admin: req.admin,
       action: 'STATUS_CHANGE',
       collectionName: 'Enquiries',
-      recordLabel: `CSV Export (${items.length} rows)`,
-      summary: `Exported ${items.length} customer enquiries to CSV`,
+      recordLabel: `CSV Export (${rowCount} rows)`,
+      summary: `Exported ${rowCount} customer enquiries to CSV`,
     });
 
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="grace-srk-enquiries.csv"');
-    res.send(lines.join('\r\n'));
+    res.end();
   })
 );
 

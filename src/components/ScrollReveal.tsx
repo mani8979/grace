@@ -1,6 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ensureGsapPlugins, prefersReducedMotion } from '../utils/gsapSetup';
 import { useInView } from '../utils/useInView';
 
 interface ScrollRevealProps {
@@ -26,35 +24,53 @@ export function ScrollReveal({
   const parallaxInnerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!parallax || prefersReducedMotion()) return;
-    ensureGsapPlugins();
+    if (!parallax) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
     const outer = ref.current;
     const inner = parallaxInnerRef.current;
     if (!outer || !inner) return;
 
-    const mm = gsap.matchMedia();
-    const ctx = gsap.context(() => {
-      mm.add('(min-width: 1024px)', () => {
-        gsap.fromTo(
-          inner,
-          { y: -12 },
-          {
-            y: 12,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: outer,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: true,
-            },
-          }
-        );
-      });
-    }, ref);
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
+
+    void Promise.all([import('gsap'), import('../utils/gsapSetup')]).then(
+      ([{ default: gsap }, { ensureGsapPlugins }]) => {
+        if (cancelled) return;
+        ensureGsapPlugins();
+        const mm = gsap.matchMedia();
+        const ctx = gsap.context(() => {
+          mm.add('(min-width: 1024px)', () => {
+            gsap.fromTo(
+              inner,
+              { y: -12 },
+              {
+                y: 12,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: outer,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: true,
+                },
+              }
+            );
+          });
+        }, ref);
+        cleanup = () => {
+          mm.revert();
+          ctx.revert();
+        };
+      }
+    );
 
     return () => {
-      mm.revert();
-      ctx.revert();
+      cancelled = true;
+      cleanup?.();
     };
   }, [parallax, ref]);
 

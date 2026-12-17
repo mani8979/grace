@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Compass } from 'lucide-react';
 import { PropertyProject } from '../data/projects';
 import { useInView } from '../utils/useInView';
+import { ResponsivePicture } from './ResponsivePicture';
 
 interface ProjectCardProps {
   project: PropertyProject;
@@ -34,9 +35,10 @@ export function ProjectCard({
         to={`/properties/${project.slug}`}
         className="block relative aspect-[16/10] overflow-hidden bg-[#F7F9FB] shrink-0"
       >
-        <img
+        <ResponsivePicture
           src={project.heroImage}
           alt={project.title}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
           loading="lazy"
           className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045] ${
             inView ? 'scale-100' : 'scale-[1.04]'
@@ -102,7 +104,7 @@ export function ProjectCard({
             <button
               type="button"
               onClick={() => onExploreLayout(project)}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#F7F9FB] hover:bg-[#EBF3FA] border border-[#20B7D5]/60 hover:border-[#1264A0] text-[#164B78] font-sans text-[13px] font-semibold rounded-xl transition-all cursor-pointer"
+              className="w-full min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#F7F9FB] hover:bg-[#EBF3FA] border border-[#20B7D5]/60 hover:border-[#1264A0] text-[#164B78] font-sans text-[13px] font-semibold rounded-xl transition-all cursor-pointer"
             >
               <Compass className="w-4 h-4 text-[#1264A0]" />
               <span>Explore Interactive Layout</span>
@@ -111,14 +113,14 @@ export function ProjectCard({
           <div className="grid grid-cols-2 gap-3">
             <Link
               to={`/properties/${project.slug}`}
-              className="group/btn inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] text-white font-sans text-[13px] font-semibold rounded-xl transition-all whitespace-nowrap"
+              className="group/btn min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] text-white font-sans text-[13px] font-semibold rounded-xl transition-all whitespace-nowrap"
             >
               <span>View Project</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
             </Link>
             <Link
               to={`/contact?project=${project.slug}&intent=enquiry`}
-              className="inline-flex items-center justify-center px-4 py-2.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] active:scale-[0.98] font-sans text-[13px] font-semibold rounded-xl transition-all whitespace-nowrap"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center justify-center px-4 py-2.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] active:scale-[0.98] font-sans text-[13px] font-semibold rounded-xl transition-all whitespace-nowrap"
             >
               Enquire Now
             </Link>

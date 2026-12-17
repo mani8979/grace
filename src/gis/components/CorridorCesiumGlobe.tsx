@@ -28,6 +28,7 @@ import {
   Plus,
   RotateCcw,
 } from 'lucide-react';
+import { ResponsivePicture } from '../../components/ResponsivePicture';
 import { PropertyProject } from '../../data/projects';
 import { TILE_PROVIDERS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 import { GeoAnchor, GisPlot, LocalBounds, VenturePark, VentureRoad } from '../types';
@@ -36,8 +37,8 @@ import {
   hasWebGLSupport,
   readCesiumCenterMetrics,
 } from '../utils/cesiumHelpers';
+import { buildEnuFrame } from '../utils/cesiumFrame';
 import {
-  buildEnuFrame,
   computeLocalBounds,
   deriveLayoutObjectPlacements,
   reanchorPlotGeometry,
@@ -427,11 +428,12 @@ export default function CorridorCesiumGlobe({
       viewer.scene.canvas.addEventListener('webglcontextlost', handleWebglContextLost);
       viewer.scene.canvas.addEventListener('webglcontextrestored', handleWebglContextRestored);
 
+      let inViewport = true;
       let recoverTimer: ReturnType<typeof setTimeout> | null = null;
       const syncViewportLoop = () => {
         if (viewer.isDestroyed()) return;
         const el = containerRef.current;
-        if (!hasPositiveSize(el) || !isPageVisible()) {
+        if (!inViewport || !hasPositiveSize(el) || !isPageVisible()) {
           viewer.useDefaultRenderLoop = false;
           return;
         }
@@ -591,7 +593,7 @@ export default function CorridorCesiumGlobe({
       const ro = new ResizeObserver((entries) => {
         if (viewer.isDestroyed()) return;
         const rect = entries?.[0]?.contentRect;
-        if (rect && rect.width > 0 && rect.height > 0 && hasPositiveSize(containerRef.current) && isPageVisible()) {
+        if (inViewport && rect && rect.width > 0 && rect.height > 0 && hasPositiveSize(containerRef.current) && isPageVisible()) {
           markProgrammatic(400);
           syncViewportLoop();
         } else {
@@ -599,6 +601,17 @@ export default function CorridorCesiumGlobe({
         }
       });
       ro.observe(containerRef.current);
+      const io = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.some((e) => e.isIntersecting);
+          if (visible !== inViewport) {
+            inViewport = visible;
+            syncViewportLoop();
+          }
+        },
+        { rootMargin: '120px 0px' }
+      );
+      io.observe(containerRef.current);
       document.addEventListener('visibilitychange', syncViewportLoop);
       syncViewportLoop();
 
@@ -609,6 +622,7 @@ export default function CorridorCesiumGlobe({
 
       return () => {
         if (recoverTimer) clearTimeout(recoverTimer);
+        io.disconnect();
         ro.disconnect();
         document.removeEventListener('visibilitychange', syncViewportLoop);
         if (typeof removeTileProgress === 'function') removeTileProgress();
@@ -816,9 +830,11 @@ export default function CorridorCesiumGlobe({
   if (webglError) {
     return (
       <div className="relative aspect-[16/10] min-h-[360px] w-full overflow-hidden bg-[#081726]">
-        <img
+        <ResponsivePicture
           src="/images/vizag-hills-aerial.jpg"
           alt="Visakhapatnam 3D corridor fallback aerial view"
+          sizes="(max-width: 1024px) 100vw, 800px"
+          loading="lazy"
           className="h-full w-full object-cover opacity-55"
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 p-6 text-center text-white space-y-3">

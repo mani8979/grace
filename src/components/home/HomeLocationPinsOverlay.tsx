@@ -29,13 +29,22 @@ export function HomeLocationPinsOverlay({
     );
     const scratchWin = new Cesium.Cartesian2();
 
+    let cachedW = viewer.scene.canvas.clientWidth || window.innerWidth;
+    let cachedH = viewer.scene.canvas.clientHeight || window.innerHeight;
+    const ro = new ResizeObserver(() => {
+      if (viewer.isDestroyed()) return;
+      cachedW = viewer.scene.canvas.clientWidth || window.innerWidth;
+      cachedH = viewer.scene.canvas.clientHeight || window.innerHeight;
+    });
+    ro.observe(viewer.scene.canvas);
+
     const updatePositions = () => {
       if (viewer.isDestroyed()) return;
       const scene = viewer.scene;
       if (scene.mode === Cesium.SceneMode.MORPHING) return;
 
-      const width = scene.canvas.clientWidth || window.innerWidth;
-      const height = scene.canvas.clientHeight || window.innerHeight;
+      const width = cachedW;
+      const height = cachedH;
       const occluder =
         scene.mode === Cesium.SceneMode.SCENE3D
           ? new Cesium.EllipsoidalOccluder(Cesium.Ellipsoid.WGS84, viewer.camera.positionWC)
@@ -77,6 +86,7 @@ export function HomeLocationPinsOverlay({
     const removePostRender = viewer.scene.postRender.addEventListener(updatePositions);
 
     return () => {
+      ro.disconnect();
       if (typeof removePostRender === 'function') removePostRender();
     };
   }, [viewer, locations, visible]);

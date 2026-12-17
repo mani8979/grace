@@ -110,7 +110,7 @@ export function PropertiesPage() {
             <div className="lg:col-span-4 flex lg:justify-end gap-3">
               <Link
                 to="/land-development"
-                className="group inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#D4DDE7] hover:border-[#1264A0] text-[#1C2733] text-[13px] font-semibold rounded-xl transition-colors"
+                className="group inline-flex min-h-[44px] items-center gap-2 px-4 py-2.5 bg-white border border-[#D4DDE7] hover:border-[#1264A0] text-[#1C2733] text-[13px] font-semibold rounded-xl transition-colors"
               >
                 <span>Development Standards</span>
                 <ArrowRight className="w-4 h-4 text-[#1264A0] transition-transform group-hover:translate-x-0.5" />

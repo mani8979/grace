@@ -93,7 +93,7 @@ export function IntroProvider({ children }: { children: React.ReactNode }) {
     const preloadAssets = () =>
       new Promise<void>((resolve) => {
         const img = new Image();
-        img.src = '/brand/logo-stacked-cutout.png';
+        img.src = '/brand/responsive/logo-stacked-cutout-640w.webp';
         const doneImg = img.complete
           ? Promise.resolve()
           : new Promise<void>((res) => {

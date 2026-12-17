@@ -18,12 +18,8 @@ import {
 } from 'cesium';
 import { PLOT_STATUS_COLORS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 import { GeoAnchor, GisPlot, LocalBounds, VenturePark, VentureRoad } from '../types';
-import {
-  buildEnuFrame,
-  computeLocalBounds,
-  localXZToWGS84Cartesian,
-  offsetRingPoints,
-} from '../utils/geojsonNormalizer';
+import { buildEnuFrame, localXZToWGS84Cartesian } from '../utils/cesiumFrame';
+import { computeLocalBounds, offsetRingPoints } from '../utils/geojsonNormalizer';
 import { isCoarseOrMobileViewport } from '../utils/mobilePerf';
 
 const GLB_URLS: Record<string, string> = {

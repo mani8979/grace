@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ResponsivePicture } from './ResponsivePicture';
 
 export interface LightboxImage {
   src: string;
@@ -81,9 +82,11 @@ export function LightboxModal({
         )}
 
         <figure className="w-full max-h-[75vh] flex flex-col items-center">
-          <img
+          <ResponsivePicture
             src={current.src}
             alt={current.title}
+            sizes="92vw"
+            fetchPriority="high"
             className="max-h-[65vh] w-auto max-w-full object-contain border border-white/15"
           />
           <figcaption className="mt-4 text-center max-w-2xl">

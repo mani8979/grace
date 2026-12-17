@@ -1,34 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { ResponsivePicture } from '../ResponsivePicture';
 import { HomeLogoBloomBackdrop } from './HomeLogoBloomBackdrop';
 
 interface HomeCinematicIntroProps {
   onRevealHero: () => void;
   onComplete: () => void;
   reducedMotion: boolean;
-}
-
-function preloadImage(src: string, timeoutMs = 1500): Promise<void> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      resolve();
-    };
-    const timer = window.setTimeout(finish, timeoutMs);
-    img.onload = () => {
-      if (typeof img.decode === 'function') {
-        img.decode().then(finish, finish);
-      } else {
-        finish();
-      }
-    };
-    img.onerror = finish;
-    img.src = src;
-  });
 }
 
 export function HomeCinematicIntro({
@@ -43,7 +21,6 @@ export function HomeCinematicIntro({
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const safetyTimerRef = useRef<number | undefined>(undefined);
   const skippedOrDoneRef = useRef(false);
-  const [canSkip, setCanSkip] = useState(false);
 
   const onRevealHeroRef = useRef(onRevealHero);
   onRevealHeroRef.current = onRevealHero;
@@ -51,132 +28,122 @@ export function HomeCinematicIntro({
   onCompleteRef.current = onComplete;
 
   useEffect(() => {
-    let cancelled = false;
     skippedOrDoneRef.current = false;
 
-    const showSkipTimer = window.setTimeout(() => {
-      if (!cancelled) setCanSkip(true);
-    }, 550);
+    if (!containerRef.current) return;
 
-    Promise.all([
-      preloadImage('/brand/grace-srk-logo-transparent.png', 1500),
-      preloadImage('/images/hero-vizag-panorama.webp', 1500),
-    ]).then(() => {
-      if (cancelled || skippedOrDoneRef.current || !containerRef.current) return;
+    safetyTimerRef.current = window.setTimeout(() => {
+      if (skippedOrDoneRef.current) return;
+      skippedOrDoneRef.current = true;
+      onRevealHeroRef.current();
+      onCompleteRef.current();
+    }, reducedMotion ? 1400 : 2800);
 
-      safetyTimerRef.current = window.setTimeout(() => {
-        if (skippedOrDoneRef.current) return;
-        skippedOrDoneRef.current = true;
-        onRevealHeroRef.current();
-        onCompleteRef.current();
-      }, 9500);
+    ctxRef.current = gsap.context(() => {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          if (skippedOrDoneRef.current) return;
+          skippedOrDoneRef.current = true;
+          window.clearTimeout(safetyTimerRef.current);
+          onRevealHeroRef.current();
+          onCompleteRef.current();
+        },
+      });
+      tlRef.current = tl;
 
-      ctxRef.current = gsap.context(() => {
-        const tl = gsap.timeline({
-          onComplete: () => {
-            if (skippedOrDoneRef.current) return;
-            skippedOrDoneRef.current = true;
-            window.clearTimeout(safetyTimerRef.current);
-            onRevealHeroRef.current();
-            onCompleteRef.current();
-          },
-        });
-        tlRef.current = tl;
-
-        if (reducedMotion) {
-          tl.set(glowLayerRef.current, { opacity: 0.8, scale: 1, transformOrigin: 'center center' })
-            .set(logoWrapRef.current, { opacity: 1, scale: 1, transformOrigin: 'center center' })
-            .call(
-              () => {
-                if (!skippedOrDoneRef.current) onRevealHeroRef.current();
-              },
-              undefined,
-              0.7
-            )
-            .to(
-              containerRef.current,
-              {
-                opacity: 0,
-                duration: 0.5,
-                ease: 'power2.out',
-              },
-              0.7
-            );
-          return;
-        }
-
-        tl.set(logoWrapRef.current, {
-          opacity: 0,
-          scale: 0.65,
-          transformOrigin: 'center center',
-        })
-          .set(glowLayerRef.current, {
-            opacity: 0,
-            scale: 0.85,
-            transformOrigin: 'center center',
-          })
-          .to(
-            glowLayerRef.current,
-            {
-              opacity: 1,
-              scale: 1,
-              duration: 1.0,
-              ease: 'power2.out',
-            },
-            0
-          )
-          .to(
-            logoWrapRef.current,
-            {
-              opacity: 1,
-              scale: 1.0,
-              duration: 0.95,
-              ease: 'power2.out',
-            },
-            0.15
-          )
-          .to(
-            logoWrapRef.current,
-            {
-              scale: 0.65,
-              opacity: 0,
-              duration: 1.4,
-              ease: 'power2.inOut',
-            },
-            3.3
-          )
-          .to(
-            glowLayerRef.current,
-            {
-              opacity: 0,
-              scale: 0.72,
-              duration: 1.35,
-              ease: 'power2.inOut',
-            },
-            3.3
-          )
+      if (reducedMotion) {
+        tl.set(glowLayerRef.current, { opacity: 0.85, scale: 1, transformOrigin: 'center center' })
+          .set(logoWrapRef.current, { opacity: 1, scale: 1, transformOrigin: 'center center' })
           .call(
             () => {
               if (!skippedOrDoneRef.current) onRevealHeroRef.current();
             },
             undefined,
-            4.3
+            0.35
           )
           .to(
             containerRef.current,
             {
               opacity: 0,
-              duration: 1.6,
-              ease: 'power2.inOut',
+              duration: 0.35,
+              ease: 'power2.out',
             },
-            4.3
+            0.35
           );
-      }, containerRef);
-    });
+        return;
+      }
+
+      // Immediately visible brand frame so FCP/LCP happen on first paint without stalling,
+      // then cross-dissolve smoothly into the Sunrise Hero (~1.55s total).
+      tl.set(logoWrapRef.current, {
+        opacity: 1,
+        scale: 0.94,
+        transformOrigin: 'center center',
+      })
+        .set(glowLayerRef.current, {
+          opacity: 0.85,
+          scale: 0.94,
+          transformOrigin: 'center center',
+        })
+        .to(
+          glowLayerRef.current,
+          {
+            opacity: 1,
+            scale: 1,
+            duration: 0.45,
+            ease: 'power2.out',
+          },
+          0
+        )
+        .to(
+          logoWrapRef.current,
+          {
+            opacity: 1,
+            scale: 1.0,
+            duration: 0.45,
+            ease: 'power2.out',
+          },
+          0
+        )
+        .to(
+          logoWrapRef.current,
+          {
+            scale: 0.86,
+            opacity: 0,
+            duration: 0.6,
+            ease: 'power2.inOut',
+          },
+          0.85
+        )
+        .to(
+          glowLayerRef.current,
+          {
+            opacity: 0,
+            scale: 0.85,
+            duration: 0.55,
+            ease: 'power2.inOut',
+          },
+          0.85
+        )
+        .call(
+          () => {
+            if (!skippedOrDoneRef.current) onRevealHeroRef.current();
+          },
+          undefined,
+          0.85
+        )
+        .to(
+          containerRef.current,
+          {
+            opacity: 0,
+            duration: 0.7,
+            ease: 'power2.inOut',
+          },
+          0.85
+        );
+    }, containerRef);
 
     return () => {
-      cancelled = true;
-      window.clearTimeout(showSkipTimer);
       window.clearTimeout(safetyTimerRef.current);
       ctxRef.current?.revert();
       ctxRef.current = null;
@@ -207,7 +174,7 @@ export function HomeCinematicIntro({
     if (containerRef.current && !reducedMotion) {
       gsap.to(containerRef.current, {
         opacity: 0,
-        duration: 0.25,
+        duration: 0.2,
         ease: 'power2.out',
         onComplete: () => {
           onCompleteRef.current();
@@ -226,7 +193,7 @@ export function HomeCinematicIntro({
     >
       <div
         ref={glowLayerRef}
-        style={{ opacity: 0, transformOrigin: 'center center' }}
+        style={{ opacity: 0.85, transformOrigin: 'center center' }}
         className="pointer-events-none absolute inset-0"
       >
         <HomeLogoBloomBackdrop intensity={1} />
@@ -234,26 +201,29 @@ export function HomeCinematicIntro({
 
       <div
         ref={logoWrapRef}
-        style={{ opacity: 0, transformOrigin: 'center center' }}
+        style={{ opacity: 1, transformOrigin: 'center center' }}
         className="relative z-10 flex items-center justify-center overflow-visible px-6 sm:px-8"
       >
-        <img
+        <ResponsivePicture
           src="/brand/grace-srk-logo-transparent.png"
           alt="GRACE SRK Builders & Developers"
+          sizes="(max-width: 640px) 86vw, 560px"
+          width={960}
+          height={633}
+          fetchPriority="high"
+          decoding="sync"
           draggable={false}
           className="h-auto max-h-[50vh] w-[min(86vw,560px)] max-w-full object-contain drop-shadow-[0_14px_48px_rgba(20,120,255,0.28)]"
         />
       </div>
 
-      {canSkip && (
-        <button
-          type="button"
-          onClick={handleSkip}
-          className="fixed bottom-8 right-6 z-20 rounded-full border border-white/20 bg-white/5 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-white/75 backdrop-blur-md transition-colors hover:border-white/40 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:right-8"
-        >
-          Skip Intro
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={handleSkip}
+        className="fixed bottom-8 right-6 z-20 min-h-[44px] rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-white/85 backdrop-blur-md transition-colors hover:border-white/45 hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:right-8"
+      >
+        Skip Intro
+      </button>
     </div>
   );
 }

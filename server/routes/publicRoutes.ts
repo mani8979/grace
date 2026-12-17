@@ -29,16 +29,30 @@ router.get('/health', (_req, res) => {
   });
 });
 
+function setPublicCacheHeaders(res: import('express').Response, maxAge = 30, sMaxAge = 60, swr = 180) {
+  res.setHeader(
+    'Cache-Control',
+    `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`
+  );
+  const prevVary = String(res.getHeader('Vary') || '');
+  if (!/\baccept-encoding\b/i.test(prevVary)) {
+    res.append('Vary', 'Accept-Encoding');
+  }
+}
+
 // GET /api/public/bootstrap — live public properties, CMS settings, and verified active testimonials
 router.get(
   '/public/bootstrap',
   asyncHandler(async (_req, res) => {
     const [properties, plots, settings, testimonials] = await Promise.all([
       Property.find({ isPublished: true, isArchived: false })
+        .select('-ventureGeo.roads -ventureGeo.parks -ventureGeo.amenities -ventureGeo.ventureBounds')
         .sort({ featured: -1, createdAt: 1 })
         .lean(),
       Plot.find({ isArchived: false, availabilityStatus: { $ne: 'Blocked' } })
-        .select('-polygons -rawCoordinates -notes')
+        .select(
+          'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl isArchived'
+        )
         .sort({ plotNumber: 1 })
         .lean(),
       WebsiteSettings.findOne({ key: 'main' }).lean(),
@@ -58,6 +72,7 @@ router.get(
       })
     );
 
+    setPublicCacheHeaders(res, 30, 120, 300);
     res.json({
       properties: serializedProperties,
       settings: settings || null,
@@ -106,14 +121,19 @@ router.get(
       ];
     }
 
-    const props = await Property.find(query).sort({ featured: -1, createdAt: 1 }).lean();
+    const props = await Property.find(query)
+      .select('-ventureGeo.roads -ventureGeo.parks -ventureGeo.amenities -ventureGeo.ventureBounds')
+      .sort({ featured: -1, createdAt: 1 })
+      .lean();
     const propIds = props.map((p) => p._id);
     const plots = await Plot.find({
       propertyId: { $in: propIds },
       isArchived: false,
       availabilityStatus: { $ne: 'Blocked' },
     })
-      .select('-polygons -rawCoordinates -notes')
+      .select(
+        'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl isArchived'
+      )
       .sort({ plotNumber: 1 })
       .lean();
 
@@ -124,6 +144,7 @@ router.get(
       byProp.get(pid)!.push(pl);
     }
 
+    setPublicCacheHeaders(res, 30, 60, 180);
     res.json({
       properties: props.map((p) =>
         serializePublicProperty(p, byProp.get(String(p._id)) || [], {
@@ -139,7 +160,9 @@ router.get(
   '/properties/:slug',
   asyncHandler(async (req, res) => {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const prop = await Property.findOne({ slug, isPublished: true, isArchived: false }).lean();
+    const prop = await Property.findOne({ slug, isPublished: true, isArchived: false })
+      .select('-ventureGeo.roads -ventureGeo.parks -ventureGeo.amenities -ventureGeo.ventureBounds')
+      .lean();
     if (!prop) {
       res.status(404).json({ error: 'Property not found.' });
       return;
@@ -150,10 +173,13 @@ router.get(
       isArchived: false,
       availabilityStatus: { $ne: 'Blocked' },
     })
-      .select('-polygons -rawCoordinates -notes')
+      .select(
+        'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl isArchived'
+      )
       .sort({ plotNumber: 1 })
       .lean();
 
+    setPublicCacheHeaders(res, 30, 60, 180);
     res.json({
       property: serializePublicProperty(prop, plots, { includeGisGeometry: false }),
     });
@@ -182,6 +208,7 @@ router.get(
 
     const serialized = serializePublicProperty(prop, plots, { includeGisGeometry: true });
 
+    setPublicCacheHeaders(res, 30, 120, 300);
     res.json({
       gis: {
         propertyId: serialized.id,

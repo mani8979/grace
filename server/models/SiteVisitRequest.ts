@@ -66,6 +66,8 @@ const SiteVisitRequestSchema = new Schema<ISiteVisitRequest>(
 
 SiteVisitRequestSchema.index({ customerName: 'text', phone: 'text', email: 'text', propertyTitle: 'text' });
 SiteVisitRequestSchema.index({ status: 1, createdAt: -1 });
+SiteVisitRequestSchema.index({ isArchived: 1, status: 1, createdAt: -1 });
+SiteVisitRequestSchema.index({ isArchived: 1, createdAt: -1 });
 
 export const SiteVisitRequest = mongoose.model<ISiteVisitRequest>(
   'SiteVisitRequest',

@@ -134,6 +134,7 @@
 .reveal-base.is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0);
+  will-change: auto;
 }
 
 .reveal-clip {
@@ -151,6 +152,7 @@
   opacity: 1;
   clip-path: inset(0% 0% 0% 0%);
   transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
 }
 
 @media (max-width: 767px) {
@@ -496,6 +498,7 @@ html.lenis body {
   position: absolute;
   left: 50%;
   top: 50%;
+  contain: layout style;
   transition:
     transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
     width 620ms cubic-bezier(0.22, 1, 0.36, 1),

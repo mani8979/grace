@@ -1,0 +1,27 @@
+node_modules
+dist
+uploads
+.vercel
+.env
+.env.*
+!.env.example
+atlas-credentials.env
+server/backups
+demo
+3dtrans
+*.zip
+*.pdf
+*.log
+*.db
+*.sqlite
+dump
+playwright-report
+test-results
+audit_*.png
+tsconfig.tsbuildinfo
+Golden Coastal Valley Development.png
+Golden Sunrise Over Misty Coastal Hills.png
+Golden Sunrise Over Misty Mountain Valleys.png
+Grace SRK Builders & Developers Logo.png
+images.jpeg
+WhatsApp Image *.jpeg

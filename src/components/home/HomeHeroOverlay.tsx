@@ -1,4 +1,6 @@
+import { memo } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { ResponsivePicture } from '../ResponsivePicture';
 import { CLOUD_WIPE_END_P, CLOUD_WIPE_START_P, getCloudWipeCutVh } from './homeJourneyConfig';
 
 interface HomeHeroOverlayProps {
@@ -14,7 +16,7 @@ interface HomeHeroOverlayProps {
  * - Single primary 16:9 sunrise aerial landscape image (object-cover)
  * - Wiped cleanly upward strictly inside the opaque belly of the moving cloud curtain
  */
-export function HomeHeroOverlay({
+export const HomeHeroOverlay = memo(function HomeHeroOverlay({
   scrollProgress,
   heroVisibility,
   heroImageUrl = '/images/hero-vizag-panorama.webp',
@@ -48,9 +50,10 @@ export function HomeHeroOverlay({
           }
         >
           <div className="hero-sunrise-scale h-full w-full will-change-transform">
-            <img
+            <ResponsivePicture
               src={heroImageUrl}
               alt="Aerial view of golden sunrise over misty coastal mountains and valleys"
+              sizes="100vw"
               fetchPriority="high"
               decoding="async"
               className="h-full w-full object-cover object-center will-change-transform"
@@ -72,15 +75,17 @@ export function HomeHeroOverlay({
             aria-hidden="true"
           >
             <div className="hero-ambient-mist-a flex h-full w-[420%] items-end sm:w-[200%]">
-              <img
+              <ResponsivePicture
                 src="/images/valley-mist-warm.webp"
                 alt=""
+                sizes="(max-width: 640px) 100vw, 50vw"
                 className="h-full w-1/2 object-contain object-bottom"
                 decoding="async"
               />
-              <img
+              <ResponsivePicture
                 src="/images/valley-mist-warm.webp"
                 alt=""
+                sizes="(max-width: 640px) 100vw, 50vw"
                 className="h-full w-1/2 object-contain object-bottom"
                 style={{ transform: 'scaleX(-1)' }}
                 decoding="async"
@@ -98,16 +103,18 @@ export function HomeHeroOverlay({
             aria-hidden="true"
           >
             <div className="hero-ambient-mist-b flex h-full w-[420%] items-end sm:w-[200%]">
-              <img
+              <ResponsivePicture
                 src="/images/valley-mist-warm.webp"
                 alt=""
+                sizes="(max-width: 640px) 100vw, 50vw"
                 className="h-full w-1/2 object-contain object-bottom"
                 style={{ transform: 'scaleX(-1)' }}
                 decoding="async"
               />
-              <img
+              <ResponsivePicture
                 src="/images/valley-mist-warm.webp"
                 alt=""
+                sizes="(max-width: 640px) 100vw, 50vw"
                 className="h-full w-1/2 object-contain object-bottom"
                 decoding="async"
               />
@@ -144,9 +151,11 @@ export function HomeHeroOverlay({
               }}
               aria-hidden="true"
             />
-            <img
+            <ResponsivePicture
               src="/brand/grace-srk-logo-transparent.png"
               alt="GRACE SRK Builders & Developers"
+              sizes="(max-width: 640px) 70vw, (max-width: 1024px) 34vw, 325px"
+              fetchPriority="high"
               className="h-auto max-h-[24vh] w-[min(70vw,275px)] object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.52)] sm:max-h-[26vh] sm:w-[min(34vw,320px)] lg:max-h-[27vh] lg:w-[min(25vw,325px)]"
             />
 
@@ -174,4 +183,4 @@ export function HomeHeroOverlay({
       )}
     </>
   );
-}
+});

@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { usePageMeta } from '../utils/usePageMeta';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
+import { ResponsivePicture } from '../components/ResponsivePicture';
 
 const pillars = [
   {
@@ -91,9 +92,10 @@ export function LandDevelopmentPage() {
                 <ScrollReveal clipImage parallax>
                   <figure className="border border-[#E2E8EF] bg-[#F7F9FB] group">
                     <div className="aspect-[16/10] overflow-hidden">
-                      <img
+                      <ResponsivePicture
                         src={item.image}
                         alt={item.title}
+                        sizes="(max-width: 1024px) 100vw, 58vw"
                         loading="lazy"
                         className="w-full h-full object-cover editorial-image"
                       />

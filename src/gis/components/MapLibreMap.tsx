@@ -12,7 +12,7 @@ import { TILE_PROVIDERS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 import { useSharedMapState } from '../context/SharedMapState';
 import { GisPlot } from '../types';
 import { isCoarseOrMobileViewport } from '../utils/mobilePerf';
-import { buildMapLibreSatelliteStyle } from './SatelliteLayer';
+import { buildMapLibreSatelliteStyle } from './maplibreSatelliteStyle';
 import GeoJSONLayer from './GeoJSONLayer';
 
 setWorkerUrl(maplibreWorkerUrl);

@@ -169,7 +169,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className={`inline-flex items-center justify-center rounded-full p-2 md:hidden ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-2.5 md:hidden ${
               isLightSection ? 'text-[#050505] hover:bg-[#F4F6F8]' : 'text-white hover:bg-white/10'
             }`}
             aria-label="Toggle Menu"
@@ -195,7 +195,7 @@ export function Navbar() {
                   key={item.id}
                   type="button"
                   onClick={() => handleAction(item.id)}
-                  className={`rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                  className={`min-h-[44px] rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
                     isLightSection
                       ? isActive
                         ? 'bg-[#142F80] text-white'

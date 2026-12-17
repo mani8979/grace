@@ -820,21 +820,32 @@ router.post(
         return;
       }
 
-      let updatedCount = 0;
+      const gridBulkOps: Parameters<typeof Plot.bulkWrite>[0] = [];
       for (let idx = 0; idx < existingPlots.length; idx += 1) {
         const pl = existingPlots[idx];
         const hasPoly = Array.isArray(pl.polygons) && (pl.polygons as unknown[]).length > 0;
         if (!hasPoly || replaceExisting) {
           const cell = createGridCellPolygon(idx);
-          pl.polygons = cell.polygons;
-          pl.bounds = cell.bounds;
-          pl.centroid = cell.centroid;
-          pl.geometryType = 'Polygon';
-          pl.isRealGeoCRS = false;
-          await pl.save();
-          updatedCount += 1;
+          gridBulkOps.push({
+            updateOne: {
+              filter: { _id: pl._id },
+              update: {
+                $set: {
+                  polygons: cell.polygons,
+                  bounds: cell.bounds,
+                  centroid: cell.centroid,
+                  geometryType: 'Polygon',
+                  isRealGeoCRS: false,
+                },
+              },
+            },
+          });
         }
       }
+      if (gridBulkOps.length > 0) {
+        await Plot.bulkWrite(gridBulkOps, { ordered: false });
+      }
+      const updatedCount = gridBulkOps.length;
 
       if (!prop.ventureGeo) {
         prop.ventureGeo = {
@@ -894,7 +905,8 @@ router.post(
       await Plot.deleteMany({ propertyId: prop._id, isArchived: false });
     }
 
-    let upserted = 0;
+    const bulkUpsertOps: Parameters<typeof Plot.bulkWrite>[0] = [];
+
     for (const raw of incomingPlots) {
       const plotNumber = String(raw.plotNumber || raw.plotNo || '').trim();
       if (!plotNumber) continue;
@@ -924,42 +936,48 @@ router.post(
             ? computeRingCentroidLocal(outerRings[0])
             : null;
 
-      await Plot.findOneAndUpdate(
-        { propertyId: prop._id, plotNumber },
-        {
-          $set: {
-            propertyId: prop._id,
-            plotNumber,
-            plotSize,
-            unit,
-            facing: String(raw.facing || 'East').trim() || 'East',
-            dimensions: String(raw.dimensions || '40 x 45 ft').trim() || '40 x 45 ft',
-            roadWidthFt: Number(raw.roadWidthFt ?? 20) || 20,
-            frontageFt: raw.frontageFt !== undefined ? Number(raw.frontageFt) : null,
-            depthFt: raw.depthFt !== undefined ? Number(raw.depthFt) : null,
-            price: priceVal,
-            priceDisplay:
-              String(raw.priceDisplay || '').trim() ||
-              (priceVal !== null ? `₹${priceVal.toLocaleString('en-IN')}` : 'Price on Request'),
-            pricePublic: raw.pricePublic !== undefined ? Boolean(raw.pricePublic) : true,
-            availabilityStatus: matchedStatus,
-            geometryType: raw.geometryType === 'MultiPolygon' ? 'MultiPolygon' : 'Polygon',
-            polygons,
-            bounds,
-            centroid,
-            isRealGeoCRS: Boolean(raw.isRealGeoCRS),
-            rawCoordinates: Array.isArray(raw.rawCoordinates) ? raw.rawCoordinates : [],
-            anchorCentroid: Array.isArray(raw.anchorCentroid) ? raw.anchorCentroid : null,
-            render3D: raw.render3D || undefined,
-            description: String(raw.description || '').trim(),
-            isArchived: false,
-            archivedAt: null,
+      bulkUpsertOps.push({
+        updateOne: {
+          filter: { propertyId: prop._id, plotNumber },
+          update: {
+            $set: {
+              propertyId: prop._id,
+              plotNumber,
+              plotSize,
+              unit,
+              facing: String(raw.facing || 'East').trim() || 'East',
+              dimensions: String(raw.dimensions || '40 x 45 ft').trim() || '40 x 45 ft',
+              roadWidthFt: Number(raw.roadWidthFt ?? 20) || 20,
+              frontageFt: raw.frontageFt !== undefined ? Number(raw.frontageFt) : null,
+              depthFt: raw.depthFt !== undefined ? Number(raw.depthFt) : null,
+              price: priceVal,
+              priceDisplay:
+                String(raw.priceDisplay || '').trim() ||
+                (priceVal !== null ? `₹${priceVal.toLocaleString('en-IN')}` : 'Price on Request'),
+              pricePublic: raw.pricePublic !== undefined ? Boolean(raw.pricePublic) : true,
+              availabilityStatus: matchedStatus,
+              geometryType: raw.geometryType === 'MultiPolygon' ? 'MultiPolygon' : 'Polygon',
+              polygons,
+              bounds,
+              centroid,
+              isRealGeoCRS: Boolean(raw.isRealGeoCRS),
+              rawCoordinates: Array.isArray(raw.rawCoordinates) ? raw.rawCoordinates : [],
+              anchorCentroid: Array.isArray(raw.anchorCentroid) ? raw.anchorCentroid : null,
+              render3D: raw.render3D || undefined,
+              description: String(raw.description || '').trim(),
+              isArchived: false,
+              archivedAt: null,
+            },
           },
+          upsert: true,
         },
-        { upsert: true, returnDocument: 'after' }
-      );
-      upserted += 1;
+      });
     }
+
+    if (bulkUpsertOps.length > 0) {
+      await Plot.bulkWrite(bulkUpsertOps, { ordered: false });
+    }
+    const upserted = bulkUpsertOps.length;
 
     prop.ventureGeo = {
       enabled: true,

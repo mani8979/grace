@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ArrowRight, CheckCircle2 } from 'lucide-reac
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/all';
 import { ensureGsapPlugins, prefersReducedMotion } from '../utils/gsapSetup';
+import { ResponsivePicture } from './ResponsivePicture';
 
 interface ProcessStage {
   step: string;
@@ -359,10 +360,12 @@ export function ProcessTimeline() {
               <div className="col-span-7">
                 <figure className="border border-[#E2E8EF] bg-white">
                   <div className="w-full h-[230px] xl:h-[300px] overflow-hidden relative">
-                    <img
+                    <ResponsivePicture
                       key={current.image}
                       src={current.image}
                       alt={current.title}
+                      sizes="(max-width: 1280px) 58vw, 720px"
+                      loading="lazy"
                       className="w-full h-full object-cover transition-opacity duration-500"
                     />
                   </div>
@@ -456,9 +459,10 @@ export function ProcessTimeline() {
 
                   <figure className="border border-[#E2E8EF] bg-white">
                     <div className="aspect-[16/10] overflow-hidden">
-                      <img
+                      <ResponsivePicture
                         src={stage.image}
                         alt={stage.title}
+                        sizes="90vw"
                         loading="lazy"
                         className="w-full h-full object-cover"
                       />

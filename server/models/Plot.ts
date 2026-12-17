@@ -135,5 +135,7 @@ const PlotSchema = new Schema<IPlot>(
 
 PlotSchema.index({ propertyId: 1, plotNumber: 1 }, { unique: true });
 PlotSchema.index({ propertyId: 1, availabilityStatus: 1, isArchived: 1 });
+PlotSchema.index({ propertyId: 1, isArchived: 1, plotNumber: 1 });
+PlotSchema.index({ isArchived: 1, availabilityStatus: 1, propertyId: 1, plotNumber: 1 });
 
 export const Plot = mongoose.model<IPlot>('Plot', PlotSchema);

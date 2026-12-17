@@ -28,4 +28,6 @@ const TestimonialSchema = new Schema<ITestimonial>(
   }
 );
 
+TestimonialSchema.index({ isActive: 1, sortOrder: 1, createdAt: -1 });
+
 export const Testimonial = mongoose.model<ITestimonial>('Testimonial', TestimonialSchema);

@@ -52,48 +52,101 @@ function cesiumStaticAssets() {
   }
 }
 
-export default defineConfig({
-  define: {
-    CESIUM_BASE_URL: JSON.stringify('/cesium'),
-  },
-  plugins: [react(), tailwindcss(), cesiumStaticAssets()],
-  server: {
-    watch: {
-      ignored: [/\.zip$/i, /\.pdf$/i, /[\\/]uploads[\\/]/],
+export default defineConfig(({ command }) => {
+  const isBuild = command === 'build';
+  if (isBuild) {
+    process.env.NODE_ENV = 'production';
+  }
+  return {
+    define: {
+      CESIUM_BASE_URL: JSON.stringify('/cesium'),
+      ...(isBuild ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {}),
     },
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
+    ...(isBuild ? { esbuild: { jsxDev: false } } : {}),
+    plugins: [
+      {
+        name: 'force-prod-react-build',
+        enforce: 'pre' as const,
+        configResolved(resolvedConfig) {
+          if (isBuild) {
+            process.env.NODE_ENV = 'production';
+            (resolvedConfig as { isProduction: boolean }).isProduction = true;
+            if (resolvedConfig.esbuild) {
+              (resolvedConfig.esbuild as { jsxDev?: boolean }).jsxDev = false;
+            }
+          }
+        },
       },
-      '/uploads': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
+      react(),
+      tailwindcss(),
+      cesiumStaticAssets(),
+    ],
+    server: {
+      watch: {
+        ignored: [/\.zip$/i, /\.pdf$/i, /[\\/]uploads[\\/]/],
       },
-    },
-  },
-  preview: {
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
-      },
-      '/uploads': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
-      },
-    },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'gsap-vendor': ['gsap', 'gsap/all'],
-          'icons-vendor': ['lucide-react'],
-          'gis-maplibre': ['maplibre-gl', '@turf/turf'],
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true,
+        },
+        '/uploads': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true,
         },
       },
     },
-  },
+    preview: {
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true,
+        },
+        '/uploads': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true,
+        },
+      },
+    },
+    build: {
+      modulePreload: {
+        resolveDependencies: (_filename, deps) =>
+          deps.filter(
+            (dep) =>
+              !dep.includes('gis-cesium') &&
+              !dep.includes('gis-maplibre') &&
+              !dep.includes('CesiumGlobe') &&
+              !dep.includes('HomeEarthViewport') &&
+              !dep.includes('VenturePlotExplorer') &&
+              !dep.includes('maplibre-gl-worker')
+          ),
+      },
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            const normalized = id.replace(/\\/g, '/');
+            if (normalized.includes('vite/preload-helper') || normalized.includes('commonjsHelpers')) {
+              return 'react-vendor';
+            }
+            if (normalized.includes('/node_modules/cesium/')) return 'gis-cesium';
+            if (normalized.includes('/node_modules/maplibre-gl/') || normalized.includes('/node_modules/@turf/')) {
+              return 'gis-maplibre';
+            }
+            if (normalized.includes('/node_modules/gsap/') || normalized.includes('/node_modules/lenis/')) {
+              return 'gsap-vendor';
+            }
+            if (normalized.includes('/node_modules/lucide-react/')) return 'icons-vendor';
+            if (
+              normalized.includes('/node_modules/react/') ||
+              normalized.includes('/node_modules/react-dom/') ||
+              normalized.includes('/node_modules/react-router-dom/') ||
+              normalized.includes('/node_modules/scheduler/')
+            ) {
+              return 'react-vendor';
+            }
+          },
+        },
+      },
+    },
+  };
 })

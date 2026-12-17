@@ -198,47 +198,67 @@ router.get(
       query.$or = [{ originalName: rx }, { filename: rx }, { altText: rx }];
     }
 
-    const [mediaItems, props, plots, settings, testimonials] = await Promise.all([
-      Media.find(query).sort({ createdAt: -1 }).lean(),
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit || 60)));
+
+    const mediaQuery = Media.find(query).sort({ createdAt: -1 });
+    if (hasPagination) {
+      mediaQuery.skip((page - 1) * limit).limit(limit);
+    }
+
+    const [mediaItems, total, props, plots, settings, testimonials] = await Promise.all([
+      mediaQuery.lean(),
+      Media.countDocuments(query),
       Property.find().select('title heroImage layoutPlan.imageUrl gallery.url').lean(),
       Plot.find({ imageUrl: { $ne: null } })
         .populate('propertyId', 'title')
         .select('plotNumber imageUrl propertyId')
         .lean(),
-      WebsiteSettings.findOne({ key: 'main' }).lean(),
+      WebsiteSettings.findOne({ key: 'main' })
+        .select('home.heroBgImage home.heroGallery.url about.heroImage')
+        .lean(),
       Testimonial.find({ imageUrl: { $ne: null } }).select('customerName imageUrl').lean(),
     ]);
 
+    const usageByUrl = new Map<string, string[]>();
+    const addRef = (url: string | null | undefined, label: string) => {
+      if (!url) return;
+      const list = usageByUrl.get(url);
+      if (list) list.push(label);
+      else usageByUrl.set(url, [label]);
+    };
+
+    for (const p of props) {
+      const propRefs = new Set<string>();
+      if (p.heroImage) propRefs.add(p.heroImage);
+      if (p.layoutPlan?.imageUrl) propRefs.add(p.layoutPlan.imageUrl);
+      p.gallery?.forEach((g) => g.url && propRefs.add(g.url));
+      propRefs.forEach((u) => addRef(u, `Property: ${p.title}`));
+    }
+    for (const pl of plots) {
+      const parent = (pl.propertyId as { title?: string } | null)?.title;
+      addRef(pl.imageUrl, `Plot: ${pl.plotNumber}${parent ? ` (${parent})` : ''}`);
+    }
+    if (settings) {
+      addRef(settings.home?.heroBgImage, 'CMS: Home Hero Background');
+      settings.home?.heroGallery?.forEach((g) => addRef(g.url, 'CMS: Home Gallery'));
+      addRef(settings.about?.heroImage, 'CMS: About Page Photo');
+    }
+    for (const t of testimonials) {
+      addRef(t.imageUrl, `Testimonial: ${t.customerName}`);
+    }
+
     const itemsWithUsage = mediaItems.map((m) => {
-      const usedIn: string[] = [];
-      for (const p of props) {
-        if (
-          p.heroImage === m.url ||
-          p.layoutPlan?.imageUrl === m.url ||
-          p.gallery?.some((g) => g.url === m.url)
-        ) {
-          usedIn.push(`Property: ${p.title}`);
-        }
-      }
-      for (const pl of plots) {
-        if (pl.imageUrl === m.url) {
-          const parent = (pl.propertyId as { title?: string } | null)?.title;
-          usedIn.push(`Plot: ${pl.plotNumber}${parent ? ` (${parent})` : ''}`);
-        }
-      }
-      if (settings) {
-        if (settings.home?.heroBgImage === m.url) usedIn.push('CMS: Home Hero Background');
-        if (settings.home?.heroGallery?.some((g) => g.url === m.url)) usedIn.push('CMS: Home Gallery');
-        if (settings.about?.heroImage === m.url) usedIn.push('CMS: About Page Photo');
-      }
-      for (const t of testimonials) {
-        if (t.imageUrl === m.url) usedIn.push(`Testimonial: ${t.customerName}`);
-      }
+      const usedIn = usageByUrl.get(m.url) || [];
       return { ...m, usageCount: usedIn.length, usedIn };
     });
 
     res.json({
       media: itemsWithUsage,
+      total,
+      page: hasPagination ? page : 1,
+      totalPages: hasPagination ? Math.ceil(total / limit) || 1 : 1,
       storageProvider: env.mediaProvider,
       cloudinaryConfigured: env.cloudinary.configured,
       maxUploadMb: env.uploadMaxMb,

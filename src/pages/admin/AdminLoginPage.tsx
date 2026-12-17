@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
 import { usePageMeta } from '../../utils/usePageMeta';
+import { ResponsivePicture } from '../../components/ResponsivePicture';
 
 export function AdminLoginPage() {
   usePageMeta({
@@ -54,11 +55,13 @@ export function AdminLoginPage() {
       <div className="max-w-md w-full mx-auto space-y-6">
         <div className="text-center space-y-3">
           <Link to="/" className="inline-block">
-            <img
+            <ResponsivePicture
               src="/brand/logo-horizontal.png"
               alt="Grace SRK Builders & Developers"
+              sizes="180px"
               width={483}
               height={164}
+              fetchPriority="high"
               className="h-14 w-auto mx-auto object-contain"
             />
           </Link>
@@ -103,7 +106,7 @@ export function AdminLoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@gracesrk.local"
+                  placeholder="Enter administrator email"
                   className="w-full pl-9 pr-3.5 py-2.5 bg-white border border-[#D4DDE7] text-[14px] text-[#1C2733] rounded-[2px] focus:outline-none focus:border-[#1264A0]"
                 />
               </div>

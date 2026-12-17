@@ -1,16 +1,14 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { MapPin, Mail, Phone, MessageCircle, ArrowUpRight, RotateCcw } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { useSiteData } from '../context/SiteDataContext';
 import { useWhatsApp } from './WhatsAppWidget';
-import { useIntroReveal } from './IntroReveal';
+import { ResponsivePicture } from './ResponsivePicture';
 
 export function Footer() {
   const { openWhatsApp } = useWhatsApp();
-  const { replayIntro } = useIntroReveal();
   const { properties, settings } = useSiteData();
   const navigate = useNavigate();
-  const location = useLocation();
   const socialSource = settings?.contact?.socialLinks || siteConfig.socialLinks;
   const configuredSocials = socialSource.filter((s) => Boolean(s.url));
   const legalName = settings?.brand?.legalName || siteConfig.company.legalName;
@@ -24,12 +22,7 @@ export function Footer() {
     settings?.contact?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
 
   const handleReplayIntro = () => {
-    if (location.pathname !== '/') {
-      navigate('/');
-      setTimeout(() => replayIntro(), 50);
-    } else {
-      replayIntro();
-    }
+    navigate('/?replayIntro=1');
   };
 
   return (
@@ -45,11 +38,13 @@ export function Footer() {
           {/* Brand Column */}
           <div className="lg:col-span-4 space-y-5">
             <Link to="/" aria-label="Grace SRK Builders & Developers">
-              <img
+              <ResponsivePicture
                 src="/brand/logo-horizontal.png"
                 alt="Grace SRK Builders & Developers"
+                sizes="160px"
                 width={483}
                 height={164}
+                loading="lazy"
                 className="h-12 w-auto object-contain"
               />
             </Link>

@@ -76,7 +76,7 @@ export function AdminLayout() {
       <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-2 bg-white">
         <Link to="/admin/dashboard" className="flex items-center gap-2">
           <img
-            src="/brand/logo-horizontal.png"
+            src="/brand/responsive/logo-horizontal-483w.webp"
             alt="Grace SRK"
             width={483}
             height={164}

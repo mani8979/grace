@@ -1,6 +1,26 @@
 import type { PropertyProject } from '../../data/projects';
 import { resolveProjectCorridorLocation } from '../../gis/utils/publicGisAdapter';
 
+export type LoadingStage =
+  | 'initializing'
+  | 'loading_imagery'
+  | 'preparing'
+  | 'ready'
+  | 'error';
+
+export interface TelemetryState {
+  pose: CameraPose;
+  liveCoords?: {
+    latitude: number;
+    longitude: number;
+    altitude: number;
+  };
+  tileLoadPending: number;
+  imageryReady: boolean;
+  loadingStage: LoadingStage;
+  isInteractingFree: boolean;
+}
+
 export interface CameraWaypoint {
   id: string;
   progress: number;

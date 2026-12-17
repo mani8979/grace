@@ -86,5 +86,7 @@ const EnquirySchema = new Schema<IEnquiry>(
 
 EnquirySchema.index({ customerName: 'text', phone: 'text', email: 'text', interestedPropertyTitle: 'text' });
 EnquirySchema.index({ status: 1, enquiryDate: -1 });
+EnquirySchema.index({ isArchived: 1, status: 1, enquiryDate: -1 });
+EnquirySchema.index({ isArchived: 1, enquiryDate: -1 });
 
 export const Enquiry = mongoose.model<IEnquiry>('Enquiry', EnquirySchema);

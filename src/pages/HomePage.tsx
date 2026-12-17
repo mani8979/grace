@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/all';
@@ -8,7 +8,6 @@ import { useSiteData } from '../context/SiteDataContext';
 import type { GisPlot } from '../gis/types';
 import { usePageMeta } from '../utils/usePageMeta';
 import { HomeCinematicIntro } from '../components/home/HomeCinematicIntro';
-import { HomeEarthViewport, type TelemetryState } from '../components/home/HomeEarthViewport';
 import { HomeEditorialSections } from '../components/home/HomeEditorialSections';
 import { HeroCloudTransition } from '../components/home/HeroCloudTransition';
 import { HomeHeroOverlay } from '../components/home/HomeHeroOverlay';
@@ -21,7 +20,12 @@ import {
   buildHomeCorridorPins,
   sampleHomeCameraJourney,
   type HomeCorridorPin,
+  type TelemetryState,
 } from '../components/home/homeJourneyConfig';
+
+const HomeEarthViewport = lazy(() =>
+  import('../components/home/HomeEarthViewport').then((m) => ({ default: m.HomeEarthViewport }))
+);
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -47,17 +51,23 @@ export function HomePage() {
   const journeyTrackRef = useRef<HTMLElement | null>(null);
   const viewportStageRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const scrollMetricsRef = useRef<{ viewH: number; maxJourneyY: number }>({
+    viewH: 900,
+    maxJourneyY: 1,
+  });
+  const lastSyncScrollYRef = useRef<number>(-1);
+  const lastStageTransformRef = useRef<string>('');
+  const lastStageVisibilityRef = useRef<string>('');
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [introKey, setIntroKey] = useState(0);
   const [introActive, setIntroActive] = useState(
     () => !introPlayedInSession && !initialSkipForSection
   );
-  const [heroRevealed, setHeroRevealed] = useState(
-    () => introPlayedInSession || initialSkipForSection
-  );
+  const [earthMounted, setEarthMounted] = useState(() => initialSkipForSection);
 
   const [scrollProgress, setScrollProgress] = useState(HERO_SCROLL_PROGRESS);
+  const [isStageOffscreen, setIsStageOffscreen] = useState(false);
   const [isLightSection, setIsLightSection] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
 
@@ -86,6 +96,38 @@ export function HomePage() {
     loadingStage: 'initializing',
     isInteractingFree: false,
   });
+
+  // Defer heavy Cesium 3D globe initialization until intro finishes (idle/interaction)
+  // so initial Hero paint, FCP, and LCP are never blocked by WebGL shaders or ArcGIS tiles.
+  useEffect(() => {
+    if (earthMounted || introActive) return;
+
+    const mountNow = () => setEarthMounted(true);
+    window.addEventListener('wheel', mountNow, { passive: true, once: true });
+    window.addEventListener('touchstart', mountNow, { passive: true, once: true });
+
+    let idleId: number | undefined;
+    let timerId: number | undefined;
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(mountNow, { timeout: 1200 });
+    } else {
+      timerId = window.setTimeout(mountNow, 650);
+    }
+
+    return () => {
+      window.removeEventListener('wheel', mountNow);
+      window.removeEventListener('touchstart', mountNow);
+      if (idleId !== undefined && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [earthMounted, introActive]);
 
   // Sync default highlighted pin once MongoDB properties finish loading
   useEffect(() => {
@@ -128,29 +170,53 @@ export function HomePage() {
     };
   }, [introActive]);
 
-  const syncScrollLayout = useCallback(() => {
+  const measureScrollMetrics = useCallback(() => {
     const track = journeyTrackRef.current;
     if (!track) return;
     const viewH = viewportStageRef.current?.clientHeight || window.innerHeight;
     const maxJourneyY = Math.max(1, track.offsetHeight - viewH);
-    const y = window.scrollY;
+    scrollMetricsRef.current = { viewH, maxJourneyY };
+    lastSyncScrollYRef.current = -1;
+  }, []);
+
+  const syncScrollLayout = useCallback((explicitY?: number) => {
+    if (!journeyTrackRef.current) return;
+    const { viewH, maxJourneyY } = scrollMetricsRef.current;
+    const y = typeof explicitY === 'number' ? explicitY : window.scrollY;
+    if (lastSyncScrollYRef.current >= 0 && Math.abs(y - lastSyncScrollYRef.current) < 0.25) {
+      return;
+    }
+    lastSyncScrollYRef.current = y;
+
     const progress = Math.max(0, Math.min(1, y / maxJourneyY));
-    setScrollProgress(progress);
+    if (progress > 0.004) {
+      setEarthMounted((prev) => (prev ? prev : true));
+    }
+    setScrollProgress((prev) => (Math.abs(prev - progress) < 0.0004 ? prev : progress));
     if (progress < 0.82) {
-      setTouchOrbitActive(false);
+      setTouchOrbitActive((prev) => (prev ? false : prev));
     }
 
-    if (viewportStageRef.current) {
+    const stage = viewportStageRef.current;
+    if (stage) {
       const exitOffset = Math.min(0, maxJourneyY - y);
       const offScreen = y >= maxJourneyY + viewH + 16;
-      viewportStageRef.current.style.transform =
-        exitOffset < 0 ? `translate3d(0, ${exitOffset}px, 0)` : 'none';
-      viewportStageRef.current.style.visibility = offScreen ? 'hidden' : 'visible';
+      const nextTransform = exitOffset < 0 ? `translate3d(0, ${exitOffset}px, 0)` : 'none';
+      const nextVisibility = offScreen ? 'hidden' : 'visible';
+      if (lastStageTransformRef.current !== nextTransform) {
+        stage.style.transform = nextTransform;
+        lastStageTransformRef.current = nextTransform;
+      }
+      if (lastStageVisibilityRef.current !== nextVisibility) {
+        stage.style.visibility = nextVisibility;
+        lastStageVisibilityRef.current = nextVisibility;
+      }
+      setIsStageOffscreen((prev) => (prev === offScreen ? prev : offScreen));
     }
 
     const inEditorial = y > maxJourneyY + viewH * 0.45;
-    setIsLightSection(inEditorial);
-    setActiveSection('home');
+    setIsLightSection((prev) => (prev === inEditorial ? prev : inEditorial));
+    setActiveSection((prev) => (prev === 'home' ? prev : 'home'));
   }, []);
 
   // Lenis Smooth Scroll + GSAP ScrollTrigger Bidirectional Synchronization
@@ -166,9 +232,9 @@ export function HomePage() {
     lenisRef.current = lenis;
     if (introActive) lenis.stop();
 
-    lenis.on('scroll', () => {
+    lenis.on('scroll', (ev: { scroll?: number }) => {
       ScrollTrigger.update();
-      syncScrollLayout();
+      syncScrollLayout(typeof ev?.scroll === 'number' ? ev.scroll : undefined);
     });
 
     const tick = (time: number) => {
@@ -177,35 +243,55 @@ export function HomePage() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    const st = ScrollTrigger.create({
-      trigger: journeyTrackRef.current,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      onUpdate: () => {
-        syncScrollLayout();
-      },
-    });
+    const handleNativeScroll = () => syncScrollLayout();
+    const handleResize = () => {
+      measureScrollMetrics();
+      syncScrollLayout();
+    };
+    const refreshTrigger = () => {
+      measureScrollMetrics();
+      ScrollTrigger.refresh();
+      syncScrollLayout();
+    };
 
-    window.addEventListener('scroll', syncScrollLayout, { passive: true });
-    window.addEventListener('resize', syncScrollLayout);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            measureScrollMetrics();
+            syncScrollLayout();
+          })
+        : null;
+    if (resizeObserver) {
+      if (journeyTrackRef.current) resizeObserver.observe(journeyTrackRef.current);
+      if (viewportStageRef.current) resizeObserver.observe(viewportStageRef.current);
+    }
+
+    window.addEventListener('scroll', handleNativeScroll, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('grace:scroll-trigger-refresh', refreshTrigger);
+    window.addEventListener('load', refreshTrigger);
+    document.fonts?.ready?.then(refreshTrigger);
+    measureScrollMetrics();
     syncScrollLayout();
 
     return () => {
-      window.removeEventListener('scroll', syncScrollLayout);
-      window.removeEventListener('resize', syncScrollLayout);
-      st.kill();
+      resizeObserver?.disconnect();
+      window.removeEventListener('scroll', handleNativeScroll);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('grace:scroll-trigger-refresh', refreshTrigger);
+      window.removeEventListener('load', refreshTrigger);
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reducedMotion, syncScrollLayout]);
+  }, [reducedMotion, measureScrollMetrics, syncScrollLayout]);
 
   const scrollToProgress = useCallback(
     (targetProgress: number) => {
       const track = journeyTrackRef.current;
       if (!track) return;
+      setEarthMounted(true);
       const maxJourneyY = Math.max(0, track.offsetHeight - window.innerHeight);
       const targetY = Math.max(0, Math.min(1, targetProgress)) * maxJourneyY;
       setSelectedPlot(null);
@@ -285,7 +371,6 @@ export function HomePage() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     lenisRef.current?.scrollTo(0, { immediate: true });
     setScrollProgress(0);
-    setHeroRevealed(false);
     setIntroActive(true);
     setIntroKey((k) => k + 1);
   }, []);
@@ -307,7 +392,10 @@ export function HomePage() {
     [navigate, selectedLocation]
   );
 
-  const pose = telemetry.pose;
+  const heroVisibility = useMemo(
+    () => sampleHomeCameraJourney(scrollProgress).heroVisibility,
+    [scrollProgress]
+  );
   const showNavbar = !introActive;
 
   useEffect(() => {
@@ -324,7 +412,7 @@ export function HomePage() {
     if (sectionParam === 'locations') {
       introPlayedInSession = true;
       setIntroActive(false);
-      setHeroRevealed(true);
+      setEarthMounted(true);
       const timer = window.setTimeout(() => {
         scrollToProgress(1);
         setSearchParams({}, { replace: true });
@@ -354,11 +442,9 @@ export function HomePage() {
           reducedMotion={reducedMotion}
           onRevealHero={() => {
             introPlayedInSession = true;
-            setHeroRevealed(true);
           }}
           onComplete={() => {
             introPlayedInSession = true;
-            setHeroRevealed(true);
             setIntroActive(false);
           }}
         />
@@ -373,9 +459,7 @@ export function HomePage() {
       >
         <div
           ref={viewportStageRef}
-          className={`pointer-events-none fixed inset-0 z-0 h-screen h-[100dvh] w-full overflow-hidden ${
-            heroRevealed || !introActive ? 'opacity-100' : 'opacity-0'
-          }`}
+          className="pointer-events-none fixed inset-0 z-0 h-screen h-[100dvh] w-full overflow-hidden opacity-100"
         >
           {webGLError ? (
             <div className="flex h-full w-full flex-col items-center justify-center bg-[#050505] px-6 text-center">
@@ -394,38 +478,41 @@ export function HomePage() {
             </div>
           ) : (
             <>
-              <HomeEarthViewport
-                scrollProgress={scrollProgress}
-                mapMode="3d"
-                locations={locations}
-                selectedLocation={selectedLocation}
-                highlightedLocationId={highlightedLocationId}
-                selectedPlot={selectedPlot}
-                reducedMotion={reducedMotion}
-                introActive={introActive}
-                isTouchDevice={isTouchDevice}
-                touchOrbitActive={touchOrbitActive}
-                onHoverLocation={setHighlightedLocationId}
-                onSelectLocation={handleSelectLocation}
-                onSelectPlot={setSelectedPlot}
-                onPlotsLoaded={setPlots}
-                onPlotsLoadingChange={setLoadingPlots}
-                onTelemetryChange={setTelemetry}
-                onWebGLError={setWebGLError}
-                returnToVentureTrigger={returnToVentureTrigger}
-                zoomStepTrigger={zoomStepTrigger}
-              />
+              {earthMounted && (
+                <Suspense fallback={null}>
+                  <HomeEarthViewport
+                    scrollProgress={scrollProgress}
+                    mapMode="3d"
+                    locations={locations}
+                    selectedLocation={selectedLocation}
+                    highlightedLocationId={highlightedLocationId}
+                    selectedPlot={selectedPlot}
+                    reducedMotion={reducedMotion}
+                    introActive={introActive}
+                    isStageActive={!introActive && !isStageOffscreen}
+                    isTouchDevice={isTouchDevice}
+                    touchOrbitActive={touchOrbitActive}
+                    onHoverLocation={setHighlightedLocationId}
+                    onSelectLocation={handleSelectLocation}
+                    onSelectPlot={setSelectedPlot}
+                    onPlotsLoaded={setPlots}
+                    onPlotsLoadingChange={setLoadingPlots}
+                    onTelemetryChange={setTelemetry}
+                    onWebGLError={setWebGLError}
+                    returnToVentureTrigger={returnToVentureTrigger}
+                    zoomStepTrigger={zoomStepTrigger}
+                  />
+                </Suspense>
+              )}
 
               {/* Scene 2: Single Full-Screen Sunrise Aerial Landscape Hero */}
-              {(heroRevealed || !introActive) && (
-                <HomeHeroOverlay
-                  scrollProgress={scrollProgress}
-                  heroVisibility={pose.heroVisibility}
-                  heroImageUrl="/images/hero-vizag-panorama.webp"
-                  tagline={tagline}
-                  onScrollToExplore={() => scrollToProgress(1.0)}
-                />
-              )}
+              <HomeHeroOverlay
+                scrollProgress={scrollProgress}
+                heroVisibility={heroVisibility}
+                heroImageUrl="/images/hero-vizag-panorama.webp"
+                tagline={tagline}
+                onScrollToExplore={() => scrollToProgress(1.0)}
+              />
 
               {/* Scroll-controlled Left + Right converging clouds merging then descending downward */}
               {!introActive && <HeroCloudTransition triggerSelector="#home" />}

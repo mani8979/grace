@@ -35,6 +35,7 @@ export interface IActivityLog extends Document {
   recordLabel: string;
   summary: string;
   metadata: Record<string, unknown>;
+  expiresAt?: Date;
   createdAt: Date;
 }
 
@@ -82,6 +83,11 @@ const ActivityLogSchema = new Schema<IActivityLog>(
     recordLabel: { type: String, trim: true, default: '' },
     summary: { type: String, required: true, trim: true },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    // Automatic 90-day TTL retention on newly written activity logs (preserves existing entries without expiresAt)
+    expiresAt: {
+      type: Date,
+      default: () => new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+    },
   },
   {
     collection: 'ActivityLogs',
@@ -90,5 +96,6 @@ const ActivityLogSchema = new Schema<IActivityLog>(
 );
 
 ActivityLogSchema.index({ createdAt: -1 });
+ActivityLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const ActivityLog = mongoose.model<IActivityLog>('ActivityLog', ActivityLogSchema);
