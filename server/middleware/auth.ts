@@ -1,7 +1,9 @@
 import { Request, Response, NextFunction, RequestHandler, CookieOptions } from 'express';
 import jwt from 'jsonwebtoken';
-import { rateLimit, type Store, type ClientRateLimitInfo, type Options } from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
+import { Ratelimit, type Duration } from '@upstash/ratelimit';
 import mongoose from 'mongoose';
+import { getRedisClient } from '../../lib/redis.js';
 import { env } from '../config/env.js';
 import { AdminUser, AdminRole } from '../models/AdminUser.js';
 import { RevokedToken } from '../models/RevokedToken.js';
@@ -41,105 +43,110 @@ export function asyncHandler(
   };
 }
 
-function createOptionalUpstashStore(prefix: string): Store | undefined {
-  const restUrl = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
-  const restToken = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
-  if (!restUrl || !restToken) return undefined;
+interface RateLimiterConfig {
+  prefix: string;
+  max: number;
+  windowMs: number;
+  windowDuration: Duration;
+  errorMessage: string;
+  skipSuccessfulRequests?: boolean;
+}
 
-  let windowMs = 15 * 60 * 1000;
-  const fallbackHits = new Map<string, { totalHits: number; expiresAt: number }>();
+function getClientIp(req: Request): string {
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
 
-  const pipeline = async (commands: Array<Array<string | number>>) => {
-    const res = await fetch(`${restUrl}/pipeline`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${restToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(commands),
-    });
-    if (!res.ok) {
-      throw new Error(`Upstash REST status ${res.status}`);
+function createRateLimiter({
+  prefix,
+  max,
+  windowMs,
+  windowDuration,
+  errorMessage,
+  skipSuccessfulRequests = false,
+}: RateLimiterConfig): RequestHandler {
+  const memoryFallback = rateLimit({
+    windowMs,
+    max,
+    skipSuccessfulRequests,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: errorMessage },
+  });
+
+  const ephemeralCache = new Map<string, number>();
+  let upstashLimiter: Ratelimit | null = null;
+
+  const getUpstashLimiter = (): Ratelimit | null => {
+    const redis = getRedisClient();
+    if (!redis) return null;
+    if (!upstashLimiter) {
+      upstashLimiter = new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(max, windowDuration),
+        prefix,
+        ephemeralCache,
+        timeout: 2000,
+        analytics: false,
+      });
     }
-    return (await res.json()) as Array<{ result?: unknown; error?: string }>;
+    return upstashLimiter;
   };
 
-  return {
-    localKeys: false,
-    prefix,
-    init(options: Options) {
-      windowMs = options.windowMs;
-    },
-    async increment(key: string): Promise<ClientRateLimitInfo> {
-      const fullKey = `${prefix}:${key}`;
-      try {
-        const out = await pipeline([
-          ['INCR', fullKey],
-          ['PTTL', fullKey],
-        ]);
-        const hits = Number(out?.[0]?.result || 1);
-        let pttl = Number(out?.[1]?.result ?? -1);
-        if (hits === 1 || pttl < 0) {
-          await pipeline([['PEXPIRE', fullKey, windowMs]]);
-          pttl = windowMs;
+  return (req, res, next) => {
+    const limiter = getUpstashLimiter();
+    if (!limiter) {
+      memoryFallback(req, res, next);
+      return;
+    }
+
+    const identifier = getClientIp(req);
+    void limiter
+      .limit(identifier)
+      .then((result) => {
+        void result.pending.catch(() => {});
+
+        const resetSeconds = Math.max(1, Math.ceil((result.reset - Date.now()) / 1000));
+        res.setHeader('RateLimit-Limit', String(result.limit));
+        res.setHeader('RateLimit-Remaining', String(Math.max(0, result.remaining)));
+        res.setHeader('RateLimit-Reset', String(resetSeconds));
+
+        if (!result.success) {
+          res.setHeader('Retry-After', String(resetSeconds));
+          res.status(429).json({ error: errorMessage });
+          return;
         }
-        return {
-          totalHits: hits,
-          resetTime: new Date(Date.now() + Math.max(1000, pttl)),
-        };
-      } catch {
-        const now = Date.now();
-        const prev = fallbackHits.get(fullKey);
-        if (!prev || prev.expiresAt <= now) {
-          const entry = { totalHits: 1, expiresAt: now + windowMs };
-          fallbackHits.set(fullKey, entry);
-          return { totalHits: 1, resetTime: new Date(entry.expiresAt) };
+
+        if (skipSuccessfulRequests) {
+          res.on('finish', () => {
+            if (res.statusCode < 400) {
+              void limiter.resetUsedTokens(identifier).catch(() => {});
+            }
+          });
         }
-        prev.totalHits += 1;
-        return { totalHits: prev.totalHits, resetTime: new Date(prev.expiresAt) };
-      }
-    },
-    async decrement(key: string): Promise<void> {
-      const fullKey = `${prefix}:${key}`;
-      try {
-        await pipeline([['DECR', fullKey]]);
-      } catch {
-        const prev = fallbackHits.get(fullKey);
-        if (prev && prev.totalHits > 0) prev.totalHits -= 1;
-      }
-    },
-    async resetKey(key: string): Promise<void> {
-      const fullKey = `${prefix}:${key}`;
-      try {
-        await pipeline([['DEL', fullKey]]);
-      } catch {
-        fallbackHits.delete(fullKey);
-      }
-    },
+
+        next();
+      })
+      .catch(() => {
+        memoryFallback(req, res, next);
+      });
   };
 }
 
-export const loginRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+export const loginRateLimiter = createRateLimiter({
+  prefix: 'grace:rl:login',
   max: 12,
+  windowMs: 15 * 60 * 1000,
+  windowDuration: '15 m',
   skipSuccessfulRequests: true,
-  standardHeaders: true,
-  legacyHeaders: false,
-  store: createOptionalUpstashStore('grace-rl-login'),
-  message: {
-    error: 'Too many unsuccessful login attempts. Please wait 15 minutes before trying again.',
-  },
+  errorMessage: 'Too many unsuccessful login attempts. Please wait 15 minutes before trying again.',
 });
 
-export const publicFormRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+export const publicFormRateLimiter = createRateLimiter({
+  prefix: 'grace:rl:form',
   max: 25,
-  standardHeaders: true,
-  legacyHeaders: false,
-  store: createOptionalUpstashStore('grace-rl-form'),
-  message: {
-    error: 'Too many enquiries submitted from this connection. Please wait a few minutes before retrying.',
-  },
+  windowMs: 15 * 60 * 1000,
+  windowDuration: '15 m',
+  errorMessage: 'Too many enquiries submitted from this connection. Please wait a few minutes before retrying.',
 });
 
 export function validateObjectId(paramName = 'id'): RequestHandler {
