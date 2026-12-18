@@ -56,8 +56,10 @@ interface SharedMapContextValue {
     lng: number;
     lat: number;
     bearingDeg?: number;
+    scaleFactor?: number;
     flyTo?: boolean;
     keepMoveMode?: boolean;
+    commit?: boolean;
   }) => void;
   nudgePropertyAnchor: (deltaEastMeters?: number, deltaNorthMeters?: number) => void;
   resetPropertyAnchor: (opts?: { flyTo?: boolean; keepMoveMode?: boolean }) => void;
@@ -556,8 +558,8 @@ export function SharedMapStateProvider({
         isAnchor: true,
       });
 
-      const presetZoom = isPlot ? 19.0 : 18.0;
-      const rangeMeters = isPlot ? 75 : style === 'topdown' ? 255 : 225;
+      const presetZoom = isPlot ? 19.0 : 17.45;
+      const rangeMeters = isPlot ? 75 : style === 'topdown' ? 325 : 295;
       const pitchDeg = style === 'topdown' ? -90 : isPlot ? -36 : -40;
       const headingDeg = 0;
 
@@ -584,7 +586,11 @@ export function SharedMapStateProvider({
   useEffect(() => {
     const normalized: GeoAnchor = {
       ...initialAnchor,
-      bearingDeg: 0,
+      bearingDeg: Number.isFinite(initialAnchor.bearingDeg) ? Number(initialAnchor.bearingDeg) : 0,
+      scaleFactor:
+        Number.isFinite(initialAnchor.scaleFactor) && Number(initialAnchor.scaleFactor) > 0
+          ? Number(initialAnchor.scaleFactor)
+          : 1.0,
     };
     baseAnchorRef.current = normalized;
     setPropertyAnchor(normalized);
@@ -609,20 +615,33 @@ export function SharedMapStateProvider({
           : prev
       );
     }
-  }, [initialAnchor.lng, initialAnchor.lat, initialAnchor.label, anchorFocusSeq, focusProperty]);
+  }, [
+    initialAnchor.lng,
+    initialAnchor.lat,
+    initialAnchor.bearingDeg,
+    initialAnchor.scaleFactor,
+    initialAnchor.label,
+    anchorFocusSeq,
+    focusProperty,
+  ]);
 
   const updatePropertyAnchor = useCallback(
     ({
       lng,
       lat,
+      bearingDeg,
+      scaleFactor,
       flyTo = false,
       keepMoveMode = false,
+      commit = true,
     }: {
       lng: number;
       lat: number;
       bearingDeg?: number;
+      scaleFactor?: number;
       flyTo?: boolean;
       keepMoveMode?: boolean;
+      commit?: boolean;
     }) => {
       const nextLng = Number(Number(lng).toFixed(6));
       const nextLat = Number(Number(lat).toFixed(6));
@@ -630,16 +649,30 @@ export function SharedMapStateProvider({
 
       const clampedLng = Math.min(180, Math.max(-180, nextLng));
       const clampedLat = Math.min(85, Math.max(-85, nextLat));
-      lastInternalCommitAtRef.current = performance.now();
-      lastSyncedAnchorCoordRef.current = { lng: clampedLng, lat: clampedLat };
+      if (commit) {
+        lastInternalCommitAtRef.current = performance.now();
+        lastSyncedAnchorCoordRef.current = { lng: clampedLng, lat: clampedLat };
+      }
+
+      const prevAnchor = propertyAnchorRef.current;
+      const nextBearing =
+        bearingDeg !== undefined && Number.isFinite(bearingDeg)
+          ? Number(bearingDeg)
+          : prevAnchor.bearingDeg || 0;
+      const nextScale =
+        scaleFactor !== undefined && Number.isFinite(scaleFactor) && scaleFactor > 0
+          ? Number(scaleFactor)
+          : prevAnchor.scaleFactor || 1.0;
 
       const nextAnchor: GeoAnchor = {
-        ...propertyAnchorRef.current,
+        ...prevAnchor,
         lng: clampedLng,
         lat: clampedLat,
-        bearingDeg: 0,
+        bearingDeg: nextBearing,
+        scaleFactor: nextScale,
         isCustomAnchor: true,
       };
+      propertyAnchorRef.current = nextAnchor;
       setPropertyAnchor(nextAnchor);
       setSelectedLocation((prev) =>
         prev.isAnchor
@@ -647,7 +680,9 @@ export function SharedMapStateProvider({
           : prev
       );
       if (!keepMoveMode) setAdminMoveMode(null);
-      onAnchorCommitRef.current?.(nextAnchor);
+      if (commit) {
+        onAnchorCommitRef.current?.(nextAnchor);
+      }
 
       if (flyTo) {
         focusProperty('oblique', null, nextAnchor, { instant: true });

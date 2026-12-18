@@ -36,6 +36,11 @@ export interface IPlot extends Document {
   rawCoordinates: unknown;
   anchorCentroid: number[] | null;
   render3D?: Record<string, unknown>;
+  plotId?: string;
+  blockId?: string;
+  blockColor?: string;
+  geometrySource?: string;
+  geometryAccuracy?: string;
   imageUrl?: string | null;
   offerTag: string;
   offerDetails: string;
@@ -123,6 +128,11 @@ const PlotSchema = new Schema<IPlot>(
     rawCoordinates: { type: Schema.Types.Mixed, default: [] },
     anchorCentroid: { type: [Number], default: null },
     render3D: { type: Schema.Types.Mixed, default: undefined },
+    plotId: { type: String, trim: true, default: '' },
+    blockId: { type: String, trim: true, default: '' },
+    blockColor: { type: String, trim: true, default: '' },
+    geometrySource: { type: String, trim: true, default: '' },
+    geometryAccuracy: { type: String, trim: true, default: '' },
     imageUrl: { type: String, trim: true, default: null },
     offerTag: { type: String, trim: true, maxlength: 60, default: '' },
     offerDetails: { type: String, trim: true, maxlength: 600, default: '' },

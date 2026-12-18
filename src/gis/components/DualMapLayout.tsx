@@ -9,6 +9,7 @@ interface DualMapLayoutProps {
   plots: GisPlot[];
   roads: VentureRoad[];
   parks: VenturePark[];
+  boundaryPolygon?: number[][][] | null;
   ventureBounds: LocalBounds | null;
   layoutObjects: any;
   anchoredLayoutGeoJSON: any;
@@ -19,6 +20,9 @@ interface DualMapLayoutProps {
   measureMode?: 'distance' | 'area' | null;
   measurePointsGeo?: [number, number][];
   onAddMeasureGeoPoint?: (pt: [number, number]) => void;
+  debugOverlay?: boolean;
+  calibrationPickActive?: boolean;
+  onPickCalibrationPoint?: (pt: { lng: number; lat: number }) => void;
   onSelectPlot?: (plotNumber: string) => void;
   onHoverPlot?: (plotNumber: string | null) => void;
 }
@@ -27,6 +31,7 @@ export default function DualMapLayout({
   plots,
   roads,
   parks,
+  boundaryPolygon = null,
   ventureBounds,
   layoutObjects,
   anchoredLayoutGeoJSON,
@@ -37,6 +42,9 @@ export default function DualMapLayout({
   measureMode = null,
   measurePointsGeo = [],
   onAddMeasureGeoPoint,
+  debugOverlay = false,
+  calibrationPickActive = false,
+  onPickCalibrationPoint,
   onSelectPlot,
   onHoverPlot,
 }: DualMapLayoutProps) {
@@ -108,6 +116,9 @@ export default function DualMapLayout({
               measureMode={measureMode}
               measurePoints={measurePointsGeo}
               onAddMeasurePoint={onAddMeasureGeoPoint}
+              debugOverlay={debugOverlay}
+              calibrationPickActive={calibrationPickActive}
+              onPickCalibrationPoint={onPickCalibrationPoint}
               onSelectPlot={onSelectPlot}
               onHoverPlot={onHoverPlot}
               isVisible={isLeftVisible}
@@ -132,12 +143,14 @@ export default function DualMapLayout({
               plots={plots}
               roads={roads}
               parks={parks}
+              boundaryPolygon={boundaryPolygon}
               ventureBounds={ventureBounds}
               layoutObjects={layoutObjects}
               selectedPlotNumber={selectedPlotNumber}
               hoveredPlotNumber={hoveredPlotNumber}
               matchingPlotSet={matchingPlotSet}
               isFilterActive={isFilterActive}
+              debugOverlay={debugOverlay}
               onSelectPlot={onSelectPlot}
               onHoverPlot={onHoverPlot}
               isVisible={isRightVisible}

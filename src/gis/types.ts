@@ -21,15 +21,53 @@ export interface GeoAnchor {
   lng: number;
   lat: number;
   bearingDeg: number;
+  scaleFactor?: number;
   label: string;
   isCustomAnchor?: boolean;
   isVisualizationAnchor?: boolean;
 }
 
+export interface CalibrationControlPoint {
+  id: string;
+  label: string;
+  brochureLocalXZ: [number, number];
+  geoLngLat?: [number, number] | null;
+}
+
+export interface VentureCalibration {
+  anchorLat: number;
+  anchorLng: number;
+  bearingDeg: number;
+  scaleFactor: number;
+  isCalibrated: boolean;
+  accuracyLabel: string;
+  note?: string;
+  rmsErrorMeters?: number | null;
+  calibratedAt?: string | null;
+  controlPointPresets?: CalibrationControlPoint[];
+  controlPoints?: CalibrationControlPoint[];
+}
+
+export interface VentureReferencePoint {
+  id?: string;
+  name: string;
+  refKind?: string;
+  position: [number, number];
+  geoLngLat: [number, number];
+  note?: string;
+  distanceFromGooglePinM?: number;
+  geometryAccuracy?: string;
+}
+
 export interface GisPlot {
   _id?: string;
   id: string;
+  plotId?: string;
   plotNumber: string;
+  blockId?: string;
+  blockColor?: 'orange' | 'blue' | string;
+  geometrySource?: string;
+  geometryAccuracy?: string;
   areaSqYards: number;
   unit?: 'sq. yd.' | 'sq. ft.';
   dimensions: string;
@@ -105,6 +143,10 @@ export interface VentureValidationResult {
   plotRoadIntersections: { plotNumber: string; roadName: string; areaSqM: number }[];
   outsideBoundaryPlots: string[];
   invalidPlotIds: string[];
+  duplicatePlotIds: string[];
+  missingNumbers: number[];
+  outOfBoundsPlots: string[];
+  missingMetadataPlots: string[];
   counts: {
     totalPlots: number;
     validPlots: number;
@@ -118,6 +160,9 @@ export interface ParsedVentureLayout {
   roads: VentureRoad[];
   parks: VenturePark[];
   amenities: VentureAmenity[];
+  boundaryPolygon?: number[][][];
+  referencePoints?: VentureReferencePoint[];
+  calibration?: VentureCalibration | null;
   ventureBounds: LocalBounds | null;
   sourceAnchor?: GeoAnchor;
 }

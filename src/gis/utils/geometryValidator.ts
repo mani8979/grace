@@ -155,7 +155,10 @@ function toTurfGeoFeature(
 
 export function validateVentureGeometry(params: {
   plots?: {
+    plotId?: string;
     plotNumber: string;
+    dimensions?: string;
+    areaSqYards?: number;
     polygons: number[][][][];
     bounds: LocalBounds | null;
     rawCoordinates: unknown;
@@ -174,9 +177,14 @@ export function validateVentureGeometry(params: {
   const plotRoadIntersections: { plotNumber: string; roadName: string; areaSqM: number }[] = [];
   const plotPlotIntersections: { plotA: string; plotB: string; areaSqM: number }[] = [];
   const outsideBoundaryPlots: string[] = [];
+  const duplicatePlotIds: string[] = [];
+  const outOfBoundsPlots: string[] = [];
+  const missingMetadataPlots: string[] = [];
   const invalidPlotIds = new Set<string>();
 
+  const seenPlotNumbers = new Set<string>();
   const seenPlotIds = new Set<string>();
+  const numericPlotNos = new Set<number>();
   const plotTurfFeatures: { plot: (typeof plots)[number]; feat: ReturnType<typeof toTurfGeoFeature> }[] = [];
   const roadTurfFeatures: { road: (typeof roads)[number]; feat: ReturnType<typeof toTurfGeoFeature> }[] = [];
 
@@ -192,10 +200,24 @@ export function validateVentureGeometry(params: {
     const ringIssues = validateRing(outer, `Plot ${plot.plotNumber}`);
     if (ringIssues.length > 0) invalidPlotIds.add(plot.plotNumber);
 
-    if (seenPlotIds.has(plot.plotNumber)) {
+    if (seenPlotNumbers.has(plot.plotNumber)) {
       invalidPlotIds.add(plot.plotNumber);
     }
-    seenPlotIds.add(plot.plotNumber);
+    seenPlotNumbers.add(plot.plotNumber);
+    if (plot.plotId) {
+      if (seenPlotIds.has(plot.plotId)) {
+        duplicatePlotIds.push(plot.plotId);
+        invalidPlotIds.add(plot.plotNumber);
+      }
+      seenPlotIds.add(plot.plotId);
+    }
+    const parsedNum = Number(String(plot.plotNumber).replace(/^\D+/, ''));
+    if (Number.isInteger(parsedNum) && parsedNum > 0) {
+      numericPlotNos.add(parsedNum);
+    }
+    if (!plot.dimensions || !String(plot.dimensions).trim() || !plot.areaSqYards || plot.areaSqYards <= 0) {
+      missingMetadataPlots.push(plot.plotNumber);
+    }
 
     const wgsFeat = toTurfGeoFeature(plot.rawCoordinates, plot.geometryType || 'Polygon', {
       plotNumber: plot.plotNumber,
@@ -203,6 +225,19 @@ export function validateVentureGeometry(params: {
 
     if (wgsFeat) {
       try {
+        const ring = (plot.rawCoordinates as number[][][])?.[0] || [];
+        const hasOutOfBounds = ring.some(
+          (pt) =>
+            !Array.isArray(pt) ||
+            !Number.isFinite(pt[0]) ||
+            !Number.isFinite(pt[1]) ||
+            Math.abs(pt[0]) > 180 ||
+            Math.abs(pt[1]) > 85
+        );
+        if (hasOutOfBounds) {
+          outOfBoundsPlots.push(plot.plotNumber);
+          invalidPlotIds.add(plot.plotNumber);
+        }
         if (!booleanValid(wgsFeat as any)) invalidPlotIds.add(plot.plotNumber);
         if ((kinks(wgsFeat as any)?.features?.length || 0) > 0) invalidPlotIds.add(plot.plotNumber);
         if (boundaryTurf && !booleanWithin(wgsFeat as any, boundaryTurf as any)) {
@@ -300,12 +335,24 @@ export function validateVentureGeometry(params: {
     }
   }
 
+  const missingNumbers: number[] = [];
+  if (numericPlotNos.size >= 2) {
+    const maxNo = Math.max(...Array.from(numericPlotNos));
+    for (let n = 1; n <= maxNo; n += 1) {
+      if (!numericPlotNos.has(n)) missingNumbers.push(n);
+    }
+  }
+
   return {
-    isValid: invalidPlotIds.size === 0,
+    isValid: invalidPlotIds.size === 0 && duplicatePlotIds.length === 0 && missingNumbers.length === 0,
     plotPlotIntersections,
     plotRoadIntersections,
     outsideBoundaryPlots,
     invalidPlotIds: Array.from(invalidPlotIds),
+    duplicatePlotIds,
+    missingNumbers,
+    outOfBoundsPlots,
+    missingMetadataPlots,
     counts: {
       totalPlots: plots.length,
       validPlots: Math.max(0, plots.length - invalidPlotIds.size),

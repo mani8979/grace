@@ -1168,6 +1168,9 @@ export function PropertyDetailPage() {
                   roads={(gisPayload?.ventureGeo?.roads || []) as VentureRoad[]}
                   parks={(gisPayload?.ventureGeo?.parks || []) as VenturePark[]}
                   amenities={(gisPayload?.ventureGeo?.amenities || []) as VentureAmenity[]}
+                  boundaryPolygon={gisPayload?.ventureGeo?.boundaryPolygon || null}
+                  referencePoints={(gisPayload?.ventureGeo?.referencePoints || []) as any}
+                  calibration={(gisPayload?.ventureGeo?.calibration || null) as any}
                   ventureBounds={gisPayload?.ventureGeo?.ventureBounds || null}
                   selectedPlotNumber={selectedPlotNo || null}
                   onSelectPlotNumber={(num) => {

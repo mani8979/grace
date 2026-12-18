@@ -52,6 +52,9 @@ interface MapLibreMapProps {
   measureMode?: 'distance' | 'area' | null;
   measurePoints?: [number, number][];
   onAddMeasurePoint?: (pt: [number, number]) => void;
+  debugOverlay?: boolean;
+  calibrationPickActive?: boolean;
+  onPickCalibrationPoint?: (pt: { lng: number; lat: number }) => void;
   onSelectPlot?: (plotNumber: string) => void;
   onHoverPlot?: (plotNumber: string | null) => void;
   isVisible?: boolean;
@@ -67,6 +70,9 @@ export default function MapLibreMap({
   measureMode = null,
   measurePoints = [],
   onAddMeasurePoint,
+  debugOverlay = false,
+  calibrationPickActive = false,
+  onPickCalibrationPoint,
   onSelectPlot,
   onHoverPlot,
   isVisible = true,
@@ -129,6 +135,10 @@ export default function MapLibreMap({
   measureModeRef.current = measureMode;
   const onAddMeasurePointRef = useRef(onAddMeasurePoint);
   onAddMeasurePointRef.current = onAddMeasurePoint;
+  const calPickActiveRef = useRef(calibrationPickActive);
+  calPickActiveRef.current = calibrationPickActive;
+  const onPickCalPtRef = useRef(onPickCalibrationPoint);
+  onPickCalPtRef.current = onPickCalibrationPoint;
   const selectGeoPointRef = useRef(selectGeoPoint);
   selectGeoPointRef.current = selectGeoPoint;
   const focusPropertyRef = useRef(focusProperty);
@@ -346,6 +356,10 @@ export default function MapLibreMap({
 
     map.on('click', (e) => {
       if (suppressNextClickRef.current || adminMoveModeRef.current === 'venture') return;
+      if (calPickActiveRef.current) {
+        onPickCalPtRef.current?.({ lng: e.lngLat.lng, lat: e.lngLat.lat });
+        return;
+      }
       if ((e.originalEvent as any)?.__plotHandled) return;
       if (measureModeRef.current) {
         onAddMeasurePointRef.current?.([e.lngLat.lng, e.lngLat.lat]);
@@ -512,7 +526,7 @@ export default function MapLibreMap({
             ? 'cursor-grabbing'
             : adminMoveMode === 'venture'
               ? 'cursor-grab'
-              : measureMode
+              : measureMode || calibrationPickActive
                 ? 'cursor-crosshair'
                 : ''
         }`}
@@ -531,6 +545,7 @@ export default function MapLibreMap({
         matchingPlotSet={matchingPlotSet}
         isFilterActive={isFilterActive}
         showRoute={showRoute}
+        debugOverlay={debugOverlay}
         measurePoints={measurePoints}
         measureMode={measureMode}
         onSelectPlot={onSelectPlot}

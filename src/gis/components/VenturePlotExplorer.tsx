@@ -15,15 +15,19 @@ import {
   ArrowLeft,
   ArrowRight,
   Layers,
+  RotateCw,
+  RotateCcw,
 } from 'lucide-react';
-import { GEO_SCALE_PRESETS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
+import { GEO_SCALE_PRESETS, PLOT_STATUS_COLORS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 import { SharedMapStateProvider, useSharedMapState } from '../context/SharedMapState';
 import { useMeasurement } from '../hooks/useMeasurement';
 import {
   GeoAnchor,
   GisPlot,
   LocalBounds,
+  VentureCalibration,
   VenturePark,
+  VentureReferencePoint,
   VentureRoad,
   VentureAmenity,
 } from '../types';
@@ -53,11 +57,19 @@ interface ExplorerShellProps {
   roads: VentureRoad[];
   parks: VenturePark[];
   amenities: VentureAmenity[];
+  boundaryPolygon?: number[][][] | null;
+  referencePoints?: VentureReferencePoint[];
+  calibration?: VentureCalibration | null;
   ventureBounds: LocalBounds | null;
   selectedPlotNumber: string | null;
   onSelectPlotNumber: (plotNo: string | null) => void;
   isAdmin?: boolean;
   defaultLegendOpen?: boolean;
+  debugOverlay?: boolean;
+  onToggleDebugOverlay?: () => void;
+  calibrationPickLabel?: string | null;
+  onPickCalibrationPoint?: (pt: { lng: number; lat: number }) => void;
+  onCancelCalibrationPick?: () => void;
   onEnquirePlot?: (plot: GisPlot) => void;
   onScheduleSiteVisit?: (plot: GisPlot) => void;
   onAdminEditPlot?: (plot: GisPlot) => void;
@@ -71,11 +83,19 @@ function VentureExplorerInner({
   roads: rawRoads,
   parks: rawParks,
   amenities,
+  boundaryPolygon = null,
+  referencePoints = [],
+  calibration = null,
   ventureBounds,
   selectedPlotNumber,
   onSelectPlotNumber,
   isAdmin = false,
   defaultLegendOpen,
+  debugOverlay: debugOverlayProp,
+  onToggleDebugOverlay,
+  calibrationPickLabel = null,
+  onPickCalibrationPoint,
+  onCancelCalibrationPick,
   onEnquirePlot,
   onScheduleSiteVisit,
   onAdminEditPlot,
@@ -87,6 +107,7 @@ function VentureExplorerInner({
     propertyAnchor,
     adminMoveMode,
     setAdminMoveMode,
+    updatePropertyAnchor,
     nudgePropertyAnchor,
     scaleKey,
     appMode,
@@ -112,7 +133,39 @@ function VentureExplorerInner({
   const [showLegendPopover, setShowLegendPopover] = useState(
     () => (defaultLegendOpen !== undefined ? defaultLegendOpen : false)
   );
+  const [internalDebug, setInternalDebug] = useState(false);
+  const debugOverlay = debugOverlayProp !== undefined ? debugOverlayProp : internalDebug;
+  const toggleDebug = () => {
+    if (onToggleDebugOverlay) onToggleDebugOverlay();
+    else setInternalDebug((v) => !v);
+  };
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [rotateOpen, setRotateOpen] = useState(false);
+  const rotateStartBearingRef = useRef<number>(0);
+  const latestBearingRef = useRef<number>(Number(propertyAnchor.bearingDeg || 0));
+  latestBearingRef.current = Number(propertyAnchor.bearingDeg || 0);
+
+  const normalizeBearing = (deg: number) => {
+    const wrapped = ((deg + 180) % 360 + 360) % 360 - 180;
+    return Number(wrapped.toFixed(1));
+  };
+
+  const applyBearing = (nextBearing: number, commit: boolean) => {
+    const clean = normalizeBearing(nextBearing);
+    latestBearingRef.current = clean;
+    updatePropertyAnchor({
+      lng: propertyAnchor.lng,
+      lat: propertyAnchor.lat,
+      bearingDeg: clean,
+      scaleFactor: propertyAnchor.scaleFactor,
+      keepMoveMode: true,
+      commit,
+    });
+  };
+
+  const stepBearingBy = (delta: number, commit = false) => {
+    applyBearing(latestBearingRef.current + delta, commit);
+  };
 
   const roads = useMemo(
     () =>
@@ -148,12 +201,15 @@ function VentureExplorerInner({
           roads,
           parks,
           amenities,
+          boundaryPolygon,
+          referencePoints,
+          calibration,
           ventureBounds,
           ventureName,
         },
         propertyAnchor
       ),
-    [plots, roads, parks, amenities, ventureBounds, ventureName, propertyAnchor]
+    [plots, roads, parks, amenities, boundaryPolygon, referencePoints, calibration, ventureBounds, ventureName, propertyAnchor]
   );
 
   const layoutObjects = useMemo(
@@ -162,9 +218,12 @@ function VentureExplorerInner({
   );
 
   const validation = useMemo(() => {
-    const boundaryLocal = ventureBounds
-      ? buildVentureBoundaryLocalRing(ventureBounds, 9, 8)
-      : [];
+    const boundaryLocal =
+      Array.isArray(boundaryPolygon) && boundaryPolygon[0]?.length >= 4
+        ? boundaryPolygon[0]
+        : ventureBounds
+          ? buildVentureBoundaryLocalRing(ventureBounds, 9, 8)
+          : [];
     const ventureBoundaryRing =
       boundaryLocal.length >= 4
         ? localPolygonsToAnchorGeoJSON([[boundaryLocal]], 'Polygon', propertyAnchor)[0]
@@ -178,7 +237,7 @@ function VentureExplorerInner({
       roads: anchoredRoads,
       ventureBoundaryRing,
     });
-  }, [plots, roads, ventureBounds, propertyAnchor]);
+  }, [plots, roads, boundaryPolygon, ventureBounds, propertyAnchor]);
 
   const statistics: GisPlotStatistics = useMemo(
     () =>
@@ -292,7 +351,21 @@ function VentureExplorerInner({
   };
 
   const handleToggleMoveVenture = () => {
+    setRotateOpen(false);
     setAdminMoveMode((prev) => (prev === 'venture' ? null : 'venture'));
+    if (!isNearPropertyScale) {
+      focusProperty('oblique', null, null, { instant: true });
+    }
+  };
+
+  const handleToggleRotateVenture = () => {
+    setAdminMoveMode(null);
+    setRotateOpen((prev) => {
+      if (!prev) {
+        rotateStartBearingRef.current = Number(propertyAnchor.bearingDeg || 0);
+      }
+      return !prev;
+    });
     if (!isNearPropertyScale) {
       focusProperty('oblique', null, null, { instant: true });
     }
@@ -314,76 +387,74 @@ function VentureExplorerInner({
                 {ventureName}
               </h3>
               {isAdmin && (
-                <span className="hidden sm:inline-block shrink-0 px-1.5 py-0.5 rounded bg-slate-950/50 border border-[#20B7D5]/35 text-[9px] font-bold uppercase tracking-wider text-sky-200">
+                <span className="hidden 2xl:inline-block shrink-0 px-1.5 py-0.5 rounded bg-slate-950/50 border border-[#20B7D5]/35 text-[9px] font-bold uppercase tracking-wider text-sky-200">
                   2D / 3D GIS Explorer
                 </span>
               )}
             </div>
             {isAdmin && (
-              <p className="admin-num hidden md:block text-[10px] text-sky-100/80">
+              <p className="admin-num hidden 2xl:block text-[10px] text-sky-100/80 whitespace-nowrap">
                 Anchor: {propertyAnchor.lat.toFixed(6)}°N, {propertyAnchor.lng.toFixed(6)}°E
               </p>
             )}
           </div>
 
-          {isAdmin && (
-            <div className="hidden xl:flex items-center gap-1 bg-slate-950/35 border border-white/15 rounded-xl px-2 py-1 text-[11px]">
-              <HeaderStatChip
-                label="Total"
-                count={statistics.total}
-                dot="#f8fafc"
-                onClick={() => {
-                  setStatusFilter('all');
-                  setQueryDrawerOpen(true);
-                }}
-              />
-              <HeaderStatChip
-                label="Avail"
-                count={statistics.available}
-                dot="#00C853"
-                onClick={() => {
-                  setStatusFilter('available');
-                  setQueryDrawerOpen(true);
-                }}
-              />
-              <HeaderStatChip
-                label="Booked"
-                count={statistics.booked}
-                dot="#FFD600"
-                onClick={() => {
-                  setStatusFilter('booked');
-                  setQueryDrawerOpen(true);
-                }}
-              />
-              <HeaderStatChip
-                label="Reserved"
-                count={statistics.reserved}
-                dot="#FF9800"
-                onClick={() => {
-                  setStatusFilter('reserved');
-                  setQueryDrawerOpen(true);
-                }}
-              />
-              <HeaderStatChip
-                label="Sold"
-                count={statistics.sold}
-                dot="#F44336"
-                onClick={() => {
-                  setStatusFilter('sold');
-                  setQueryDrawerOpen(true);
-                }}
-              />
-              <HeaderStatChip
-                label="Reg"
-                count={statistics.registered}
-                dot="#2196F3"
-                onClick={() => {
-                  setStatusFilter('registered');
-                  setQueryDrawerOpen(true);
-                }}
-              />
-            </div>
-          )}
+          <div className="hidden lg:flex items-center gap-0.5 bg-slate-950/40 border border-white/15 rounded-xl px-1.5 py-1 text-[10.5px] shrink-0">
+            <HeaderStatChip
+              label="Total"
+              count={statistics.total}
+              dot="#f8fafc"
+              onClick={() => {
+                setStatusFilter('all');
+                setQueryDrawerOpen(true);
+              }}
+            />
+            <HeaderStatChip
+              label="Avail"
+              count={statistics.available}
+              dot={PLOT_STATUS_COLORS.available}
+              onClick={() => {
+                setStatusFilter('available');
+                setQueryDrawerOpen(true);
+              }}
+            />
+            <HeaderStatChip
+              label="Booked"
+              count={statistics.booked}
+              dot={PLOT_STATUS_COLORS.booked}
+              onClick={() => {
+                setStatusFilter('booked');
+                setQueryDrawerOpen(true);
+              }}
+            />
+            <HeaderStatChip
+              label="Res."
+              count={statistics.reserved}
+              dot={PLOT_STATUS_COLORS.reserved}
+              onClick={() => {
+                setStatusFilter('reserved');
+                setQueryDrawerOpen(true);
+              }}
+            />
+            <HeaderStatChip
+              label="Sold"
+              count={statistics.sold}
+              dot={PLOT_STATUS_COLORS.sold}
+              onClick={() => {
+                setStatusFilter('sold');
+                setQueryDrawerOpen(true);
+              }}
+            />
+            <HeaderStatChip
+              label="Reg."
+              count={statistics.registered}
+              dot={PLOT_STATUS_COLORS.registered}
+              onClick={() => {
+                setStatusFilter('registered');
+                setQueryDrawerOpen(true);
+              }}
+            />
+          </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             {/* Compact inline 2D / Split / 3D switcher in public view (removes second header bar) */}
@@ -471,6 +542,38 @@ function VentureExplorerInner({
               >
                 <Move className="w-3.5 h-3.5" />
                 <span>{adminMoveMode === 'venture' ? 'Moving Whole Venture' : 'Move Whole Venture'}</span>
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                data-testid="toggle-rotate-venture-btn"
+                onClick={handleToggleRotateVenture}
+                title="Rotate the entire plot layout (plots, roads & boundary together) in 2D and 3D"
+                className={`inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                  rotateOpen
+                    ? 'bg-[#38BDF8] text-slate-950 border-sky-200 shadow'
+                    : 'bg-slate-950/60 hover:bg-slate-950 text-sky-200 border-white/20'
+                }`}
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>{rotateOpen ? `Rotate (${Number(propertyAnchor.bearingDeg || 0).toFixed(1)}°)` : 'Rotate Map'}</span>
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={toggleDebug}
+                data-testid="toggle-gis-debug-btn"
+                title="Show plot IDs, block IDs, roads, irregular boundary, reference points & calibration links"
+                className={`inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                  debugOverlay
+                    ? 'bg-amber-400 text-slate-950 border-amber-200 shadow'
+                    : 'bg-slate-950/60 hover:bg-slate-950 text-amber-200 border-white/20'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>{debugOverlay ? 'Debug On' : 'Debug'}</span>
               </button>
             )}
           </div>
@@ -578,6 +681,7 @@ function VentureExplorerInner({
           plots={plots}
           roads={roads}
           parks={parks}
+          boundaryPolygon={boundaryPolygon}
           ventureBounds={ventureBounds}
           layoutObjects={layoutObjects}
           anchoredLayoutGeoJSON={anchoredLayoutGeoJSON}
@@ -588,9 +692,34 @@ function VentureExplorerInner({
           measureMode={measurement.isMeasuring ? 'distance' : null}
           measurePointsGeo={measurement.geoPoints}
           onAddMeasureGeoPoint={measurement.addGeoPoint}
+          debugOverlay={debugOverlay}
+          calibrationPickActive={Boolean(calibrationPickLabel)}
+          onPickCalibrationPoint={onPickCalibrationPoint}
           onSelectPlot={handleSelectPlotFromMap}
           onHoverPlot={setHoveredPlotNumber}
         />
+
+        {/* Calibration Control-Point Picker Banner */}
+        {isAdmin && calibrationPickLabel && (
+          <div
+            data-testid="calibration-pick-banner"
+            className="absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-xl bg-amber-950/95 text-amber-50 border border-amber-400/70 rounded-xl px-3.5 py-2 shadow-2xl flex items-center justify-between gap-2 text-xs"
+          >
+            <span>
+              <strong>Calibration Pick:</strong> Click the matching satellite location on the 2D map for{' '}
+              <strong className="text-amber-300">{calibrationPickLabel}</strong>
+            </span>
+            {onCancelCalibrationPick && (
+              <button
+                type="button"
+                onClick={onCancelCalibrationPick}
+                className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold text-[11px] cursor-pointer shrink-0"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Toolbar & Collapsible Query Drawer */}
         <div
@@ -688,6 +817,86 @@ function VentureExplorerInner({
             hideMobile={queryDrawerOpen}
           />
         </div>
+
+        {/* Rotate Whole Plot Map HUD (Admin Only — Live 2D & 3D Sync) */}
+        {isAdmin && rotateOpen && (
+          <div
+            data-testid="admin-rotate-venture-hud"
+            onWheel={(e) => e.stopPropagation()}
+            className="absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-2xl bg-slate-950/95 text-white border border-[#38BDF8]/70 rounded-xl px-3.5 py-2.5 shadow-2xl space-y-2 text-xs pointer-events-auto"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 text-[#38BDF8] font-bold">
+                <RotateCw className="w-4 h-4 shrink-0" />
+                <span>Rotate Plot Map</span>
+                <span
+                  data-testid="rotate-bearing-readout"
+                  className="ml-1 px-2 py-0.5 rounded bg-slate-800 border border-white/15 font-mono text-[11px] text-amber-200"
+                >
+                  {Number(propertyAnchor.bearingDeg || 0).toFixed(1)}°
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {[-45, -15, -5, -1, 1, 5, 15, 45].map((delta) => (
+                  <button
+                    key={delta}
+                    type="button"
+                    data-testid={`rotate-step-${delta}`}
+                    onClick={() => stepBearingBy(delta, false)}
+                    className="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/15 text-[10.5px] font-mono font-semibold text-slate-100 cursor-pointer"
+                  >
+                    {delta > 0 ? `+${delta}°` : `${delta}°`}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => applyBearing(0, false)}
+                  title="Reset rotation to 0°"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/15 text-[10.5px] font-semibold text-slate-200 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>0°</span>
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[10px] font-mono text-slate-400">-180°</span>
+              <input
+                type="range"
+                data-testid="hud-rotate-slider"
+                min={-180}
+                max={180}
+                step={0.5}
+                value={Number(propertyAnchor.bearingDeg || 0)}
+                onChange={(e) => applyBearing(Number(e.target.value), false)}
+                className="flex-1 min-w-[140px] accent-[#38BDF8] cursor-pointer"
+              />
+              <span className="text-[10px] font-mono text-slate-400">+180°</span>
+              <button
+                type="button"
+                data-testid="hud-rotate-cancel-btn"
+                onClick={() => {
+                  applyBearing(rotateStartBearingRef.current, false);
+                  setRotateOpen(false);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 text-[11px] font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="hud-rotate-save-btn"
+                onClick={() => {
+                  applyBearing(Number(propertyAnchor.bearingDeg || 0), true);
+                  setRotateOpen(false);
+                }}
+                className="px-3 py-1 rounded-lg bg-[#1264A0] hover:bg-[#1677C8] text-white text-[11px] font-bold cursor-pointer"
+              >
+                Save Rotation
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Whole-Venture Relocation HUD (Admin Only) */}
         {isAdmin && adminMoveMode === 'venture' && (
@@ -882,9 +1091,12 @@ function HeaderStatChip({
     <button
       type="button"
       onClick={onClick}
-      className="admin-num inline-flex items-center gap-1 px-2 py-0.5 rounded-lg hover:bg-white/10 transition cursor-pointer"
+      className="admin-num inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg hover:bg-white/10 transition cursor-pointer whitespace-nowrap"
     >
-      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: dot }} />
+      <span
+        className="w-2.5 h-2.5 rounded-[3px] border border-slate-900/40 shrink-0"
+        style={{ backgroundColor: dot }}
+      />
       <span className="text-sky-100/90">{label}:</span>
       <strong className="text-white">{count}</strong>
     </button>

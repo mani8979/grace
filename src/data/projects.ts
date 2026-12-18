@@ -50,6 +50,11 @@ export interface PlotRecord {
   rawCoordinates?: unknown[];
   anchorCentroid?: [number, number] | null;
   render3D?: Record<string, unknown>;
+  plotId?: string;
+  blockId?: string;
+  blockColor?: string;
+  geometrySource?: string;
+  geometryAccuracy?: string;
 }
 
 export interface PropertyVentureGeo {
@@ -58,11 +63,15 @@ export interface PropertyVentureGeo {
     lat: number;
     lng: number;
     bearingDeg: number;
+    scaleFactor?: number;
     label: string;
   };
   roads: unknown[];
   parks: unknown[];
   amenities: unknown[];
+  boundaryPolygon?: number[][][] | null;
+  referencePoints?: unknown[];
+  calibration?: Record<string, unknown> | null;
   ventureBounds: {
     minX: number;
     maxX: number;

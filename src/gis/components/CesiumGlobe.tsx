@@ -21,6 +21,7 @@ import {
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
   ShadowMode,
+  SunLight,
   VerticalOrigin,
   Viewer,
 } from 'cesium';
@@ -68,12 +69,14 @@ interface CesiumGlobeProps {
   plots: GisPlot[];
   roads: VentureRoad[];
   parks: VenturePark[];
+  boundaryPolygon?: number[][][] | null;
   ventureBounds: LocalBounds | null;
   layoutObjects: any;
   selectedPlotNumber: string | null;
   hoveredPlotNumber: string | null;
   matchingPlotSet: Set<string> | null;
   isFilterActive: boolean;
+  debugOverlay?: boolean;
   onSelectPlot?: (plotNumber: string) => void;
   onHoverPlot?: (plotNumber: string | null) => void;
   isVisible?: boolean;
@@ -83,6 +86,7 @@ export default function CesiumGlobe({
   plots,
   roads,
   parks,
+  boundaryPolygon = null,
   ventureBounds,
   layoutObjects,
   selectedPlotNumber,
@@ -266,6 +270,7 @@ export default function CesiumGlobe({
       if (viewer.scene.fog) viewer.scene.fog.enabled = !mobilePerf;
 
       viewer.clock.currentTime = JulianDate.fromIso8601('2026-04-15T06:45:00Z');
+      viewer.scene.light = new SunLight({ intensity: 3.1 });
       viewer.scene.globe.baseColor = Color.fromCssColorString('#081726');
       viewer.scene.globe.enableLighting = false;
       viewer.scene.globe.depthTestAgainstTerrain = true;
@@ -1214,6 +1219,7 @@ export default function CesiumGlobe({
         plots={plots}
         roads={roads}
         parks={parks}
+        boundaryPolygon={boundaryPolygon}
         ventureBounds={ventureBounds}
         layoutObjects={layoutObjects}
         selectedPlotNumber={selectedPlotNumber}

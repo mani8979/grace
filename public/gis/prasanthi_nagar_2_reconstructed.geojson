@@ -1,0 +1,2667 @@
+{
+  "type": "FeatureCollection",
+  "name": "Prasanthi Nagar - 2 Layout",
+  "bbox": [
+    83.0909266,
+    17.7833948,
+    83.0931294,
+    17.7852961
+  ],
+  "metadata": {
+    "projectName": "Prasanthi Nagar - 2 Layout",
+    "developer": "Grace SRK Builders & Developers",
+    "village": "Lagisettipalem",
+    "mandal": "Sabbavaram",
+    "district": "Anakapalli",
+    "surveyNumbers": [
+      "37/2",
+      "38"
+    ],
+    "crs": "EPSG:4326 / OGC:CRS84",
+    "coordinateOrder": "[longitude, latitude]",
+    "compassConvention": "Brochure page +X (right) = True North; +Y (up) = West; rotated 90° CCW to ENU.",
+    "sourceDocuments": [
+      "File Scan12-18-2026 11.33.pdf (Page 2 layout & table)",
+      "Google Maps satellite screenshot (17°47'05.4\"N 83°05'31.3\"E)",
+      "Prasanthi_Nagar_2_ORGANIZED.geojson (cross-checked; Plot 28 corrected to brochure 48 x 50 ft)"
+    ],
+    "coordinateDiscrepancyAnalysis": {
+      "googleMapsPin": {
+        "lat": 17.784833,
+        "lng": 83.092028,
+        "label": "Google Maps Searched Place Pin (17°47'05.4\"N, 83°05'31.3\"E)"
+      },
+      "previousAdminAnchor": {
+        "lat": 17.784734,
+        "lng": 83.092777,
+        "label": "Previous Admin Anchor (near Jesus Prayer Hall)"
+      },
+      "googleViewportCenter": {
+        "lat": 17.7833948,
+        "lng": 83.0918861,
+        "label": "Google Maps Screenshot Viewport Center (@ param)"
+      },
+      "googlePinToPreviousAdminMeters": 80.07,
+      "googlePinToViewportCenterMeters": 160.62,
+      "recommendation": "Use Google Maps pin (17.784833, 83.092028) as initial approximate anchor and calibrate translation/rotation/scale in Admin using satellite-identifiable control points."
+    },
+    "calibration": {
+      "anchorLat": 17.784833,
+      "anchorLng": 83.092028,
+      "bearingDeg": 0,
+      "scaleFactor": 1,
+      "isCalibrated": false,
+      "accuracyLabel": "approximate_uncalibrated",
+      "note": "Reconstructed from Prasanthi Nagar-2 brochure page 2 dimensions and compass orientation. Geographic placement at 17.784833°N, 83.092028°E is APPROXIMATE and UNCALIBRATED. Use the Admin Brochure Calibration tool with satellite control points before treating coordinates as aligned. Not a legal survey drawing.",
+      "controlPointPresets": [
+        {
+          "id": "CP-ENTRY-SE",
+          "label": "Site Entry (Plot 1 SE Corner / Spine Start)",
+          "brochureLocalXZ": [
+            111.0249,
+            -27.4777
+          ]
+        },
+        {
+          "id": "CP-P2-SW",
+          "label": "Plot 2 SW Corner (Approach Road)",
+          "brochureLocalXZ": [
+            115.8743,
+            3.1242
+          ]
+        },
+        {
+          "id": "CP-CR1-JCT",
+          "label": "Cross Road 1 T-Junction (Spine)",
+          "brochureLocalXZ": [
+            60.6049,
+            -27.4777
+          ]
+        },
+        {
+          "id": "CP-CR4-JCT",
+          "label": "Cross Road 4 T-Junction (Spine)",
+          "brochureLocalXZ": [
+            -58.2671,
+            -27.4777
+          ]
+        },
+        {
+          "id": "CP-P43-NW",
+          "label": "Plot 43 West Corner (OTHERS LAND / HT Line)",
+          "brochureLocalXZ": [
+            -114.9599,
+            20.6807
+          ]
+        },
+        {
+          "id": "CP-P45-NE",
+          "label": "Plot 45 Outer Corner (North of Spine)",
+          "brochureLocalXZ": [
+            -115.8743,
+            -50.3377
+          ]
+        }
+      ]
+    },
+    "counts": {
+      "plots": 45,
+      "roads": 5,
+      "roadCenterlines": 5,
+      "ventureBoundary": 1,
+      "referencePoints": 4
+    },
+    "dataQualityWarning": "Approximate uncalibrated brochure reconstruction. NOT surveyed legal boundaries. Calibrate control points against verified satellite imagery or DGPS survey."
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "venture-boundary-pn2",
+      "properties": {
+        "featureType": "venture_boundary",
+        "name": "Prasanthi Nagar - 2 Layout Boundary",
+        "surveyNumbers": [
+          "37/2",
+          "38"
+        ],
+        "village": "Lagisettipalem",
+        "mandal": "Sabbavaram",
+        "district": "Anakapalli",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated",
+        "excludedAreas": [
+          "OTHERS LAND (adjacent west-south corner beside Plots 42 & 43)"
+        ],
+        "plotCount": 45
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0931294,
+              17.7847965
+            ],
+            [
+              83.0930837,
+              17.7851721
+            ],
+            [
+              83.0914325,
+              17.7851721
+            ],
+            [
+              83.0914325,
+              17.7852961
+            ],
+            [
+              83.0909266,
+              17.7852961
+            ],
+            [
+              83.0909352,
+              17.7846379
+            ],
+            [
+              83.0912543,
+              17.7846379
+            ],
+            [
+              83.0912543,
+              17.7843699
+            ],
+            [
+              83.0914382,
+              17.7843699
+            ],
+            [
+              83.0918119,
+              17.7844435
+            ],
+            [
+              83.0921856,
+              17.7845396
+            ],
+            [
+              83.0925593,
+              17.7846401
+            ],
+            [
+              83.0931294,
+              17.7847965
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-01",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-01",
+        "plotNumber": "1",
+        "blockId": "Block-1",
+        "blockColor": "orange",
+        "dimensions": "94.85 x 55",
+        "areaSqYards": 579.6,
+        "unit": "sq. yd.",
+        "facing": "North-East Corner",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0931002,
+              17.7849298
+            ],
+            [
+              83.0930751,
+              17.7850813
+            ],
+            [
+              83.0928152,
+              17.7850813
+            ],
+            [
+              83.0928152,
+              17.7849298
+            ],
+            [
+              83.0931002,
+              17.7849298
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-02",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-02",
+        "plotNumber": "2",
+        "blockId": "Block-1",
+        "blockColor": "orange",
+        "dimensions": "102.8 x 45.4",
+        "areaSqYards": 518.5,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0931208,
+              17.7848048
+            ],
+            [
+              83.0931002,
+              17.7849298
+            ],
+            [
+              83.0928152,
+              17.7849298
+            ],
+            [
+              83.0928152,
+              17.7848048
+            ],
+            [
+              83.0931208,
+              17.7848048
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-03",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-03",
+        "plotNumber": "3",
+        "blockId": "Block-1",
+        "blockColor": "orange",
+        "dimensions": "45 x 60",
+        "areaSqYards": 300,
+        "unit": "sq. yd.",
+        "facing": "North-West Corner",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0928152,
+              17.7849573
+            ],
+            [
+              83.0928152,
+              17.7850813
+            ],
+            [
+              83.0926427,
+              17.7850813
+            ],
+            [
+              83.0926427,
+              17.7849573
+            ],
+            [
+              83.0928152,
+              17.7849573
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-04",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-04",
+        "plotNumber": "4",
+        "blockId": "Block-1",
+        "blockColor": "orange",
+        "dimensions": "30 x 60",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0928152,
+              17.7848747
+            ],
+            [
+              83.0928152,
+              17.7849573
+            ],
+            [
+              83.0926427,
+              17.7849573
+            ],
+            [
+              83.0926427,
+              17.7848747
+            ],
+            [
+              83.0928152,
+              17.7848747
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-05",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-05",
+        "plotNumber": "5",
+        "blockId": "Block-1",
+        "blockColor": "orange",
+        "dimensions": "30 x 60",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0928152,
+              17.7847921
+            ],
+            [
+              83.0928152,
+              17.7848747
+            ],
+            [
+              83.0926427,
+              17.7848747
+            ],
+            [
+              83.0926427,
+              17.7847921
+            ],
+            [
+              83.0928152,
+              17.7847921
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-06",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-06",
+        "plotNumber": "6",
+        "blockId": "Block-1",
+        "blockColor": "orange",
+        "dimensions": "25.10 x 60",
+        "areaSqYards": 167.3,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0928152,
+              17.784723
+            ],
+            [
+              83.0928152,
+              17.7847921
+            ],
+            [
+              83.0926427,
+              17.7847921
+            ],
+            [
+              83.0926427,
+              17.784723
+            ],
+            [
+              83.0928152,
+              17.784723
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-07",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-07",
+        "plotNumber": "7",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "40.2 x 50",
+        "areaSqYards": 223.3,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0925564,
+              17.7846483
+            ],
+            [
+              83.0925564,
+              17.7847591
+            ],
+            [
+              83.0924127,
+              17.7847591
+            ],
+            [
+              83.0924127,
+              17.7846483
+            ],
+            [
+              83.0925564,
+              17.7846483
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-08",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-08",
+        "plotNumber": "8",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0925564,
+              17.7847591
+            ],
+            [
+              83.0925564,
+              17.7848582
+            ],
+            [
+              83.0924127,
+              17.7848582
+            ],
+            [
+              83.0924127,
+              17.7847591
+            ],
+            [
+              83.0925564,
+              17.7847591
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-09",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-09",
+        "plotNumber": "9",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0925564,
+              17.7848582
+            ],
+            [
+              83.0925564,
+              17.7849573
+            ],
+            [
+              83.0924127,
+              17.7849573
+            ],
+            [
+              83.0924127,
+              17.7848582
+            ],
+            [
+              83.0925564,
+              17.7848582
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-10",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-10",
+        "plotNumber": "10",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "45 x 50",
+        "areaSqYards": 250,
+        "unit": "sq. yd.",
+        "facing": "North-East Corner",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0925564,
+              17.7849573
+            ],
+            [
+              83.0925565,
+              17.7850813
+            ],
+            [
+              83.0924127,
+              17.7850813
+            ],
+            [
+              83.0924127,
+              17.7849573
+            ],
+            [
+              83.0925564,
+              17.7849573
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-11",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-11",
+        "plotNumber": "11",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "45 x 50",
+        "areaSqYards": 250,
+        "unit": "sq. yd.",
+        "facing": "North-West Corner",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0924127,
+              17.7849573
+            ],
+            [
+              83.0924127,
+              17.7850813
+            ],
+            [
+              83.092269,
+              17.7850813
+            ],
+            [
+              83.092269,
+              17.7849573
+            ],
+            [
+              83.0924127,
+              17.7849573
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-12",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-12",
+        "plotNumber": "12",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0924127,
+              17.7848582
+            ],
+            [
+              83.0924127,
+              17.7849573
+            ],
+            [
+              83.092269,
+              17.7849573
+            ],
+            [
+              83.092269,
+              17.7848582
+            ],
+            [
+              83.0924127,
+              17.7848582
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-13",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-13",
+        "plotNumber": "13",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0924127,
+              17.7847591
+            ],
+            [
+              83.0924127,
+              17.7848582
+            ],
+            [
+              83.092269,
+              17.7848582
+            ],
+            [
+              83.092269,
+              17.7847591
+            ],
+            [
+              83.0924127,
+              17.7847591
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-14",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-14",
+        "plotNumber": "14",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "30 x 50",
+        "areaSqYards": 166.7,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0924127,
+              17.7846764
+            ],
+            [
+              83.0924127,
+              17.7847591
+            ],
+            [
+              83.092269,
+              17.7847591
+            ],
+            [
+              83.092269,
+              17.7846764
+            ],
+            [
+              83.0924127,
+              17.7846764
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-15",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-15",
+        "plotNumber": "15",
+        "blockId": "Block-2",
+        "blockColor": "blue",
+        "dimensions": "25 x 50",
+        "areaSqYards": 138.9,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0924127,
+              17.7846076
+            ],
+            [
+              83.0924127,
+              17.7846764
+            ],
+            [
+              83.092269,
+              17.7846764
+            ],
+            [
+              83.092269,
+              17.7846076
+            ],
+            [
+              83.0924127,
+              17.7846076
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-16",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-16",
+        "plotNumber": "16",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "40.7 x 50",
+        "areaSqYards": 226.1,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0921828,
+              17.7845478
+            ],
+            [
+              83.0921828,
+              17.7846599
+            ],
+            [
+              83.092039,
+              17.7846599
+            ],
+            [
+              83.092039,
+              17.7845478
+            ],
+            [
+              83.0921828,
+              17.7845478
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-17",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-17",
+        "plotNumber": "17",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0921828,
+              17.7846599
+            ],
+            [
+              83.0921828,
+              17.7847591
+            ],
+            [
+              83.092039,
+              17.7847591
+            ],
+            [
+              83.092039,
+              17.7846599
+            ],
+            [
+              83.0921828,
+              17.7846599
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-18",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-18",
+        "plotNumber": "18",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0921828,
+              17.7847591
+            ],
+            [
+              83.0921828,
+              17.7848582
+            ],
+            [
+              83.092039,
+              17.7848582
+            ],
+            [
+              83.092039,
+              17.7847591
+            ],
+            [
+              83.0921828,
+              17.7847591
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-19",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-19",
+        "plotNumber": "19",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0921828,
+              17.7848582
+            ],
+            [
+              83.0921828,
+              17.7849573
+            ],
+            [
+              83.092039,
+              17.7849573
+            ],
+            [
+              83.092039,
+              17.7848582
+            ],
+            [
+              83.0921828,
+              17.7848582
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-20",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-20",
+        "plotNumber": "20",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "45 x 50",
+        "areaSqYards": 250,
+        "unit": "sq. yd.",
+        "facing": "North-East Corner",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0921828,
+              17.7849573
+            ],
+            [
+              83.0921828,
+              17.7850813
+            ],
+            [
+              83.092039,
+              17.7850813
+            ],
+            [
+              83.092039,
+              17.7849573
+            ],
+            [
+              83.0921828,
+              17.7849573
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-21",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-21",
+        "plotNumber": "21",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "45 x 50",
+        "areaSqYards": 250,
+        "unit": "sq. yd.",
+        "facing": "North-West Corner",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.092039,
+              17.7849573
+            ],
+            [
+              83.092039,
+              17.7850813
+            ],
+            [
+              83.0918953,
+              17.7850813
+            ],
+            [
+              83.0918953,
+              17.7849573
+            ],
+            [
+              83.092039,
+              17.7849573
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-22",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-22",
+        "plotNumber": "22",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.092039,
+              17.7848582
+            ],
+            [
+              83.092039,
+              17.7849573
+            ],
+            [
+              83.0918953,
+              17.7849573
+            ],
+            [
+              83.0918953,
+              17.7848582
+            ],
+            [
+              83.092039,
+              17.7848582
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-23",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-23",
+        "plotNumber": "23",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "36 x 50",
+        "areaSqYards": 200,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.092039,
+              17.7847591
+            ],
+            [
+              83.092039,
+              17.7848582
+            ],
+            [
+              83.0918953,
+              17.7848582
+            ],
+            [
+              83.0918953,
+              17.7847591
+            ],
+            [
+              83.092039,
+              17.7847591
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-24",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-24",
+        "plotNumber": "24",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "30 x 50",
+        "areaSqYards": 166.7,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.092039,
+              17.7846764
+            ],
+            [
+              83.092039,
+              17.7847591
+            ],
+            [
+              83.0918953,
+              17.7847591
+            ],
+            [
+              83.0918953,
+              17.7846764
+            ],
+            [
+              83.092039,
+              17.7846764
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-25",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-25",
+        "plotNumber": "25",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "30 x 50",
+        "areaSqYards": 166.7,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.092039,
+              17.7845938
+            ],
+            [
+              83.092039,
+              17.7846764
+            ],
+            [
+              83.0918953,
+              17.7846764
+            ],
+            [
+              83.0918953,
+              17.7845938
+            ],
+            [
+              83.092039,
+              17.7845938
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-26",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-26",
+        "plotNumber": "26",
+        "blockId": "Block-3",
+        "blockColor": "orange",
+        "dimensions": "30 x 50",
+        "areaSqYards": 166.7,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.092039,
+              17.7845112
+            ],
+            [
+              83.092039,
+              17.7845938
+            ],
+            [
+              83.0918953,
+              17.7845938
+            ],
+            [
+              83.0918953,
+              17.7845112
+            ],
+            [
+              83.092039,
+              17.7845112
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-27",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-27",
+        "plotNumber": "27",
+        "blockId": "Block-4",
+        "blockColor": "blue",
+        "dimensions": "48.6 x 50",
+        "areaSqYards": 270,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0918091,
+              17.7844517
+            ],
+            [
+              83.0918091,
+              17.7845856
+            ],
+            [
+              83.0916653,
+              17.7845856
+            ],
+            [
+              83.0916653,
+              17.7844517
+            ],
+            [
+              83.0918091,
+              17.7844517
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-28",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-28",
+        "plotNumber": "28",
+        "blockId": "Block-4",
+        "blockColor": "blue",
+        "dimensions": "48 x 50",
+        "areaSqYards": 266.7,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0918091,
+              17.7845856
+            ],
+            [
+              83.0918091,
+              17.7847177
+            ],
+            [
+              83.0916653,
+              17.7847177
+            ],
+            [
+              83.0916653,
+              17.7845856
+            ],
+            [
+              83.0918091,
+              17.7845856
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-29",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-29",
+        "plotNumber": "29",
+        "blockId": "Block-4",
+        "blockColor": "blue",
+        "dimensions": "44 x 100",
+        "areaSqYards": 488.9,
+        "unit": "sq. yd.",
+        "facing": "North-East-West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0918091,
+              17.7849601
+            ],
+            [
+              83.0918091,
+              17.7850813
+            ],
+            [
+              83.0915216,
+              17.7850813
+            ],
+            [
+              83.0915216,
+              17.7849601
+            ],
+            [
+              83.0918091,
+              17.7849601
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-30",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-30",
+        "plotNumber": "30",
+        "blockId": "Block-4",
+        "blockColor": "blue",
+        "dimensions": "44 x 100",
+        "areaSqYards": 488.9,
+        "unit": "sq. yd.",
+        "facing": "East-West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0918091,
+              17.7848389
+            ],
+            [
+              83.0918091,
+              17.7849601
+            ],
+            [
+              83.0915216,
+              17.7849601
+            ],
+            [
+              83.0915216,
+              17.7848389
+            ],
+            [
+              83.0918091,
+              17.7848389
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-31",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-31",
+        "plotNumber": "31",
+        "blockId": "Block-4",
+        "blockColor": "blue",
+        "dimensions": "44 x 100",
+        "areaSqYards": 488.9,
+        "unit": "sq. yd.",
+        "facing": "East-West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0918091,
+              17.7847177
+            ],
+            [
+              83.0918091,
+              17.7848389
+            ],
+            [
+              83.0915216,
+              17.7848389
+            ],
+            [
+              83.0915216,
+              17.7847177
+            ],
+            [
+              83.0918091,
+              17.7847177
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-32",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-32",
+        "plotNumber": "32",
+        "blockId": "Block-4",
+        "blockColor": "blue",
+        "dimensions": "35 x 50",
+        "areaSqYards": 194.4,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0916653,
+              17.7846214
+            ],
+            [
+              83.0916653,
+              17.7847177
+            ],
+            [
+              83.0915216,
+              17.7847177
+            ],
+            [
+              83.0915216,
+              17.7846214
+            ],
+            [
+              83.0916653,
+              17.7846214
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-33",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-33",
+        "plotNumber": "33",
+        "blockId": "Block-4",
+        "blockColor": "blue",
+        "dimensions": "35 x 50",
+        "areaSqYards": 194.4,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0916653,
+              17.784525
+            ],
+            [
+              83.0916653,
+              17.7846214
+            ],
+            [
+              83.0915216,
+              17.7846214
+            ],
+            [
+              83.0915216,
+              17.784525
+            ],
+            [
+              83.0916653,
+              17.784525
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-34",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-34",
+        "plotNumber": "34",
+        "blockId": "Block-4",
+        "blockColor": "blue",
+        "dimensions": "35 x 50",
+        "areaSqYards": 194.4,
+        "unit": "sq. yd.",
+        "facing": "West",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0916653,
+              17.7844286
+            ],
+            [
+              83.0916653,
+              17.784525
+            ],
+            [
+              83.0915216,
+              17.784525
+            ],
+            [
+              83.0915216,
+              17.7844286
+            ],
+            [
+              83.0916653,
+              17.7844286
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-35",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-35",
+        "plotNumber": "35",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "39 x 60",
+        "areaSqYards": 260,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0914354,
+              17.7843782
+            ],
+            [
+              83.0914354,
+              17.7844856
+            ],
+            [
+              83.0912629,
+              17.7844856
+            ],
+            [
+              83.0912629,
+              17.7843782
+            ],
+            [
+              83.0914354,
+              17.7843782
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-36",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-36",
+        "plotNumber": "36",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "39 x 60",
+        "areaSqYards": 260,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0914354,
+              17.7844856
+            ],
+            [
+              83.0914354,
+              17.784593
+            ],
+            [
+              83.0912629,
+              17.784593
+            ],
+            [
+              83.0912629,
+              17.7844856
+            ],
+            [
+              83.0914354,
+              17.7844856
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-37",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-37",
+        "plotNumber": "37",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "39 x 60",
+        "areaSqYards": 260,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0914354,
+              17.784593
+            ],
+            [
+              83.0914354,
+              17.7847004
+            ],
+            [
+              83.0912629,
+              17.7847004
+            ],
+            [
+              83.0912629,
+              17.784593
+            ],
+            [
+              83.0914354,
+              17.784593
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-38",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-38",
+        "plotNumber": "38",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "39 x 60",
+        "areaSqYards": 260,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0914354,
+              17.7847004
+            ],
+            [
+              83.0914354,
+              17.7848078
+            ],
+            [
+              83.0912629,
+              17.7848078
+            ],
+            [
+              83.0912629,
+              17.7847004
+            ],
+            [
+              83.0914354,
+              17.7847004
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-39",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-39",
+        "plotNumber": "39",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "39 x 60",
+        "areaSqYards": 260,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0914354,
+              17.7848078
+            ],
+            [
+              83.0914354,
+              17.7849152
+            ],
+            [
+              83.0912629,
+              17.7849152
+            ],
+            [
+              83.0912629,
+              17.7848078
+            ],
+            [
+              83.0914354,
+              17.7848078
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-40",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-40",
+        "plotNumber": "40",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "39 x 60",
+        "areaSqYards": 260,
+        "unit": "sq. yd.",
+        "facing": "East",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0914354,
+              17.7849152
+            ],
+            [
+              83.0914354,
+              17.7850226
+            ],
+            [
+              83.0912629,
+              17.7850226
+            ],
+            [
+              83.0912629,
+              17.7849152
+            ],
+            [
+              83.0914354,
+              17.7849152
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-41",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-41",
+        "plotNumber": "41",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "21.3 x 60",
+        "areaSqYards": 142,
+        "unit": "sq. yd.",
+        "facing": "North-East Corner",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0914354,
+              17.7850226
+            ],
+            [
+              83.0914354,
+              17.7850813
+            ],
+            [
+              83.0912629,
+              17.7850813
+            ],
+            [
+              83.0912629,
+              17.7850226
+            ],
+            [
+              83.0914354,
+              17.7850226
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-42",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-42",
+        "plotNumber": "42",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "158 x 60",
+        "areaSqYards": 1053.3,
+        "unit": "sq. yd.",
+        "facing": "North",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0912629,
+              17.7846461
+            ],
+            [
+              83.0912629,
+              17.7850813
+            ],
+            [
+              83.0910904,
+              17.7850813
+            ],
+            [
+              83.0910904,
+              17.7846461
+            ],
+            [
+              83.0912629,
+              17.7846461
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-43",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-43",
+        "plotNumber": "43",
+        "blockId": "Block-5",
+        "blockColor": "orange",
+        "dimensions": "158 x 52.5",
+        "areaSqYards": 921.7,
+        "unit": "sq. yd.",
+        "facing": "North",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated",
+        "htLineNote": "HT LINE passes across Plot 43 per brochure page 2"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0910904,
+              17.7846461
+            ],
+            [
+              83.0910904,
+              17.7850813
+            ],
+            [
+              83.0909352,
+              17.7850813
+            ],
+            [
+              83.0909438,
+              17.7846461
+            ],
+            [
+              83.0910904,
+              17.7846461
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-44",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-44",
+        "plotNumber": "44",
+        "blockId": "Block-6",
+        "blockColor": "orange",
+        "dimensions": "85 x 45",
+        "areaSqYards": 425,
+        "unit": "sq. yd.",
+        "facing": "South",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0914239,
+              17.7851639
+            ],
+            [
+              83.0914239,
+              17.7852878
+            ],
+            [
+              83.0911795,
+              17.7852878
+            ],
+            [
+              83.0911795,
+              17.7851639
+            ],
+            [
+              83.0914239,
+              17.7851639
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "PN2-45",
+      "properties": {
+        "featureType": "plot",
+        "plotId": "PN2-45",
+        "plotNumber": "45",
+        "blockId": "Block-6",
+        "blockColor": "orange",
+        "dimensions": "85 x 45",
+        "areaSqYards": 425,
+        "unit": "sq. yd.",
+        "facing": "South",
+        "roadWidthFt": 30,
+        "status": "available",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0911795,
+              17.7851639
+            ],
+            [
+              83.0911795,
+              17.7852878
+            ],
+            [
+              83.0909352,
+              17.7852878
+            ],
+            [
+              83.0909352,
+              17.7851639
+            ],
+            [
+              83.0911795,
+              17.7851639
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-proposed-30-ft-main-spine-road",
+      "properties": {
+        "featureType": "road",
+        "name": "Proposed 30 ft Main Spine Road",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0930751,
+              17.7850813
+            ],
+            [
+              83.0930751,
+              17.7851639
+            ],
+            [
+              83.0909352,
+              17.7851639
+            ],
+            [
+              83.0909352,
+              17.7850813
+            ],
+            [
+              83.0930751,
+              17.7850813
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centerline-proposed-30-ft-main-spine-road",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 30 ft Main Spine Road",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            83.0930751,
+            17.7851226
+          ],
+          [
+            83.0909352,
+            17.7851226
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-cross-road-1-30-ft-",
+      "properties": {
+        "featureType": "road",
+        "name": "Cross Road 1 (30 ft)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0926427,
+              17.784723
+            ],
+            [
+              83.0926427,
+              17.7850813
+            ],
+            [
+              83.0925565,
+              17.7850813
+            ],
+            [
+              83.0925564,
+              17.7846483
+            ],
+            [
+              83.0926427,
+              17.784723
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centerline-cross-road-1-30-ft-",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Cross Road 1 (30 ft)",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            83.0925996,
+            17.7846857
+          ],
+          [
+            83.0925996,
+            17.7850813
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-cross-road-2-30-ft-",
+      "properties": {
+        "featureType": "road",
+        "name": "Cross Road 2 (30 ft)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.092269,
+              17.7846076
+            ],
+            [
+              83.092269,
+              17.7850813
+            ],
+            [
+              83.0921828,
+              17.7850813
+            ],
+            [
+              83.0921828,
+              17.7845478
+            ],
+            [
+              83.092269,
+              17.7846076
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centerline-cross-road-2-30-ft-",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Cross Road 2 (30 ft)",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            83.0922259,
+            17.7845777
+          ],
+          [
+            83.0922259,
+            17.7850813
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-cross-road-3-30-ft-",
+      "properties": {
+        "featureType": "road",
+        "name": "Cross Road 3 (30 ft)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0918953,
+              17.7845112
+            ],
+            [
+              83.0918953,
+              17.7850813
+            ],
+            [
+              83.0918091,
+              17.7850813
+            ],
+            [
+              83.0918091,
+              17.7844517
+            ],
+            [
+              83.0918953,
+              17.7845112
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centerline-cross-road-3-30-ft-",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Cross Road 3 (30 ft)",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            83.0918522,
+            17.7844815
+          ],
+          [
+            83.0918522,
+            17.7850813
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "road-cross-road-4-30-ft-",
+      "properties": {
+        "featureType": "road",
+        "name": "Cross Road 4 (30 ft)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83.0915216,
+              17.7844286
+            ],
+            [
+              83.0915216,
+              17.7850813
+            ],
+            [
+              83.0914354,
+              17.7850813
+            ],
+            [
+              83.0914354,
+              17.7843782
+            ],
+            [
+              83.0915216,
+              17.7844286
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "centerline-cross-road-4-30-ft-",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Cross Road 4 (30 ft)",
+        "roadWidthFt": 30,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            83.0914785,
+            17.7844034
+          ],
+          [
+            83.0914785,
+            17.7850813
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ref-google-maps-pin",
+      "properties": {
+        "featureType": "reference_point",
+        "refKind": "google_maps_pin",
+        "name": "Google Maps Searched Place Pin (17°47'05.4\"N, 83°05'31.3\"E)",
+        "latitude": 17.784833,
+        "longitude": 83.092028,
+        "geometrySource": "supplied_google_maps_url",
+        "geometryAccuracy": "reference_pin_not_survey_corner",
+        "note": "Primary default anchor (matches !3d/!4d searched place pin near Aryabhatta Polytechnic College)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          83.092028,
+          17.784833
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ref-previous-admin-anchor",
+      "properties": {
+        "featureType": "reference_point",
+        "refKind": "previous_admin_anchor",
+        "name": "Previous Admin Anchor (near Jesus Prayer Hall)",
+        "latitude": 17.784734,
+        "longitude": 83.092777,
+        "distanceFromGooglePinM": 80.07,
+        "geometrySource": "admin_database_history",
+        "geometryAccuracy": "unverified_manual_anchor",
+        "note": "Offset 80.1 m east of Google Maps pin (closer to Jesus Prayer Hall)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          83.092777,
+          17.784734
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ref-google-viewport-center",
+      "properties": {
+        "featureType": "reference_point",
+        "refKind": "viewport_center",
+        "name": "Google Maps Screenshot Viewport Center (@ param)",
+        "latitude": 17.7833948,
+        "longitude": 83.0918861,
+        "distanceFromGooglePinM": 160.62,
+        "geometrySource": "supplied_google_maps_url",
+        "geometryAccuracy": "camera_viewport_not_land",
+        "note": "Offset 160.6 m south of Google Maps pin. Browser camera center only; do NOT use as venture anchor."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          83.0918861,
+          17.7833948
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ref-ht-line-crossing",
+      "properties": {
+        "featureType": "reference_point",
+        "refKind": "landmark",
+        "name": "HT Line Crossing (Plot 43)",
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          83.0910157,
+          17.7848334
+        ]
+      }
+    }
+  ]
+}

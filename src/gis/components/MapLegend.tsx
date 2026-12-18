@@ -50,7 +50,7 @@ export function MapLegend({
             {LEGEND_ITEMS.map((item) => (
               <div key={item.label} className="flex items-center gap-1.5">
                 <span
-                  className="w-3 h-3 rounded-[4px] border border-slate-900/15 shrink-0"
+                  className="w-3.5 h-3.5 rounded-[3px] border border-slate-700/45 shrink-0 shadow-2xs"
                   style={{ backgroundColor: item.color }}
                 />
                 <span className="text-[11px] font-medium text-slate-700">{item.label}</span>
@@ -68,7 +68,7 @@ export function MapLegend({
               Park / Open Space
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-xs bg-slate-700 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#181C22] inline-block" />
               Internal Roads
             </span>
           </div>
@@ -92,9 +92,29 @@ export function MapLegend({
                   GIS Validation: {counts.validPlots}/{counts.totalPlots} Valid Plots
                 </div>
                 <div>
-                  Plot-Road overlaps: {validation.plotRoadIntersections.length} • Plot-Plot:{' '}
-                  {validation.plotPlotIntersections.length}
+                  Plot-Road: {validation.plotRoadIntersections.length} • Plot-Plot:{' '}
+                  {validation.plotPlotIntersections.length} • Outside:{' '}
+                  {validation.outsideBoundaryPlots.length}
                 </div>
+                {validation.plotRoadIntersections.length > 0 && (
+                  <div className="mt-0.5 text-[9.5px] font-semibold">
+                    Road hits:{' '}
+                    {validation.plotRoadIntersections
+                      .map((h) => `${h.plotNumber} (${h.areaSqM}m²)`)
+                      .join(', ')}
+                  </div>
+                )}
+                {(validation.duplicatePlotIds.length > 0 ||
+                  validation.missingNumbers.length > 0 ||
+                  validation.outOfBoundsPlots.length > 0 ||
+                  validation.missingMetadataPlots.length > 0) && (
+                  <div className="mt-0.5 text-[9.5px] opacity-90">
+                    Dup IDs: {validation.duplicatePlotIds.length} • Gaps:{' '}
+                    {validation.missingNumbers.length} • Bounds:{' '}
+                    {validation.outOfBoundsPlots.length} • Meta:{' '}
+                    {validation.missingMetadataPlots.length}
+                  </div>
+                )}
               </div>
             </div>
           )}

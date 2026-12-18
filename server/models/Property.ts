@@ -134,11 +134,15 @@ export interface IProperty extends Document {
       lat: number;
       lng: number;
       bearingDeg: number;
+      scaleFactor?: number;
       label: string;
     };
     roads: unknown[];
     parks: unknown[];
     amenities: unknown[];
+    boundaryPolygon?: unknown;
+    referencePoints?: unknown[];
+    calibration?: unknown;
     ventureBounds: unknown;
     sourceType: string;
     sourceName: string;
@@ -338,11 +342,15 @@ const PropertySchema = new Schema<IProperty>(
         lat: { type: Number, default: 17.781 },
         lng: { type: Number, default: 83.344 },
         bearingDeg: { type: Number, default: 0 },
+        scaleFactor: { type: Number, default: 1.0 },
         label: { type: String, trim: true, default: '' },
       },
       roads: { type: Schema.Types.Mixed, default: [] },
       parks: { type: Schema.Types.Mixed, default: [] },
       amenities: { type: Schema.Types.Mixed, default: [] },
+      boundaryPolygon: { type: Schema.Types.Mixed, default: null },
+      referencePoints: { type: Schema.Types.Mixed, default: [] },
+      calibration: { type: Schema.Types.Mixed, default: null },
       ventureBounds: { type: Schema.Types.Mixed, default: null },
       sourceType: { type: String, trim: true, default: 'manual' },
       sourceName: { type: String, trim: true, default: '' },

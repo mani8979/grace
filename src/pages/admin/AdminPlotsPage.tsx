@@ -15,20 +15,33 @@ import {
   Layers,
   Grid,
   Tag,
+  Download,
+  SlidersHorizontal,
+  Crosshair,
+  RotateCcw,
+  Bug,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
 import { VIZAG_DEFAULT_ANCHOR } from '../../gis/mapConfig';
 import {
+  CalibrationControlPoint,
   GeoAnchor,
   GisPlot,
   LocalBounds,
   ParsedVentureLayout,
   PlotStatusKey,
   VentureAmenity,
+  VentureCalibration,
   VenturePark,
+  VentureReferencePoint,
   VentureRoad,
 } from '../../gis/types';
+import { solveSimilarityCalibration } from '../../gis/utils/calibrationMath';
 import { getStatusMeta } from '../../gis/utils/formatters';
 import {
   parseCoordinatePairInput,
@@ -89,6 +102,11 @@ interface PlotRow {
   rawCoordinates?: unknown[];
   anchorCentroid?: number[] | null;
   render3D?: Record<string, unknown>;
+  plotId?: string;
+  blockId?: string;
+  blockColor?: string;
+  geometrySource?: string;
+  geometryAccuracy?: string;
   imageUrl?: string | null;
   offerTag?: string;
   offerDetails?: string;
@@ -115,11 +133,15 @@ interface ParentPropertyInfo {
       lat: number;
       lng: number;
       bearingDeg: number;
+      scaleFactor?: number;
       label: string;
     };
     roads: VentureRoad[];
     parks: VenturePark[];
     amenities: VentureAmenity[];
+    boundaryPolygon?: number[][][] | null;
+    referencePoints?: VentureReferencePoint[];
+    calibration?: VentureCalibration | null;
     ventureBounds: LocalBounds | null;
     sourceType?: string;
     sourceName?: string;
@@ -170,6 +192,12 @@ export function AdminPlotsPage() {
 
   const [anchorLat, setAnchorLat] = useState(VIZAG_DEFAULT_ANCHOR.lat.toFixed(6));
   const [anchorLng, setAnchorLng] = useState(VIZAG_DEFAULT_ANCHOR.lng.toFixed(6));
+  const [anchorBearing, setAnchorBearing] = useState(0);
+  const [anchorScale, setAnchorScale] = useState(1.0);
+  const [calPanelOpen, setCalPanelOpen] = useState(false);
+  const [debugOverlay, setDebugOverlay] = useState(false);
+  const [calControlPoints, setCalControlPoints] = useState<CalibrationControlPoint[]>([]);
+  const [activePickCpId, setActivePickCpId] = useState<string | null>(null);
   const [savingAnchor, setSavingAnchor] = useState(false);
   const [anchorFocusSeq, setAnchorFocusSeq] = useState(0);
   const anchorSaveSeqRef = useRef(0);
@@ -261,6 +289,22 @@ export function AdminPlotsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [propertyId, statusFilter]);
 
+  useEffect(() => {
+    const a = parentProperty?.ventureGeo?.anchor;
+    if (a) {
+      if (Number.isFinite(Number(a.bearingDeg))) setAnchorBearing(Number(a.bearingDeg));
+      if (Number.isFinite(Number(a.scaleFactor)) && Number(a.scaleFactor) > 0) {
+        setAnchorScale(Number(a.scaleFactor));
+      }
+    }
+    const cal = parentProperty?.ventureGeo?.calibration;
+    if (cal?.controlPoints?.length) {
+      setCalControlPoints(cal.controlPoints);
+    } else if (cal?.controlPointPresets?.length) {
+      setCalControlPoints((prev) => (prev.length ? prev : cal.controlPointPresets!));
+    }
+  }, [parentProperty?.ventureGeo?.anchor, parentProperty?.ventureGeo?.calibration]);
+
   const currentAnchor: GeoAnchor = useMemo(() => {
     const a = parentProperty?.ventureGeo?.anchor;
     const lat = a?.lat ?? parentProperty?.mapIntegration?.latitude ?? VIZAG_DEFAULT_ANCHOR.lat;
@@ -268,11 +312,15 @@ export function AdminPlotsPage() {
     return {
       lat: Number.isFinite(Number(lat)) ? Number(lat) : VIZAG_DEFAULT_ANCHOR.lat,
       lng: Number.isFinite(Number(lng)) ? Number(lng) : VIZAG_DEFAULT_ANCHOR.lng,
-      bearingDeg: 0,
+      bearingDeg: Number.isFinite(anchorBearing) ? anchorBearing : Number(a?.bearingDeg || 0),
+      scaleFactor:
+        Number.isFinite(anchorScale) && anchorScale >= 0.5 && anchorScale <= 2.0
+          ? anchorScale
+          : Number(a?.scaleFactor || 1.0),
       label: a?.label || parentProperty?.title || 'Grace SRK Venture',
       isCustomAnchor: true,
     };
-  }, [parentProperty]);
+  }, [parentProperty, anchorBearing, anchorScale]);
 
   const gisPlots: GisPlot[] = useMemo(
     () =>
@@ -310,6 +358,11 @@ export function AdminPlotsPage() {
               : null,
           isRealGeoCRS: Boolean(p.isRealGeoCRS),
           render3D: p.render3D as GisPlot['render3D'],
+          plotId: p.plotId || '',
+          blockId: p.blockId || '',
+          blockColor: p.blockColor || '',
+          geometrySource: p.geometrySource || '',
+          geometryAccuracy: p.geometryAccuracy || '',
         })),
     [plots]
   );
@@ -324,11 +377,19 @@ export function AdminPlotsPage() {
   }
 
   const persistAnchorToDb = async (
-    next: { lat: number; lng: number },
+    next: { lat: number; lng: number; bearingDeg?: number; scaleFactor?: number; calibration?: VentureCalibration | null },
     options: { focusMap?: boolean; refreshPlots?: boolean } = {}
   ) => {
     const { focusMap = false, refreshPlots = false } = options;
     const reqSeq = ++anchorSaveSeqRef.current;
+    const nextBearing =
+      next.bearingDeg !== undefined && Number.isFinite(next.bearingDeg)
+        ? Number(next.bearingDeg.toFixed(2))
+        : Number(anchorBearing.toFixed(2));
+    const nextScale =
+      next.scaleFactor !== undefined && Number.isFinite(next.scaleFactor)
+        ? Number(Math.min(2.0, Math.max(0.5, next.scaleFactor)).toFixed(4))
+        : Number(Math.min(2.0, Math.max(0.5, anchorScale)).toFixed(4));
     setSavingAnchor(true);
     setFeedback(null);
     try {
@@ -339,7 +400,9 @@ export function AdminPlotsPage() {
           body: JSON.stringify({
             lat: Number(next.lat.toFixed(6)),
             lng: Number(next.lng.toFixed(6)),
-            bearingDeg: 0,
+            bearingDeg: nextBearing,
+            scaleFactor: nextScale,
+            calibration: next.calibration !== undefined ? next.calibration : undefined,
             label: parentProperty?.title || currentAnchor.label,
           }),
         }
@@ -350,6 +413,8 @@ export function AdminPlotsPage() {
       setParentProperty(res.property);
       setAnchorLat(formatCoord6(savedLat, VIZAG_DEFAULT_ANCHOR.lat));
       setAnchorLng(formatCoord6(savedLng, VIZAG_DEFAULT_ANCHOR.lng));
+      setAnchorBearing(Number(res.property?.ventureGeo?.anchor?.bearingDeg ?? nextBearing));
+      setAnchorScale(Number(res.property?.ventureGeo?.anchor?.scaleFactor ?? nextScale));
       if (focusMap) {
         setShowGisExplorer(true);
         setAnchorFocusSeq((n) => n + 1);
@@ -441,12 +506,20 @@ export function AdminPlotsPage() {
             roads: parsed.roads,
             parks: parsed.parks,
             amenities: parsed.amenities,
+            boundaryPolygon: parsed.boundaryPolygon || null,
+            referencePoints: parsed.referencePoints || [],
+            calibration: parsed.calibration || null,
             ventureBounds: parsed.ventureBounds,
             sourceType: 'geojson',
             sourceName: sourceLabel,
           },
           plots: parsed.plots.map((p) => ({
+            plotId: p.plotId || '',
             plotNumber: p.plotNumber,
+            blockId: p.blockId || '',
+            blockColor: p.blockColor || '',
+            geometrySource: p.geometrySource || '',
+            geometryAccuracy: p.geometryAccuracy || '',
             plotSize: p.areaSqYards,
             unit: p.unit || 'sq. yd.',
             facing: p.facing,
@@ -527,6 +600,240 @@ export function AdminPlotsPage() {
       });
       setImportingLayout(false);
     }
+  };
+
+  const handleLoadPrasanthiNagar2 = async () => {
+    setImportingLayout(true);
+    setFeedback(null);
+    setPendingLayoutImport(null);
+    try {
+      const resp = await fetch('/gis/prasanthi_nagar_2_reconstructed.geojson');
+      if (!resp.ok) throw new Error('Unable to load reconstructed Prasanthi Nagar–2 GeoJSON.');
+      const geojsonObj = await resp.json();
+      setImportingLayout(false);
+      await importParsedGeoJsonLayout(geojsonObj, 'prasanthi_nagar_2_reconstructed.geojson');
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Failed loading Prasanthi Nagar–2 layout.',
+      });
+      setImportingLayout(false);
+    }
+  };
+
+  const handleDownloadGeoJson = async () => {
+    try {
+      const { buildAnchoredLayoutGeoJSON } = await import('../../gis/utils/geojsonNormalizer');
+      const liveCalibration = buildLiveCalibration();
+      const collection = buildAnchoredLayoutGeoJSON(
+        {
+          plots: gisPlots,
+          roads: parentProperty?.ventureGeo?.roads || [],
+          parks: parentProperty?.ventureGeo?.parks || [],
+          amenities: parentProperty?.ventureGeo?.amenities || [],
+          boundaryPolygon: parentProperty?.ventureGeo?.boundaryPolygon || null,
+          referencePoints: parentProperty?.ventureGeo?.referencePoints || [],
+          calibration: liveCalibration,
+          ventureBounds: parentProperty?.ventureGeo?.ventureBounds || null,
+          ventureName: parentProperty?.title || 'Grace SRK Venture',
+        },
+        currentAnchor
+      );
+      const exportPayload = {
+        ...collection,
+        metadata: {
+          projectName: parentProperty?.title || 'Grace SRK Venture',
+          crs: 'EPSG:4326 / OGC:CRS84',
+          coordinateOrder: '[longitude, latitude]',
+          calibration: liveCalibration,
+          exportedAt: new Date().toISOString(),
+        },
+      };
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
+        type: 'application/geo+json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const slug = parentProperty?.slug || 'venture-layout';
+      a.download = `${slug}-gis-layout.geojson`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Unable to export GeoJSON.',
+      });
+    }
+  };
+
+  const buildLiveCalibration = (): VentureCalibration | null => {
+    const existing = parentProperty?.ventureGeo?.calibration;
+    if (!existing && !calControlPoints.length && anchorBearing === 0 && anchorScale === 1) {
+      return null;
+    }
+    return {
+      anchorLat: Number(currentAnchor.lat.toFixed(7)),
+      anchorLng: Number(currentAnchor.lng.toFixed(7)),
+      bearingDeg: Number(anchorBearing.toFixed(2)),
+      scaleFactor: Number(anchorScale.toFixed(4)),
+      isCalibrated: Boolean(existing?.isCalibrated),
+      accuracyLabel: existing?.accuracyLabel || 'approximate_uncalibrated',
+      rmsErrorMeters: existing?.rmsErrorMeters ?? null,
+      calibratedAt: existing?.calibratedAt || null,
+      note:
+        existing?.note ||
+        'Geographic coordinates are approximate until calibrated against satellite control points.',
+      controlPoints: calControlPoints,
+      controlPointPresets: existing?.controlPointPresets || [],
+    };
+  };
+
+  const liveCalibration: VentureCalibration | null = buildLiveCalibration();
+  const activePickCp = calControlPoints.find((cp) => cp.id === activePickCpId) || null;
+  const pickedCount = calControlPoints.filter(
+    (cp) => Array.isArray(cp.geoLngLat) && cp.geoLngLat.length === 2
+  ).length;
+  const solvedPreview = useMemo(
+    () => solveSimilarityCalibration(calControlPoints),
+    [calControlPoints]
+  );
+
+  const handleApplyCalibrationTransform = async () => {
+    if (savingAnchor || !parentProperty) return;
+    const baseCal = buildLiveCalibration();
+    const updatedCal: VentureCalibration = {
+      anchorLat: Number(currentAnchor.lat.toFixed(7)),
+      anchorLng: Number(currentAnchor.lng.toFixed(7)),
+      bearingDeg: Number(anchorBearing.toFixed(2)),
+      scaleFactor: Number(anchorScale.toFixed(4)),
+      isCalibrated: Boolean(baseCal?.isCalibrated),
+      accuracyLabel: baseCal?.isCalibrated ? 'calibrated_approximate' : 'approximate_uncalibrated',
+      rmsErrorMeters: baseCal?.rmsErrorMeters ?? null,
+      calibratedAt: baseCal?.calibratedAt || null,
+      note:
+        baseCal?.note ||
+        'Manually adjusted anchor, bearing, and scale. Verify against field survey before legal use.',
+      controlPoints: calControlPoints,
+      controlPointPresets: baseCal?.controlPointPresets || [],
+    };
+    await persistAnchorToDb(
+      {
+        lat: currentAnchor.lat,
+        lng: currentAnchor.lng,
+        bearingDeg: anchorBearing,
+        scaleFactor: anchorScale,
+        calibration: updatedCal,
+      },
+      { focusMap: true }
+    );
+  };
+
+  const handleResetToReferenceAnchor = async (
+    lat: number,
+    lng: number,
+    label: string
+  ) => {
+    if (savingAnchor || !parentProperty) return;
+    const existing = parentProperty?.ventureGeo?.calibration;
+    setAnchorLat(lat.toFixed(6));
+    setAnchorLng(lng.toFixed(6));
+    setAnchorBearing(0);
+    setAnchorScale(1.0);
+    setActivePickCpId(null);
+    const updatedCal: VentureCalibration = {
+      anchorLat: lat,
+      anchorLng: lng,
+      bearingDeg: 0,
+      scaleFactor: 1.0,
+      isCalibrated: false,
+      accuracyLabel: 'approximate_uncalibrated',
+      rmsErrorMeters: null,
+      calibratedAt: null,
+      note: `Reset to ${label} (${lat.toFixed(6)}, ${lng.toFixed(6)}). Uncalibrated approximate placement.`,
+      controlPoints: calControlPoints.map((cp) => ({
+        id: cp.id,
+        label: cp.label,
+        brochureLocalXZ: cp.brochureLocalXZ,
+      })),
+      controlPointPresets: existing?.controlPointPresets || [],
+    };
+    setCalControlPoints(updatedCal.controlPoints || []);
+    await persistAnchorToDb(
+      {
+        lat,
+        lng,
+        bearingDeg: 0,
+        scaleFactor: 1.0,
+        calibration: updatedCal,
+      },
+      { focusMap: true }
+    );
+  };
+
+  const handlePickCalibrationPoint = ({ lng, lat }: { lng: number; lat: number }) => {
+    if (!activePickCpId) return;
+    const nextPts = calControlPoints.map((cp) =>
+      cp.id === activePickCpId
+        ? { ...cp, geoLngLat: [Number(lng.toFixed(7)), Number(lat.toFixed(7))] as [number, number] }
+        : cp
+    );
+    setCalControlPoints(nextPts);
+    const picked = nextPts.find((cp) => cp.id === activePickCpId);
+    setActivePickCpId(null);
+    setFeedback({
+      type: 'ok',
+      text: `Captured satellite point for "${picked?.label || activePickCpId}" (${lat.toFixed(6)}, ${lng.toFixed(6)}). Pick at least 2 points and click Solve Calibration.`,
+    });
+  };
+
+  const handleClearControlPoint = (cpId: string) => {
+    setCalControlPoints((prev) =>
+      prev.map((cp) => (cp.id === cpId ? { ...cp, geoLngLat: null } : cp))
+    );
+    if (activePickCpId === cpId) setActivePickCpId(null);
+  };
+
+  const handleSolveCalibration = async () => {
+    if (savingAnchor || !parentProperty) return;
+    const solved = solveSimilarityCalibration(calControlPoints);
+    if (!solved) {
+      setFeedback({
+        type: 'err',
+        text: 'Pick at least 2 distinct control points on the satellite map before solving calibration.',
+      });
+      return;
+    }
+    const existing = parentProperty?.ventureGeo?.calibration;
+    const updatedCal: VentureCalibration = {
+      anchorLat: solved.anchorLat,
+      anchorLng: solved.anchorLng,
+      bearingDeg: solved.bearingDeg,
+      scaleFactor: solved.scaleFactor,
+      isCalibrated: true,
+      accuracyLabel: 'calibrated_approximate',
+      rmsErrorMeters: solved.rmsErrorMeters,
+      calibratedAt: new Date().toISOString(),
+      note: `Calibrated via ${pickedCount} satellite control points (RMS error: ${solved.rmsErrorMeters} m). Approximate visual alignment only; not a legal survey.`,
+      controlPoints: calControlPoints,
+      controlPointPresets: existing?.controlPointPresets || [],
+    };
+    setAnchorLat(solved.anchorLat.toFixed(6));
+    setAnchorLng(solved.anchorLng.toFixed(6));
+    setAnchorBearing(solved.bearingDeg);
+    setAnchorScale(solved.scaleFactor);
+    await persistAnchorToDb(
+      {
+        lat: solved.anchorLat,
+        lng: solved.anchorLng,
+        bearingDeg: solved.bearingDeg,
+        scaleFactor: solved.scaleFactor,
+        calibration: updatedCal,
+      },
+      { focusMap: true }
+    );
   };
 
   const handleAutoPlaceGridPolygons = async () => {
@@ -977,11 +1284,56 @@ export function AdminPlotsPage() {
             <button
               type="button"
               disabled={importingLayout}
+              onClick={handleLoadPrasanthiNagar2}
+              className={`${adminBtnSecondaryCls} py-2 text-[12px] border-[#1677C8]/40 text-[#12345A]`}
+            >
+              <Compass className="w-3.5 h-3.5 text-[#1677C8]" />
+              <span>{importingLayout ? 'Loading...' : 'Load Prasanthi Nagar–2 (45)'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={importingLayout}
               onClick={handleLoadSampleTemplate}
               className={`${adminBtnPrimaryCls} py-2 text-[12px]`}
             >
               <Grid className="w-3.5 h-3.5" />
               <span>{importingLayout ? 'Loading...' : 'Load Demo 20-Plot GeoJSON'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={gisPlots.length === 0}
+              onClick={handleDownloadGeoJson}
+              className={`${adminBtnSecondaryCls} py-2 text-[12px]`}
+            >
+              <Download className="w-3.5 h-3.5 text-[#1677C8]" />
+              <span>Export GeoJSON</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="toggle-calibration-panel-btn"
+              onClick={() => setCalPanelOpen((v) => !v)}
+              className={`${adminBtnSecondaryCls} py-2 text-[12px] ${
+                calPanelOpen ? 'bg-[#12345A] text-white border-[#12345A] hover:bg-[#0B2545]' : ''
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Calibration</span>
+              {calPanelOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              type="button"
+              data-testid="header-toggle-debug-btn"
+              onClick={() => setDebugOverlay((v) => !v)}
+              className={`${adminBtnSecondaryCls} py-2 text-[12px] ${
+                debugOverlay ? 'bg-amber-600 text-white border-amber-700 hover:bg-amber-700' : ''
+              }`}
+            >
+              <Bug className="w-3.5 h-3.5" />
+              <span>Debug</span>
             </button>
 
             {plotsMissingGeometry > 0 && (
@@ -1087,6 +1439,234 @@ export function AdminPlotsPage() {
           </div>
         </form>
 
+        {/* Collapsible Brochure Calibration & Coordinate Discrepancy Audit Panel */}
+        {calPanelOpen && (
+          <div
+            data-testid="calibration-panel"
+            className="rounded-xl bg-[#F4F7FB] border border-[#E4EAF1] p-4 space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[13.5px] font-bold text-[#12345A] flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-[#1677C8]" />
+                  <span>Brochure Calibration &amp; Discrepancy Audit</span>
+                </h3>
+                <p className="text-[12px] text-[#708198] mt-0.5 max-w-2xl">
+                  Brochure-reconstructed layouts use local dimensions and compass orientation. Match 2 or more
+                  identifiable points on the satellite map to solve translation, rotation, and scale.
+                </p>
+              </div>
+              {liveCalibration?.isCalibrated ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11.5px] font-semibold text-emerald-700">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Calibrated (RMS {liveCalibration.rmsErrorMeters ?? 0} m · Approx)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11.5px] font-semibold text-amber-800">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Approximate / Uncalibrated
+                </span>
+              )}
+            </div>
+
+            {parentProperty?.slug === 'suburban-residential-development' && (
+              <div className="rounded-lg bg-white border border-[#E4EAF1] p-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-[11.5px] text-[#172B42] space-y-0.5">
+                  <div className="font-semibold text-[#12345A]">
+                    Coordinate Discrepancy Check (Prasanthi Nagar–2)
+                  </div>
+                  <div className="text-[#708198]">
+                    Google Maps Pin (<span className="font-mono text-[#172B42]">17.784833, 83.092028</span>) and
+                    previous Admin Anchor (<span className="font-mono text-[#172B42]">17.784734, 83.092777</span>) differ by{' '}
+                    <strong className="text-amber-700">80.07 m</strong> east.
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={savingAnchor}
+                    onClick={() =>
+                      handleResetToReferenceAnchor(17.784833, 83.092028, 'Google Maps Pin')
+                    }
+                    className={`${adminBtnSecondaryCls} py-1.5 text-[11.5px]`}
+                  >
+                    Use Google Pin (Default)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingAnchor}
+                    onClick={() =>
+                      handleResetToReferenceAnchor(17.784734, 83.092777, 'Previous Admin Anchor')
+                    }
+                    className={`${adminBtnSecondaryCls} py-1.5 text-[11.5px]`}
+                  >
+                    Use Prev Admin Anchor
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <label className="block bg-white border border-[#E4EAF1] rounded-lg p-3">
+                <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#12345A] mb-2">
+                  <span>Rotation (Bearing)</span>
+                  <span className="admin-num font-mono text-[#1677C8]">{anchorBearing.toFixed(1)}°</span>
+                </div>
+                <input
+                  type="range"
+                  data-testid="calibration-bearing-slider"
+                  min={-180}
+                  max={180}
+                  step={0.5}
+                  value={anchorBearing}
+                  onChange={(e) => setAnchorBearing(Number(e.target.value))}
+                  className="w-full accent-[#1677C8] cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-[#708198] mt-1">
+                  <span>-180°</span>
+                  <span>0°</span>
+                  <span>+180°</span>
+                </div>
+              </label>
+
+              <label className="block bg-white border border-[#E4EAF1] rounded-lg p-3">
+                <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#12345A] mb-2">
+                  <span>Uniform Scale Factor</span>
+                  <span className="admin-num font-mono text-[#1677C8]">{anchorScale.toFixed(3)}×</span>
+                </div>
+                <input
+                  type="range"
+                  data-testid="calibration-scale-slider"
+                  min={0.7}
+                  max={1.4}
+                  step={0.005}
+                  value={anchorScale}
+                  onChange={(e) => setAnchorScale(Number(e.target.value))}
+                  className="w-full accent-[#1677C8] cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-[#708198] mt-1">
+                  <span>0.70×</span>
+                  <span>1.00×</span>
+                  <span>1.40×</span>
+                </div>
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="apply-calibration-transform-btn"
+                  disabled={savingAnchor || !parentProperty}
+                  onClick={handleApplyCalibrationTransform}
+                  className={`${adminBtnPrimaryCls} py-2 text-[12px]`}
+                >
+                  {savingAnchor && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Apply Rotation &amp; Scale</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={savingAnchor}
+                  onClick={() => {
+                    setAnchorBearing(0);
+                    setAnchorScale(1.0);
+                  }}
+                  className={`${adminBtnSecondaryCls} py-2 text-[12px]`}
+                  title="Reset sliders to 0° / 1.000×"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+
+            {calControlPoints.length > 0 && (
+              <div className="rounded-lg bg-white border border-[#E4EAF1] overflow-hidden">
+                <div className="px-3 py-2 border-b border-[#E4EAF1] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
+                  <span className="text-[11.5px] font-semibold text-[#12345A]">
+                    Satellite Control Points ({pickedCount} / {calControlPoints.length} picked)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {solvedPreview && (
+                      <span className="text-[11px] font-mono text-emerald-700">
+                        Preview: {solvedPreview.bearingDeg}° · {solvedPreview.scaleFactor}× · RMS{' '}
+                        {solvedPreview.rmsErrorMeters} m
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="solve-calibration-btn"
+                      disabled={savingAnchor || pickedCount < 2}
+                      onClick={handleSolveCalibration}
+                      className={`${adminBtnPrimaryCls} py-1 px-3 text-[11.5px]`}
+                    >
+                      Solve Calibration (Fit Points)
+                    </button>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-[11.5px]">
+                    <thead className="bg-[#F4F7FB] text-[#708198] uppercase text-[10px] tracking-wide">
+                      <tr>
+                        <th className="px-3 py-2">Brochure Point</th>
+                        <th className="px-3 py-2">Local (X, Z m)</th>
+                        <th className="px-3 py-2">Satellite (Lat, Lng)</th>
+                        <th className="px-3 py-2">Residual</th>
+                        <th className="px-3 py-2 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E4EAF1]">
+                      {calControlPoints.map((cp) => {
+                        const resEntry = solvedPreview?.residuals.find((r) => r.id === cp.id);
+                        const isPicking = activePickCpId === cp.id;
+                        return (
+                          <tr key={cp.id} className={isPicking ? 'bg-amber-50/70' : ''}>
+                            <td className="px-3 py-2 font-medium text-[#172B42]">{cp.label}</td>
+                            <td className="px-3 py-2 font-mono text-[#708198]">
+                              {cp.brochureLocalXZ[0].toFixed(1)}, {cp.brochureLocalXZ[1].toFixed(1)}
+                            </td>
+                            <td className="px-3 py-2 font-mono text-[#172B42]">
+                              {Array.isArray(cp.geoLngLat) && cp.geoLngLat.length === 2
+                                ? `${cp.geoLngLat[1].toFixed(6)}, ${cp.geoLngLat[0].toFixed(6)}`
+                                : '—'}
+                            </td>
+                            <td className="px-3 py-2 font-mono text-[#708198]">
+                              {resEntry ? `${resEntry.errorMeters} m` : '—'}
+                            </td>
+                            <td className="px-3 py-2 text-right whitespace-nowrap space-x-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActivePickCpId((cur) => (cur === cp.id ? null : cp.id))
+                                }
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                                  isPicking
+                                    ? 'bg-amber-600 text-white border-amber-700'
+                                    : 'bg-white text-[#1677C8] border-[#1677C8]/40 hover:bg-[#F4F7FB]'
+                                }`}
+                              >
+                                <Crosshair className="w-3 h-3" />
+                                <span>{isPicking ? 'Click 2D Map…' : 'Pick on Map'}</span>
+                              </button>
+                              {Array.isArray(cp.geoLngLat) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleClearControlPoint(cp.id)}
+                                  className="px-2 py-1 rounded-lg text-[11px] text-[#708198] hover:text-rose-600 border border-[#E4EAF1] bg-white cursor-pointer"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Inline GeoJSON Import Action Bar */}
         {pendingLayoutImport && (
           <div
@@ -1171,14 +1751,24 @@ export function AdminPlotsPage() {
               roads={parentProperty?.ventureGeo?.roads || []}
               parks={parentProperty?.ventureGeo?.parks || []}
               amenities={parentProperty?.ventureGeo?.amenities || []}
+              boundaryPolygon={parentProperty?.ventureGeo?.boundaryPolygon || null}
+              referencePoints={parentProperty?.ventureGeo?.referencePoints || []}
+              calibration={liveCalibration}
               ventureBounds={parentProperty?.ventureGeo?.ventureBounds || null}
               selectedPlotNumber={selectedPlotNumber}
               onSelectPlotNumber={setSelectedPlotNumber}
               isAdmin
+              debugOverlay={debugOverlay}
+              onToggleDebugOverlay={() => setDebugOverlay((v) => !v)}
+              calibrationPickLabel={activePickCp?.label || null}
+              onPickCalibrationPoint={handlePickCalibrationPoint}
+              onCancelCalibrationPick={() => setActivePickCpId(null)}
               onAnchorCommit={(next) =>
                 persistAnchorToDb({
                   lat: next.lat,
                   lng: next.lng,
+                  bearingDeg: next.bearingDeg,
+                  scaleFactor: next.scaleFactor,
                 })
               }
               onAdminEditPlot={(gp) => {

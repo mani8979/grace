@@ -835,7 +835,10 @@ router.put(
 
     const lat = Number(req.body?.lat);
     const lng = Number(req.body?.lng);
-    const bearingDeg = Number(req.body?.bearingDeg ?? 0);
+    const bearingDeg = Number(req.body?.bearingDeg ?? prop.ventureGeo?.anchor?.bearingDeg ?? 0);
+    const scaleRaw = Number(req.body?.scaleFactor ?? prop.ventureGeo?.anchor?.scaleFactor ?? 1.0);
+    const scaleFactor =
+      Number.isFinite(scaleRaw) && scaleRaw >= 0.5 && scaleRaw <= 2.0 ? Number(scaleRaw.toFixed(4)) : 1.0;
     const label =
       req.body?.label !== undefined
         ? String(req.body.label).trim()
@@ -864,6 +867,11 @@ router.put(
       sourceName: '',
     };
 
+    const incomingCalibration =
+      req.body?.calibration && typeof req.body.calibration === 'object'
+        ? req.body.calibration
+        : prop.ventureGeo?.calibration || null;
+
     prop.ventureGeo = {
       ...currentVenture,
       enabled: true,
@@ -874,8 +882,10 @@ router.put(
         lat: Number(lat.toFixed(7)),
         lng: Number(lng.toFixed(7)),
         bearingDeg: Number.isFinite(bearingDeg) ? Number(bearingDeg.toFixed(2)) : 0,
+        scaleFactor,
         label,
       },
+      calibration: incomingCalibration,
     };
     prop.markModified('ventureGeo');
 
@@ -1002,6 +1012,9 @@ router.post(
     const lat = Number(incomingAnchor.lat ?? prop.mapIntegration?.latitude ?? 17.781);
     const lng = Number(incomingAnchor.lng ?? prop.mapIntegration?.longitude ?? 83.344);
     const bearingDeg = Number(incomingAnchor.bearingDeg ?? prop.ventureGeo?.anchor?.bearingDeg ?? 0);
+    const scaleRaw = Number(incomingAnchor.scaleFactor ?? prop.ventureGeo?.anchor?.scaleFactor ?? 1.0);
+    const scaleFactor =
+      Number.isFinite(scaleRaw) && scaleRaw >= 0.5 && scaleRaw <= 2.0 ? Number(scaleRaw.toFixed(4)) : 1.0;
     const incomingPlots = Array.isArray(body.plots)
       ? (body.plots as Record<string, unknown>[])
       : [];
@@ -1078,6 +1091,11 @@ router.post(
               rawCoordinates: Array.isArray(raw.rawCoordinates) ? raw.rawCoordinates : [],
               anchorCentroid: Array.isArray(raw.anchorCentroid) ? raw.anchorCentroid : null,
               render3D: raw.render3D || undefined,
+              plotId: String(raw.plotId || '').trim(),
+              blockId: String(raw.blockId || '').trim(),
+              blockColor: String(raw.blockColor || '').trim(),
+              geometrySource: String(raw.geometrySource || '').trim(),
+              geometryAccuracy: String(raw.geometryAccuracy || '').trim(),
               description: String(raw.description || '').trim(),
               isArchived: false,
               archivedAt: null,
@@ -1099,11 +1117,15 @@ router.post(
         lat: Number.isFinite(lat) ? Number(lat.toFixed(7)) : 17.781,
         lng: Number.isFinite(lng) ? Number(lng.toFixed(7)) : 83.344,
         bearingDeg: Number.isFinite(bearingDeg) ? Number(bearingDeg.toFixed(2)) : 0,
+        scaleFactor,
         label: String(incomingAnchor.label || prop.title).trim(),
       },
       roads: Array.isArray(incomingGeo.roads) ? incomingGeo.roads : [],
       parks: Array.isArray(incomingGeo.parks) ? incomingGeo.parks : [],
       amenities: Array.isArray(incomingGeo.amenities) ? incomingGeo.amenities : [],
+      boundaryPolygon: Array.isArray(incomingGeo.boundaryPolygon) ? incomingGeo.boundaryPolygon : null,
+      referencePoints: Array.isArray(incomingGeo.referencePoints) ? incomingGeo.referencePoints : [],
+      calibration: incomingGeo.calibration || null,
       ventureBounds: incomingGeo.ventureBounds || prop.ventureGeo?.ventureBounds || null,
       sourceType: String(incomingGeo.sourceType || 'geojson'),
       sourceName: String(incomingGeo.sourceName || 'Uploaded GeoJSON Layout'),

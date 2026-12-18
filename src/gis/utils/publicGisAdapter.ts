@@ -114,6 +114,11 @@ export function mapPublicPlotRecordsToGis(plots: PlotRecord[] = []): GisPlot[] {
         centroid: p.centroid || null,
         isRealGeoCRS: Boolean(p.isRealGeoCRS),
         render3D: p.render3D as GisPlot['render3D'],
+        plotId: p.plotId || '',
+        blockId: p.blockId || '',
+        blockColor: p.blockColor || '',
+        geometrySource: p.geometrySource || '',
+        geometryAccuracy: p.geometryAccuracy || '',
       };
     });
 }
@@ -129,7 +134,11 @@ export function resolveVentureAnchor(
   return {
     lat,
     lng,
-    bearingDeg: 0,
+    bearingDeg: Number.isFinite(a?.bearingDeg) ? Number(a!.bearingDeg) : 0,
+    scaleFactor:
+      Number.isFinite(a?.scaleFactor) && Number(a!.scaleFactor) >= 0.5 && Number(a!.scaleFactor) <= 2.0
+        ? Number(a!.scaleFactor)
+        : 1.0,
     label: a?.label || fallbackLabel,
   };
 }

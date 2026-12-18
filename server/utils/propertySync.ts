@@ -169,6 +169,11 @@ export function serializePublicProperty(
       basePlot.rawCoordinates = Array.isArray(pl.rawCoordinates) ? pl.rawCoordinates : [];
       basePlot.anchorCentroid = Array.isArray(pl.anchorCentroid) ? pl.anchorCentroid : null;
       basePlot.render3D = pl.render3D;
+      basePlot.plotId = pl.plotId || '';
+      basePlot.blockId = pl.blockId || '';
+      basePlot.blockColor = pl.blockColor || '';
+      basePlot.geometrySource = pl.geometrySource || '';
+      basePlot.geometryAccuracy = pl.geometryAccuracy || '';
     }
 
     return basePlot;
@@ -292,11 +297,15 @@ export function serializePublicProperty(
             lat: p.ventureGeo.anchor?.lat ?? p.mapIntegration?.latitude ?? 17.781,
             lng: p.ventureGeo.anchor?.lng ?? p.mapIntegration?.longitude ?? 83.344,
             bearingDeg: p.ventureGeo.anchor?.bearingDeg ?? 0,
+            scaleFactor: p.ventureGeo.anchor?.scaleFactor ?? 1.0,
             label: p.ventureGeo.anchor?.label || p.title,
           },
           roads: includeGisGeometry ? p.ventureGeo.roads || [] : [],
           parks: includeGisGeometry ? p.ventureGeo.parks || [] : [],
           amenities: includeGisGeometry ? p.ventureGeo.amenities || [] : [],
+          boundaryPolygon: includeGisGeometry ? p.ventureGeo.boundaryPolygon || null : null,
+          referencePoints: includeGisGeometry ? p.ventureGeo.referencePoints || [] : [],
+          calibration: includeGisGeometry ? p.ventureGeo.calibration || null : null,
           ventureBounds: includeGisGeometry ? p.ventureGeo.ventureBounds || null : null,
           sourceType: p.ventureGeo.sourceType || 'manual',
           sourceName: p.ventureGeo.sourceName || '',

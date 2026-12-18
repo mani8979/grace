@@ -63,24 +63,24 @@ export function PlotStatistics({
         <StatCard
           label="Available"
           value={available}
-          dotColor="#00C853"
-          accentClass="text-emerald-700"
+          dotColor="#FFF3B0"
+          accentClass="text-amber-800"
           isActive={activeFilter === 'available'}
           onClick={() => onSelectFilter('available')}
         />
         <StatCard
           label="Booked"
           value={booked}
-          dotColor="#FFD600"
-          accentClass="text-amber-700"
+          dotColor="#FB923C"
+          accentClass="text-orange-700"
           isActive={activeFilter === 'booked'}
           onClick={() => onSelectFilter('booked')}
         />
         <StatCard
           label="Sold / Reg."
           value={sold + registered}
-          dotColor="#F44336"
-          accentClass="text-red-700"
+          dotColor="#22C55E"
+          accentClass="text-emerald-700"
           isActive={activeFilter === 'sold'}
           onClick={() => onSelectFilter('sold')}
         />
@@ -92,7 +92,7 @@ export function PlotStatistics({
           <button
             type="button"
             onClick={() => onSelectFilter('reserved')}
-            className="admin-num font-bold text-orange-700 hover:underline cursor-pointer"
+            className="admin-num font-bold text-red-700 hover:underline cursor-pointer"
           >
             {reserved}
           </button>
@@ -114,27 +114,27 @@ export function PlotStatistics({
           <span>Inventory Availability</span>
           <span className="admin-num text-[#1264A0] font-semibold">{availPct}% Available</span>
         </div>
-        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden flex">
+        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden flex border border-slate-200/70">
           {total > 0 && (
             <>
               <div
-                style={{ width: `${(available / total) * 100}%`, backgroundColor: '#00C853' }}
+                style={{ width: `${(available / total) * 100}%`, backgroundColor: '#FDE047' }}
                 className="h-full transition-all duration-300"
               />
               <div
-                style={{ width: `${(booked / total) * 100}%`, backgroundColor: '#FFD600' }}
+                style={{ width: `${(booked / total) * 100}%`, backgroundColor: '#FB923C' }}
                 className="h-full transition-all duration-300"
               />
               <div
-                style={{ width: `${(reserved / total) * 100}%`, backgroundColor: '#FF9800' }}
+                style={{ width: `${(reserved / total) * 100}%`, backgroundColor: '#EF4444' }}
                 className="h-full transition-all duration-300"
               />
               <div
-                style={{ width: `${(sold / total) * 100}%`, backgroundColor: '#F44336' }}
+                style={{ width: `${(sold / total) * 100}%`, backgroundColor: '#22C55E' }}
                 className="h-full transition-all duration-300"
               />
               <div
-                style={{ width: `${(registered / total) * 100}%`, backgroundColor: '#2196F3' }}
+                style={{ width: `${(registered / total) * 100}%`, backgroundColor: '#3B82F6' }}
                 className="h-full transition-all duration-300"
               />
             </>

@@ -77,6 +77,9 @@ export function buildPlotsFeatureCollections(
         coordinates: coords,
       },
       properties: {
+        plotId: plot.plotId || '',
+        blockId: plot.blockId || '',
+        blockColor: plot.blockColor || '',
         plotNumber: plot.plotNumber,
         status: plot.status || 'available',
         selected: isSelected,
@@ -102,16 +105,22 @@ export function buildPlotsFeatureCollections(
         ? [baseCentroid[0] + dragPreviewDelta.dLng, baseCentroid[1] + dragPreviewDelta.dLat]
         : baseCentroid;
 
+    const compactDim = String(plot.dimensions || '').replace(/\s+/g, '');
+    const idPrefix = plot.plotId ? `${plot.plotId}` : plot.plotNumber;
     labelFeatures.push({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: centroid },
       properties: {
         plotNumber: plot.plotNumber,
+        plotId: idPrefix,
+        blockId: plot.blockId || '',
+        status: plot.status || 'available',
         hasOffer,
         shortLabel: hasOffer ? `${plot.plotNumber}\n★ ${compactOfferLabel}` : plot.plotNumber,
         detailLabel: hasOffer
-          ? `${plot.plotNumber}\n★ ${compactOfferLabel}\n${plot.areaSqYards ?? 0} ${areaUnitLabel}`
-          : `${plot.plotNumber}\n${plot.areaSqYards ?? 0} ${areaUnitLabel}`,
+          ? `${plot.plotNumber}\n★ ${compactOfferLabel}\n${compactDim || `${plot.areaSqYards ?? 0} ${areaUnitLabel}`}`
+          : `${plot.plotNumber}\n${compactDim || `${plot.areaSqYards ?? 0} ${areaUnitLabel}`}`,
+        debugLabel: `${idPrefix}${plot.blockId ? ` · ${plot.blockId}` : ''}\n${compactDim} (${plot.areaSqYards ?? 0} ${areaUnitLabel})`,
         selected: isSelected,
         dimmed: !isMatched,
       },
@@ -136,6 +145,7 @@ interface GeoJSONLayerProps {
   matchingPlotSet: Set<string> | null;
   isFilterActive: boolean;
   showRoute: boolean;
+  debugOverlay?: boolean;
   measurePoints?: [number, number][];
   measureMode?: 'distance' | 'area' | null;
   onSelectPlot?: (plotNumber: string) => void;
@@ -154,6 +164,7 @@ export default function GeoJSONLayer({
   matchingPlotSet,
   isFilterActive,
   showRoute,
+  debugOverlay = false,
   measurePoints = [],
   measureMode = null,
   onSelectPlot,
@@ -207,7 +218,7 @@ export default function GeoJSONLayer({
             minzoom: 8,
             paint: {
               'fill-color': '#1264A0',
-              'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.25, 13.5, 0.12, 16, 0.04],
+              'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.2, 13.5, 0.08, 16, 0.02],
             },
           });
         }
@@ -257,7 +268,7 @@ export default function GeoJSONLayer({
             source: 'venture-layout-src',
             filter: ['==', ['get', 'featureType'], 'road_union'],
             minzoom: 13.5,
-            paint: { 'line-color': '#e2e8f0', 'line-width': 2.2, 'line-opacity': 0.72 },
+            paint: { 'line-color': '#cbd5e1', 'line-width': 1.8, 'line-opacity': 0.85 },
           });
         }
 
@@ -268,7 +279,7 @@ export default function GeoJSONLayer({
             source: 'venture-layout-src',
             filter: ['==', ['get', 'featureType'], 'road_union'],
             minzoom: 13.5,
-            paint: { 'fill-color': '#1e293b', 'fill-opacity': 0.85 },
+            paint: { 'fill-color': '#181C22', 'fill-opacity': 0.96 },
           });
         }
 
@@ -344,12 +355,12 @@ export default function GeoJSONLayer({
               'fill-opacity': [
                 'case',
                 ['boolean', ['get', 'selected'], false],
-                0.56,
+                0.95,
                 ['boolean', ['get', 'hovered'], false],
-                0.52,
+                0.92,
                 ['boolean', ['get', 'dimmed'], false],
-                0.14,
-                0.38,
+                0.2,
+                0.84,
               ],
             },
           });
@@ -362,9 +373,92 @@ export default function GeoJSONLayer({
             source: 'venture-plots-src',
             minzoom: 13.5,
             paint: {
-              'line-color': 'rgba(255,255,255,0.9)',
+              'line-color': 'rgba(30,41,59,0.55)',
               'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 17, 1.15, 19.5, 1.6],
               'line-opacity': ['case', ['boolean', ['get', 'dimmed'], false], 0.28, 0.92],
+            },
+          });
+        }
+
+        if (!map.getLayer('venture-plots-block-outline')) {
+          map.addLayer({
+            id: 'venture-plots-block-outline',
+            type: 'line',
+            source: 'venture-plots-src',
+            filter: ['in', ['get', 'blockColor'], ['literal', ['orange', 'blue']]],
+            minzoom: 13.5,
+            paint: {
+              'line-color': [
+                'match',
+                ['get', 'blockColor'],
+                'orange',
+                '#EA580C',
+                'blue',
+                '#0284C7',
+                'rgba(255,255,255,0.9)',
+              ],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1.0, 17, 1.65, 19.5, 2.2],
+              'line-opacity': ['case', ['boolean', ['get', 'dimmed'], false], 0.35, 0.92],
+            },
+          });
+        }
+
+        if (!map.getLayer('venture-debug-ref-points')) {
+          map.addLayer({
+            id: 'venture-debug-ref-points',
+            type: 'circle',
+            source: 'venture-layout-src',
+            filter: ['in', ['get', 'featureType'], ['literal', ['reference_point', 'calibration_point_local', 'calibration_point_target']]],
+            layout: { visibility: debugOverlay ? 'visible' : 'none' },
+            paint: {
+              'circle-radius': 6,
+              'circle-color': [
+                'match',
+                ['get', 'featureType'],
+                'calibration_point_local',
+                '#F59E0B',
+                'calibration_point_target',
+                '#10B981',
+                '#EF4444',
+              ],
+              'circle-stroke-color': '#FFFFFF',
+              'circle-stroke-width': 2,
+            },
+          });
+        }
+
+        if (!map.getLayer('venture-debug-ref-labels')) {
+          map.addLayer({
+            id: 'venture-debug-ref-labels',
+            type: 'symbol',
+            source: 'venture-layout-src',
+            filter: ['in', ['get', 'featureType'], ['literal', ['reference_point', 'calibration_point_local', 'calibration_point_target']]],
+            layout: {
+              visibility: debugOverlay ? 'visible' : 'none',
+              'text-field': ['get', 'name'],
+              'text-size': 8.2,
+              'text-offset': [0, -1.3],
+              'text-allow-overlap': true,
+            },
+            paint: {
+              'text-color': '#FEF08A',
+              'text-halo-color': '#0F172A',
+              'text-halo-width': 1.8,
+            },
+          });
+        }
+
+        if (!map.getLayer('venture-debug-cal-links')) {
+          map.addLayer({
+            id: 'venture-debug-cal-links',
+            type: 'line',
+            source: 'venture-layout-src',
+            filter: ['==', ['get', 'featureType'], 'calibration_link'],
+            layout: { visibility: debugOverlay ? 'visible' : 'none' },
+            paint: {
+              'line-color': '#FDE047',
+              'line-width': 2,
+              'line-dasharray': [2, 2],
             },
           });
         }
@@ -456,7 +550,7 @@ export default function GeoJSONLayer({
             type: 'symbol',
             source: 'venture-plot-labels-src',
             filter: ['!=', ['get', 'hasOffer'], true],
-            minzoom: 15.6,
+            minzoom: 15.0,
             layout: {
               'text-field': [
                 'step',
@@ -465,16 +559,26 @@ export default function GeoJSONLayer({
                 18.2,
                 ['get', 'detailLabel'],
               ],
-              'text-size': ['interpolate', ['linear'], ['zoom'], 15.6, 9, 17.5, 11, 19.5, 12.5],
+              'text-size': ['interpolate', ['linear'], ['zoom'], 15.0, 8.5, 17.5, 11, 19.5, 12.5],
               'text-allow-overlap': false,
               'text-ignore-placement': false,
               'text-padding': 2,
               'text-line-height': 1.15,
             },
             paint: {
-              'text-color': '#ffffff',
-              'text-halo-color': '#0b1912',
-              'text-halo-width': 1.7,
+              'text-color': [
+                'case',
+                ['==', ['get', 'status'], 'available'],
+                '#0F172A',
+                '#FFFFFF',
+              ],
+              'text-halo-color': [
+                'case',
+                ['==', ['get', 'status'], 'available'],
+                '#FFFFFF',
+                '#0F172A',
+              ],
+              'text-halo-width': 1.9,
               'text-opacity': ['case', ['boolean', ['get', 'dimmed'], false], 0.35, 1],
             },
           });
@@ -635,10 +739,13 @@ export default function GeoJSONLayer({
                   ${offerDesc ? `<div style="font-size:10px;margin-top:1px;line-height:1.3;color:#92400E;">${offerDesc}</div>` : ''}
                 </div>`
               : '';
+            const blockBadge = props.blockId
+              ? `<span style="padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;background:${props.blockColor === 'orange' ? '#FFEDD5' : '#E0F2FE'};color:${props.blockColor === 'orange' ? '#9A3412' : '#075985'};">${escapeHtml(props.blockId)}</span>`
+              : '';
             const html = `
-              <div style="font-family:Inter,Manrope,system-ui,sans-serif;min-width:168px;max-width:240px;color:#0f172a;font-size:12px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;">
-                  <span>Plot ${escapeHtml(props.plotNumber)}</span>
+              <div style="font-family:Inter,Manrope,system-ui,sans-serif;min-width:176px;max-width:250px;color:#0f172a;font-size:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;">
+                  <span>Plot ${escapeHtml(props.plotNumber)} ${blockBadge}</span>
                   <span style="padding:1px 6px;border-radius:999px;font-size:10px;background:${statusMeta.color}22;color:#0f172a;border:1px solid ${statusMeta.color};">
                     ${statusMeta.label}
                   </span>
@@ -676,6 +783,30 @@ export default function GeoJSONLayer({
 
     safeAdd();
   }, [map, styleVersion]);
+
+  useEffect(() => {
+    if (!map || styleVersion === 0) return;
+    const vis = debugOverlay ? 'visible' : 'none';
+    for (const id of [
+      'venture-debug-ref-points',
+      'venture-debug-ref-labels',
+      'venture-debug-cal-links',
+    ]) {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, 'visibility', vis);
+      }
+    }
+    if (map.getLayer('venture-plot-numbers')) {
+      map.setLayoutProperty(
+        'venture-plot-numbers',
+        'text-field',
+        debugOverlay
+          ? ['get', 'debugLabel']
+          : ['step', ['zoom'], ['get', 'shortLabel'], 17.8, ['get', 'detailLabel']]
+      );
+      map.setLayoutProperty('venture-plot-numbers', 'text-allow-overlap', debugOverlay);
+    }
+  }, [map, styleVersion, debugOverlay]);
 
   useEffect(() => {
     return () => {

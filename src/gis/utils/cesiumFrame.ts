@@ -16,9 +16,11 @@ export function localXZToWGS84Cartesian(
   z: number,
   upMeters = 0,
   enuMatrix?: Matrix4 | null,
-  bearingDeg = 0
+  bearingDeg = 0,
+  scaleFactor = 1.0
 ): Cartesian3 {
   const mat = enuMatrix || buildEnuFrame(0, VIZAG_DEFAULT_ANCHOR);
-  const [east, north] = rotateLocalEN(x, -z, bearingDeg);
+  const s = Number.isFinite(scaleFactor) && scaleFactor > 0 ? scaleFactor : 1.0;
+  const [east, north] = rotateLocalEN(x * s, -z * s, bearingDeg);
   return Matrix4.multiplyByPoint(mat, new Cartesian3(east, north, upMeters), new Cartesian3());
 }

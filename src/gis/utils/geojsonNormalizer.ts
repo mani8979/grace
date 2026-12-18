@@ -12,7 +12,9 @@ import {
   ParsedVentureLayout,
   PlotStatusKey,
   VentureAmenity,
+  VentureCalibration,
   VenturePark,
+  VentureReferencePoint,
   VentureRoad,
 } from '../types';
 import { isPointInRing, isPointNearPolygons } from './geometryValidator';
@@ -133,7 +135,11 @@ export function localMetersToAnchorLngLat(
   const y0 = n0 * cosLat * sinLng;
   const z0 = n0 * (1 - WGS84_E2) * sinLat;
 
-  const [east, north] = rotateLocalEN(x, -z, anchor.bearingDeg || 0);
+  const scale =
+    Number.isFinite(anchor.scaleFactor) && Number(anchor.scaleFactor) > 0
+      ? Number(anchor.scaleFactor)
+      : 1.0;
+  const [east, north] = rotateLocalEN(x * scale, -z * scale, anchor.bearingDeg || 0);
   const px = x0 + -sinLng * east + -sinLat * cosLng * north;
   const py = y0 + cosLng * east + -sinLat * sinLng * north;
   const pz = z0 + cosLat * north;
@@ -355,6 +361,9 @@ export function buildAnchoredLayoutGeoJSON(
     roads = [],
     parks = [],
     amenities = [],
+    boundaryPolygon = null,
+    referencePoints = [],
+    calibration = null,
     ventureBounds = null,
     ventureName = 'Plotted Venture',
   }: {
@@ -362,6 +371,9 @@ export function buildAnchoredLayoutGeoJSON(
     roads?: VentureRoad[];
     parks?: VenturePark[];
     amenities?: VentureAmenity[];
+    boundaryPolygon?: number[][][] | null;
+    referencePoints?: VentureReferencePoint[];
+    calibration?: VentureCalibration | null;
     ventureBounds?: LocalBounds | null;
     ventureName?: string;
   },
@@ -369,7 +381,36 @@ export function buildAnchoredLayoutGeoJSON(
 ) {
   const features: any[] = [];
 
-  if (ventureBounds) {
+  if (Array.isArray(boundaryPolygon) && boundaryPolygon[0]?.length >= 4) {
+    const boundaryGeoCoords = localPolygonsToAnchorGeoJSON(
+      [boundaryPolygon],
+      'Polygon',
+      anchor
+    );
+    const bBounds = computeLocalBounds([boundaryPolygon[0]]);
+    const boundaryCenter = localMetersToAnchorLngLat(
+      [bBounds.centerX, bBounds.centerZ],
+      anchor
+    );
+    features.push({
+      type: 'Feature',
+      properties: {
+        featureType: 'venture_boundary',
+        name: ventureName,
+        plotCount: plots.length,
+        isIrregularBoundary: true,
+      },
+      geometry: { type: 'Polygon', coordinates: boundaryGeoCoords },
+    });
+    features.push({
+      type: 'Feature',
+      properties: {
+        featureType: 'venture_boundary_label',
+        name: `${ventureName} (${plots.length} Plots)`,
+      },
+      geometry: { type: 'Point', coordinates: boundaryCenter },
+    });
+  } else if (ventureBounds) {
     const boundaryRingLocal = buildVentureBoundaryLocalRing(ventureBounds, 9, 8);
     const boundaryGeoCoords = localPolygonsToAnchorGeoJSON(
       [[boundaryRingLocal]],
@@ -386,6 +427,7 @@ export function buildAnchoredLayoutGeoJSON(
         featureType: 'venture_boundary',
         name: ventureName,
         plotCount: plots.length,
+        isIrregularBoundary: false,
       },
       geometry: { type: 'Polygon', coordinates: boundaryGeoCoords },
     });
@@ -494,6 +536,55 @@ export function buildAnchoredLayoutGeoJSON(
     });
   }
 
+  for (const refPt of referencePoints || []) {
+    const coord = Array.isArray(refPt.geoLngLat) && refPt.geoLngLat.length === 2
+      ? refPt.geoLngLat
+      : localMetersToAnchorLngLat(refPt.position || [0, 0], anchor);
+    features.push({
+      type: 'Feature',
+      properties: {
+        featureType: 'reference_point',
+        refKind: refPt.refKind || 'reference',
+        name: refPt.name || 'Reference Point',
+        note: refPt.note || '',
+      },
+      geometry: { type: 'Point', coordinates: coord },
+    });
+  }
+
+  for (const cp of calibration?.controlPoints || []) {
+    if (!Array.isArray(cp.brochureLocalXZ)) continue;
+    const localGeo = localMetersToAnchorLngLat(cp.brochureLocalXZ, anchor);
+    features.push({
+      type: 'Feature',
+      properties: {
+        featureType: 'calibration_point_local',
+        cpId: cp.id,
+        name: cp.label,
+      },
+      geometry: { type: 'Point', coordinates: localGeo },
+    });
+    if (Array.isArray(cp.geoLngLat) && cp.geoLngLat.length === 2) {
+      features.push({
+        type: 'Feature',
+        properties: {
+          featureType: 'calibration_point_target',
+          cpId: cp.id,
+          name: `${cp.label} (Satellite)`,
+        },
+        geometry: { type: 'Point', coordinates: cp.geoLngLat },
+      });
+      features.push({
+        type: 'Feature',
+        properties: {
+          featureType: 'calibration_link',
+          cpId: cp.id,
+        },
+        geometry: { type: 'LineString', coordinates: [localGeo, cp.geoLngLat] },
+      });
+    }
+  }
+
   return { type: 'FeatureCollection', features };
 }
 
@@ -554,13 +645,28 @@ export function parseVentureGeoJSON(
   targetAnchor: GeoAnchor = VIZAG_DEFAULT_ANCHOR,
   ventureTitle = 'Plotted Venture'
 ): ParsedVentureLayout {
-  const origin = computeDatasetOrigin(geojson);
+  const rawMetaCal = geojson?.metadata?.calibration;
+  const computedOrigin = computeDatasetOrigin(geojson);
+  const origin: DatasetOrigin =
+    !computedOrigin.isSyntheticNearZero &&
+    rawMetaCal &&
+    Number.isFinite(Number(rawMetaCal.anchorLat)) &&
+    Number.isFinite(Number(rawMetaCal.anchorLng))
+      ? {
+          originLng: Number(rawMetaCal.anchorLng),
+          originLat: Number(rawMetaCal.anchorLat),
+          isSyntheticNearZero: false,
+          metersPerDegLng: 111319.49079 * Math.cos(Number(rawMetaCal.anchorLat) * DEG_TO_RAD),
+          metersPerDegLat: METERS_PER_DEG_LAT,
+        }
+      : computedOrigin;
   const effectiveAnchor: GeoAnchor = origin.isSyntheticNearZero
     ? targetAnchor
     : {
-        lng: origin.originLng,
-        lat: origin.originLat,
-        bearingDeg: targetAnchor.bearingDeg || 0,
+        lng: Number(rawMetaCal?.anchorLng ?? origin.originLng),
+        lat: Number(rawMetaCal?.anchorLat ?? origin.originLat),
+        bearingDeg: Number(rawMetaCal?.bearingDeg ?? targetAnchor.bearingDeg ?? 0),
+        scaleFactor: Number(rawMetaCal?.scaleFactor ?? targetAnchor.scaleFactor ?? 1.0),
         label: ventureTitle,
         isVisualizationAnchor: false,
       };
@@ -569,11 +675,13 @@ export function parseVentureGeoJSON(
   const roads: VentureRoad[] = [];
   const parks: VenturePark[] = [];
   const amenities: VentureAmenity[] = [];
+  const referencePoints: VentureReferencePoint[] = [];
+  let boundaryPolygon: number[][][] | undefined;
 
   for (const feature of extractGeoJsonFeatures(geojson)) {
     const props = feature.properties || {};
     const geomType = feature.geometry?.type;
-    const rawType = props.featureType ? String(props.featureType).toLowerCase().trim() : '';
+    const rawType = String(props.featureType || props.feature_type || '').toLowerCase().trim();
     const hasPlotKey = Boolean(
       props.plotNumber ||
         props.plotNo ||
@@ -623,11 +731,16 @@ export function parseVentureGeoJSON(
       const status = normalizeStatusKey(props.status || props.availabilityStatus);
 
       plots.push({
-        id: String(feature.id || plotNumber),
+        id: String(props.plotId || props.plot_id || feature.id || plotNumber),
+        plotId: String(props.plotId || props.plot_id || feature.id || plotNumber),
         plotNumber,
-        areaSqYards: Number(props.areaSqYards ?? props.plotSize ?? 200) || 200,
+        blockId: String(props.blockId || props.block_id || ''),
+        blockColor: String(props.blockColor || props.block_color || ''),
+        geometrySource: String(props.geometrySource || props.geometry_status || ''),
+        geometryAccuracy: String(props.geometryAccuracy || ''),
+        areaSqYards: Number(props.areaSqYards ?? props.area_sq_yards ?? props.plotSize ?? 200) || 200,
         unit: props.unit === 'sq. ft.' ? 'sq. ft.' : 'sq. yd.',
-        dimensions: String(props.dimensions || '40 x 45 ft'),
+        dimensions: String(props.dimensions || props.dimension_ft || '40 x 45 ft'),
         frontageFt: props.frontageFt ?? null,
         depthFt: props.depthFt ?? null,
         priceINR:
@@ -748,6 +861,27 @@ export function parseVentureGeoJSON(
           ? localMetersToAnchorLngLat(coords, effectiveAnchor)
           : feature.geometry.coordinates,
       });
+    } else if (featureType === 'venture_boundary' && feature.geometry?.type === 'Polygon') {
+      const localPolys = getPolygonRingsLocal(feature.geometry, origin);
+      if (localPolys[0]?.[0]?.length >= 4) {
+        boundaryPolygon = localPolys[0];
+      }
+    } else if (
+      (featureType === 'reference_point' || featureType === 'viewport_center') &&
+      feature.geometry?.type === 'Point'
+    ) {
+      const rawCoord = feature.geometry.coordinates as [number, number];
+      referencePoints.push({
+        id: String(feature.id || props.name || referencePoints.length),
+        name: String(props.name || 'Reference Point'),
+        refKind: String(props.refKind || featureType),
+        position: normalizeLngLatToLocal(rawCoord, origin),
+        geoLngLat: [rawCoord[0], rawCoord[1]],
+        note: String(props.note || ''),
+        distanceFromGooglePinM:
+          typeof props.distanceFromGooglePinM === 'number' ? props.distanceFromGooglePinM : undefined,
+        geometryAccuracy: String(props.geometryAccuracy || ''),
+      });
     }
   }
 
@@ -771,6 +905,24 @@ export function parseVentureGeoJSON(
     ventureBounds.centerZ = (ventureBounds.minZ + ventureBounds.maxZ) / 2;
   }
 
+  const parsedCalibration: VentureCalibration | null = rawMetaCal
+    ? {
+        anchorLat: Number(rawMetaCal.anchorLat ?? effectiveAnchor.lat),
+        anchorLng: Number(rawMetaCal.anchorLng ?? effectiveAnchor.lng),
+        bearingDeg: Number(rawMetaCal.bearingDeg ?? effectiveAnchor.bearingDeg ?? 0),
+        scaleFactor: Number(rawMetaCal.scaleFactor ?? effectiveAnchor.scaleFactor ?? 1.0),
+        isCalibrated: Boolean(rawMetaCal.isCalibrated),
+        accuracyLabel: String(rawMetaCal.accuracyLabel || 'approximate_uncalibrated'),
+        note: String(rawMetaCal.note || ''),
+        rmsErrorMeters:
+          typeof rawMetaCal.rmsErrorMeters === 'number' ? rawMetaCal.rmsErrorMeters : null,
+        controlPointPresets: Array.isArray(rawMetaCal.controlPointPresets)
+          ? rawMetaCal.controlPointPresets
+          : [],
+        controlPoints: Array.isArray(rawMetaCal.controlPoints) ? rawMetaCal.controlPoints : [],
+      }
+    : null;
+
   return {
     metadata: geojson?.metadata || {},
     ventureName: geojson?.name || ventureTitle,
@@ -778,6 +930,9 @@ export function parseVentureGeoJSON(
     roads,
     parks,
     amenities,
+    boundaryPolygon,
+    referencePoints,
+    calibration: parsedCalibration,
     ventureBounds,
     sourceAnchor: effectiveAnchor,
   };
