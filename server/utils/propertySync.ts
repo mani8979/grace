@@ -129,9 +129,18 @@ export function serializePublicProperty(
   const publicStatus =
     p.availabilityStatus === 'Sold Out' ? 'Sold Out' : p.developmentStatus;
 
-  const activeNonBlockedPlots = plots.filter(
-    (row) => !(row as IPlot).isArchived && (row as IPlot).availabilityStatus !== 'Blocked'
-  );
+  const activeNonBlockedPlots = plots
+    .filter(
+      (row) => !(row as IPlot).isArchived && (row as IPlot).availabilityStatus !== 'Blocked'
+    )
+    .slice()
+    .sort((a, b) =>
+      String((a as IPlot).plotNumber || '').localeCompare(
+        String((b as IPlot).plotNumber || ''),
+        undefined,
+        { numeric: true, sensitivity: 'base' }
+      )
+    );
 
   const visiblePlots = activeNonBlockedPlots.map((row) => {
     const pl = row as IPlot;

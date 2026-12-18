@@ -684,7 +684,15 @@ export function PropertyDetailPage() {
       specification: cleanPublicText(infra.specification),
     }))
     .filter((infra) => !isPlaceholderCopy(infra.specification));
-  const realPlotRows = project.plots.filter((p) => !isPlaceholderPlotRow(p.plotNo));
+  const realPlotRows = project.plots
+    .filter((p) => !isPlaceholderPlotRow(p.plotNo))
+    .slice()
+    .sort((a, b) =>
+      String(a.plotNo || '').localeCompare(String(b.plotNo || ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+    );
   const plotAvailabilities = Array.from(new Set(realPlotRows.map((p) => p.availability)));
   const visiblePlots =
     plotFilter === 'All'

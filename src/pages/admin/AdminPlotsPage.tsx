@@ -262,7 +262,13 @@ export function AdminPlotsPage() {
         apiRequest<{ plots: PlotRow[]; total: number }>(`/api/admin/plots?${qs.toString()}`),
         apiRequest<{ property: ParentPropertyInfo }>(`/api/admin/properties/${propertyId}`),
       ]);
-      setPlots(plotsRes.plots || []);
+      const sortedPlots = (plotsRes.plots || []).slice().sort((a, b) =>
+        String(a.plotNumber || '').localeCompare(String(b.plotNumber || ''), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        })
+      );
+      setPlots(sortedPlots);
       setTotal(plotsRes.total || 0);
       setParentProperty(propRes.property || null);
       setSelectedIds([]);
