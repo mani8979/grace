@@ -120,7 +120,8 @@ export default defineConfig(({ command }) => {
               !dep.includes('MapLibreMap') &&
               !dep.includes('HomeEarthViewport') &&
               !dep.includes('VenturePlotExplorer') &&
-              !dep.includes('maplibre-gl-worker')
+              !dep.includes('maplibre-gl-worker') &&
+              !dep.includes('pdf-viewer')
           ),
       },
       rollupOptions: {
@@ -130,6 +131,7 @@ export default defineConfig(({ command }) => {
             if (normalized.includes('vite/preload-helper') || normalized.includes('commonjsHelpers')) {
               return 'react-vendor';
             }
+            if (normalized.includes('/node_modules/pdfjs-dist/')) return 'pdf-viewer';
             if (normalized.includes('/node_modules/cesium/')) return 'gis-cesium';
             if (normalized.includes('/node_modules/maplibre-gl/')) return 'gis-maplibre';
             if (
