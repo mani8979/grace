@@ -43,18 +43,18 @@ export function detectAmenityIconKey(label: string): ExplicitAmenityIconKey {
   if (/gate|portal|entrance|arch|club/.test(lower)) return 'building';
   if (/cctv|surveill|camera/.test(lower)) return 'camera';
   if (/secur|guard|compound|wall|fenc/.test(lower)) return 'shield';
-  if (/vaastu|survey|demarc|corner|orient/.test(lower)) return 'compass';
+  if (/vaasth?u|survey|demarc|corner|orient/.test(lower)) return 'compass';
   if (/perimeter/.test(lower)) return 'shield';
   if (/wifi|fiber|broadband|internet/.test(lower)) return 'wifi';
   if (/park.*car|parking|ev|charg/.test(lower)) return 'car';
-  if (/road|avenue|cc |concrete|blacktop|footpath|walkway|kerb|track|jog/.test(lower)) return 'route';
+  if (/park|green|tree|avenue\s*plant|plantation|landscape|garden|play/.test(lower)) return 'trees';
+  if (/road|avenue|cc |concrete|black\s*top|footpath|walkway|kerb|track|jog/.test(lower)) return 'route';
   if (/solar/.test(lower)) return 'sun';
   if (/power|electric|transformer|substation/.test(lower)) return 'zap';
   if (/light|street|lamp/.test(lower)) return 'lightbulb';
   if (/rain|harvest|lake|pond/.test(lower)) return 'waves';
   if (/water|drain|storm|sump|overhead|sewage/.test(lower)) return 'droplets';
-  if (/park|green|tree|avenue plant|landscape|garden|play/.test(lower)) return 'trees';
-  if (/approv|vmrda|muda|dtcp|rera|clear|title/.test(lower)) return 'badge';
+  if (/approv|vmrda|muda|dtcp|rera|clear|title|spot\s*reg|registr/.test(lower)) return 'badge';
   if (/community|recreation|wellness|hall|gym|fit/.test(lower)) return 'sparkles';
   return 'check';
 }

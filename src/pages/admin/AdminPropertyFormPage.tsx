@@ -22,7 +22,6 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
-import { useAdminAuth } from '../../admin/AdminAuthContext';
 import { useSiteData } from '../../context/SiteDataContext';
 import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import { usePageMeta } from '../../utils/usePageMeta';
@@ -47,7 +46,6 @@ import {
   adminBtnSecondaryCls,
   adminCardCls,
   adminInputCls,
-  adminSubCardCls,
 } from '../../admin/components/AdminUI';
 
 interface GalleryItem {
@@ -103,7 +101,6 @@ export function AdminPropertyFormPage() {
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const { user } = useAdminAuth();
   const { refreshSiteData } = useSiteData();
 
   usePageMeta({
@@ -566,8 +563,6 @@ export function AdminPropertyFormPage() {
   const youtubeInvalid = Boolean(form.youtubeVideoUrl.trim()) && !parsedYouTube;
   const mapsLinkInvalid =
     Boolean(form.googleMapsLink.trim()) && !isValidGoogleMapsUrl(form.googleMapsLink);
-  const mapsEmbedInvalid =
-    Boolean(form.googleMapsEmbedUrl.trim()) && !isValidGoogleMapsUrl(form.googleMapsEmbedUrl);
 
   const trimStr = (val: unknown) =>
     typeof val === 'string' ? val.trim() : val === null || val === undefined ? '' : String(val).trim();
@@ -806,7 +801,6 @@ export function AdminPropertyFormPage() {
     return <AdminLoadingState label="Loading property editor..." />;
   }
 
-  const canVerifyApproval = user?.role === 'Super Admin' || user?.role === 'Admin';
   const inputCls = adminInputCls;
   const feedbackBanner = error
     ? { type: 'err' as const, text: error }
@@ -1193,7 +1187,7 @@ export function AdminPropertyFormPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Price / Range Display</label>
             <input
@@ -1243,16 +1237,6 @@ export function AdminPropertyFormPage() {
                 className={inputCls}
               />
             </div>
-          </div>
-          <div>
-            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Google Maps Embed URL</label>
-            <input
-              type="url"
-              value={form.googleMapsEmbedUrl}
-              onChange={(e) => setForm((p) => ({ ...p, googleMapsEmbedUrl: e.target.value }))}
-              placeholder="https://www.google.com/maps/embed?..."
-              className={inputCls}
-            />
           </div>
         </div>
       </section>
@@ -1914,11 +1898,6 @@ export function AdminPropertyFormPage() {
                   Enter a valid Google Maps link (google.com/maps, maps.google.com, or maps.app.goo.gl).
                 </p>
               )}
-              {mapsEmbedInvalid && (
-                <p className="text-[12px] font-medium text-red-700">
-                  Google Maps Embed URL in Section 2 must be a valid Google Maps URL.
-                </p>
-              )}
               {form.googleMapsLink && !mapsLinkInvalid && (
                 <a
                   href={form.googleMapsLink}
@@ -2455,63 +2434,6 @@ export function AdminPropertyFormPage() {
               </div>
             )}
           </div>
-        </div>
-
-        {/* Verified Approval Box */}
-        <div className={`${adminSubCardCls} border-l-4 border-l-[#32A5E8] space-y-3`}>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#12345A]">
-            Regulatory Approvals (Explicit Admin Confirmation Only)
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Authority</label>
-              <input
-                type="text"
-                value={form.approvalAuthority}
-                onChange={(e) => setForm((p) => ({ ...p, approvalAuthority: e.target.value }))}
-                placeholder="e.g. VMRDA / DTCP / RERA"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">
-                Verification Status
-              </label>
-              <select
-                value={form.approvalVerificationStatus}
-                disabled={!canVerifyApproval}
-                onChange={(e) =>
-                  setForm((p) => ({
-                    ...p,
-                    approvalVerificationStatus: e.target.value as 'Details Coming Soon' | 'Verified',
-                  }))
-                }
-                className={inputCls}
-              >
-                <option value="Details Coming Soon">Details Coming Soon</option>
-                {canVerifyApproval && <option value="Verified">Verified</option>}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">
-                Official Approval Number
-              </label>
-              <input
-                type="text"
-                value={form.approvalNumber}
-                onChange={(e) => setForm((p) => ({ ...p, approvalNumber: e.target.value }))}
-                placeholder="Required if Verified"
-                className={inputCls}
-              />
-            </div>
-          </div>
-          <input
-            type="text"
-            placeholder="Verification disclosure note"
-            value={form.approvalNote}
-            onChange={(e) => setForm((p) => ({ ...p, approvalNote: e.target.value }))}
-            className={inputCls}
-          />
         </div>
 
         {/* SEO */}

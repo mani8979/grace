@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   ArrowLeft,
   ArrowRight,
-  Compass,
   Maximize2,
   Loader2,
   AlertCircle,
@@ -21,6 +20,7 @@ import {
   Check,
   Tag,
   X,
+  Eye,
 } from 'lucide-react';
 import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
@@ -39,6 +39,7 @@ import {
 } from '../gis/types';
 import { useSiteData } from '../context/SiteDataContext';
 import { LightboxModal, LightboxImage } from '../components/LightboxModal';
+import { BrochurePreviewModal } from '../components/BrochurePreviewModal';
 import { BeforeAfterShowcase } from '../components/BeforeAfterShowcase';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useWhatsApp } from '../components/WhatsAppWidget';
@@ -259,6 +260,7 @@ export function PropertyDetailPage() {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [lightboxCustomImages, setLightboxCustomImages] = useState<LightboxImage[] | null>(null);
   const [downloadingBrochure, setDownloadingBrochure] = useState(false);
+  const [brochurePreviewOpen, setBrochurePreviewOpen] = useState(false);
   const [brochureError, setBrochureError] = useState<string | null>(null);
   const [brochurePendingNotice, setBrochurePendingNotice] = useState(false);
   const [toolbarNotice, setToolbarNotice] = useState<'brochure' | 'video' | null>(null);
@@ -285,6 +287,7 @@ export function PropertyDetailPage() {
     setPlotFilter('All');
     setPlotDisplayLimit(PLOT_REGISTER_BATCH);
     setBrochurePendingNotice(false);
+    setBrochurePreviewOpen(false);
     setToolbarNotice(null);
     setLandSharedFeedback(null);
     setLightboxIdx(null);
@@ -360,12 +363,6 @@ export function PropertyDetailPage() {
     }, 120);
     return () => clearTimeout(t);
   }, [shouldAutoScrollToGis, gisLoading, project?.slug]);
-
-  const hasInteractiveGisMap = Boolean(
-    project?.hasInteractiveLayout ||
-      project?.ventureGeo?.enabled ||
-      (project?.plots || []).some((p) => p.plotNo !== 'Pending Release')
-  );
 
   const loadInteractiveGis = async (scrollIntoView = false) => {
     if (!project) return;
@@ -610,7 +607,8 @@ export function PropertyDetailPage() {
 
   const handleToolbarBrochureClick = () => {
     if (hasBrochure) {
-      void handleDownloadBrochure();
+      setBrochureError(null);
+      setBrochurePreviewOpen(true);
       return;
     }
     setToolbarNotice((prev) => (prev === 'brochure' ? null : 'brochure'));
@@ -834,35 +832,34 @@ export function PropertyDetailPage() {
             className="rounded-2xl border border-[#E2E8EF] bg-[#F5F7FA] p-2.5 sm:p-3 shadow-xs"
           >
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:flex xl:flex-nowrap gap-2.5">
-              {/* 1. Download Brochure */}
+              {/* 1. Preview & Download Brochure */}
               {hasBrochure ? (
                 <div className="xl:flex-[1.2] flex min-h-[48px] overflow-hidden rounded-xl border border-[#176BA0]/30 bg-white shadow-xs">
                   <button
                     type="button"
-                    disabled={downloadingBrochure}
+                    data-testid="preview-brochure-btn"
                     onClick={handleToolbarBrochureClick}
+                    title={`Preview ${brochureDownloadFilename} before downloading`}
+                    className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 px-3 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold text-[#173B70] hover:bg-[#173B70] hover:text-white transition-colors duration-200 cursor-pointer"
+                  >
+                    <Eye className="w-4 h-4 shrink-0" />
+                    <span className="whitespace-nowrap">View Brochure</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="direct-download-brochure-btn"
+                    disabled={downloadingBrochure}
+                    onClick={() => void handleDownloadBrochure()}
                     title={`Download ${brochureDownloadFilename}`}
-                    className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 px-3 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold text-[#173B70] hover:bg-[#173B70] hover:text-white transition-colors duration-200 cursor-pointer disabled:opacity-70"
+                    aria-label={`Download ${brochureDownloadFilename}`}
+                    className="inline-flex shrink-0 items-center justify-center gap-1 border-l border-[#E2E8EF] px-3 font-heading text-[12px] font-semibold text-[#176BA0] hover:bg-[#DDF5FA] hover:text-[#173B70] transition-colors cursor-pointer disabled:opacity-70"
                   >
                     {downloadingBrochure ? (
                       <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
                     ) : (
                       <FileDown className="w-4 h-4 shrink-0" />
                     )}
-                    <span className="whitespace-nowrap">
-                      {downloadingBrochure ? 'Downloading...' : 'Download Brochure'}
-                    </span>
                   </button>
-                  <a
-                    href={brochureViewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Preview brochure PDF in new tab"
-                    aria-label="Preview brochure PDF in new tab"
-                    className="inline-flex shrink-0 items-center justify-center gap-1 border-l border-[#E2E8EF] px-3 font-heading text-[12px] font-semibold text-[#176BA0] hover:bg-[#DDF5FA] hover:text-[#173B70] transition-colors"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                  </a>
                 </div>
               ) : (
                 <button
@@ -1848,57 +1845,18 @@ export function PropertyDetailPage() {
                       ))}
                     </ul>
 
-                    <div className="rounded-2xl bg-[#F5F7FA] border border-[#E2E8EF] p-4 sm:p-5 space-y-3.5">
-                      <div className="space-y-1 text-[13px]">
-                        <p className="font-heading font-semibold text-[#173B70]">
-                          Verified Location &amp; Map Navigation
-                        </p>
-                        {hasInteractiveGisMap ||
-                        (typeof project.mapIntegration.latitude === 'number' &&
-                          typeof project.mapIntegration.longitude === 'number') ? (
-                          <p className="text-[#55565A]">
-                            Anchor: {publicVentureAnchor.lat.toFixed(6)}° N,{' '}
-                            {publicVentureAnchor.lng.toFixed(6)}° E · {cleanRegionSummary}
-                          </p>
-                        ) : (
-                          <p className="text-[#55565A]">{cleanRegionSummary}</p>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap gap-2.5">
-                        {validGoogleMapsLink && (
-                          <a
-                            href={validGoogleMapsLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#176BA0]/35 hover:bg-[#DDF5FA] px-4 py-2 font-heading text-[12.5px] font-semibold text-[#173B70] transition-colors"
-                          >
-                            <MapPin className="w-3.5 h-3.5 text-[#176BA0]" />
-                            <span>Open in Google Maps</span>
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => loadInteractiveGis(true)}
-                          className="inline-flex items-center gap-2 rounded-xl bg-[#176BA0] hover:bg-[#173B70] px-4 py-2 font-heading text-[12.5px] font-semibold text-white transition-colors cursor-pointer"
-                        >
-                          <Compass className="w-3.5 h-3.5 text-[#DDF5FA]" />
-                          <span>Explore 2D / 3D Map</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {project.mapIntegration.googleMapsEmbedUrl && (
-                      <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-[#E2E8EF]">
-                        <iframe
-                          title={`${project.title} Location Map`}
-                          src={project.mapIntegration.googleMapsEmbedUrl}
-                          className="w-full h-full border-0"
-                          loading="lazy"
-                          referrerPolicy="no-referrer-when-downgrade"
-                        />
-                      </div>
-                    )}
+                    {project.mapIntegration.googleMapsEmbedUrl &&
+                      /google\.com\/maps\/embed/i.test(project.mapIntegration.googleMapsEmbedUrl) && (
+                        <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-[#E2E8EF]">
+                          <iframe
+                            title={`${project.title} Location Map`}
+                            src={project.mapIntegration.googleMapsEmbedUrl}
+                            className="w-full h-full border-0"
+                            loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
+                          />
+                        </div>
+                      )}
                   </div>
                 </ScrollReveal>
 
@@ -1963,27 +1921,30 @@ export function PropertyDetailPage() {
                   <>
                     <button
                       type="button"
-                      disabled={downloadingBrochure}
-                      onClick={handleDownloadBrochure}
-                      className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#176BA0] hover:bg-[#173B70] px-7 py-3.5 font-heading text-[14px] font-semibold text-white shadow-sm transition-colors cursor-pointer disabled:opacity-70"
+                      data-testid="bottom-preview-brochure-btn"
+                      onClick={() => {
+                        setBrochureError(null);
+                        setBrochurePreviewOpen(true);
+                      }}
+                      className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#176BA0] hover:bg-[#173B70] px-7 py-3.5 font-heading text-[14px] font-semibold text-white shadow-sm transition-colors cursor-pointer"
                     >
-                      {downloadingBrochure ? (
-                        <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
-                      ) : (
-                        <FileDown className="w-4 h-4 shrink-0 text-[#DDF5FA]" />
-                      )}
-                      <span>{downloadingBrochure ? 'Downloading Brochure...' : 'Download Brochure'}</span>
+                      <Eye className="w-4 h-4 shrink-0 text-[#DDF5FA]" />
+                      <span>Preview PDF Brochure</span>
                     </button>
 
-                    <a
-                      href={brochureViewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#176BA0]/35 bg-[#F5F7FA] hover:bg-[#DDF5FA] px-5 py-3.5 font-heading text-[13.5px] font-semibold text-[#173B70] transition-colors"
+                    <button
+                      type="button"
+                      disabled={downloadingBrochure}
+                      onClick={handleDownloadBrochure}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#176BA0]/35 bg-[#F5F7FA] hover:bg-[#DDF5FA] px-5 py-3.5 font-heading text-[13.5px] font-semibold text-[#173B70] transition-colors cursor-pointer disabled:opacity-70"
                     >
-                      <ExternalLink className="w-4 h-4 text-[#176BA0]" />
-                      <span>Preview PDF</span>
-                    </a>
+                      {downloadingBrochure ? (
+                        <Loader2 className="w-4 h-4 shrink-0 animate-spin text-[#176BA0]" />
+                      ) : (
+                        <FileDown className="w-4 h-4 text-[#176BA0]" />
+                      )}
+                      <span>{downloadingBrochure ? 'Downloading...' : 'Download Brochure'}</span>
+                    </button>
                   </>
                 ) : (
                   <>
@@ -2059,6 +2020,16 @@ export function PropertyDetailPage() {
           setLightboxCustomImages(null);
         }}
         onChangeIndex={(next) => setLightboxIdx(next)}
+      />
+
+      <BrochurePreviewModal
+        open={brochurePreviewOpen}
+        title={project.title}
+        pdfUrl={brochureViewUrl}
+        downloading={downloadingBrochure}
+        error={brochureError}
+        onClose={() => setBrochurePreviewOpen(false)}
+        onDownload={() => void handleDownloadBrochure()}
       />
     </div>
   );
