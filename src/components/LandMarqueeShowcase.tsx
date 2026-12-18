@@ -4,6 +4,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from './ResponsivePicture';
 import { CloudOfferTag } from './CloudOfferTag';
+import { hasPropertyOrPlotOffer, sortPropertiesOfferFirst } from '../../lib/propertyOrder';
 
 interface LandShowcaseItem {
   id: string;
@@ -12,6 +13,7 @@ interface LandShowcaseItem {
   subtitle: string;
   tag: string;
   offerTag: string;
+  hasOffer: boolean;
   image: string;
   to: string;
 }
@@ -44,7 +46,7 @@ export function LandMarqueeShowcase() {
 
   const items: LandShowcaseItem[] = useMemo(
     () =>
-      properties.map((property, idx) => {
+      sortPropertiesOfferFirst(properties).map((property, idx) => {
         const locationLabel = property.location || property.corridorFilter || 'Visakhapatnam, AP';
         const subtitle = [locationLabel, property.category].filter(Boolean).join(' · ');
         const tag = property.developmentStatus || property.status || 'Planned Layout';
@@ -61,6 +63,7 @@ export function LandMarqueeShowcase() {
           : plotOfferCount > 0
             ? `${plotOfferCount} Plot ${plotOfferCount === 1 ? 'Offer' : 'Offers'}`
             : '';
+        const hasOffer = hasPropertyOrPlotOffer(property) || Boolean(offerTag);
         return {
           id: property.id || property.slug || `land-${idx}`,
           code: String(idx + 1).padStart(2, '0'),
@@ -68,6 +71,7 @@ export function LandMarqueeShowcase() {
           subtitle,
           tag,
           offerTag,
+          hasOffer,
           image: property.heroImage || fallbackImg,
           to: property.slug ? `/properties/${property.slug}` : '/properties',
         };
@@ -304,7 +308,7 @@ export function LandMarqueeShowcase() {
             <div
               ref={scrollerRef}
               onDragStart={(e) => e.preventDefault()}
-              className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="-mx-2.5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-2.5 py-6 sm:-mx-3 sm:gap-6 sm:px-3 sm:py-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               style={{
                 WebkitOverflowScrolling: 'touch',
                 touchAction: 'pan-x pan-y',
@@ -318,19 +322,45 @@ export function LandMarqueeShowcase() {
                     cardRefs.current[idx] = node;
                   }}
                   to={item.to}
-                  className="group relative h-[320px] w-[84vw] shrink-0 snap-start overflow-hidden rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] shadow-[0_12px_32px_rgba(22,75,120,0.08)] transition-all duration-300 hover:border-[#1264A0]/50 hover:shadow-[0_18px_42px_rgba(22,75,120,0.14)] sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px]"
+                  data-offer-card={item.hasOffer ? 'true' : 'false'}
+                  className={`group relative h-[320px] w-[84vw] shrink-0 snap-start overflow-hidden rounded-3xl transition-all duration-300 sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px] ${
+                    item.hasOffer
+                      ? 'border-[2.5px] border-[#F59E0B] bg-[#FFFDF5] ring-2 ring-[#FDE047]/80 ring-offset-2 ring-offset-white shadow-[0_0_28px_rgba(251,191,36,0.52),0_14px_34px_rgba(217,119,6,0.28)] hover:border-[#FDE047] hover:shadow-[0_0_40px_rgba(253,224,71,0.78),0_18px_42px_rgba(217,119,6,0.36)]'
+                      : 'border border-[#E2E8EF] bg-[#F7F9FB] shadow-[0_12px_32px_rgba(22,75,120,0.08)] hover:border-[#1264A0]/50 hover:shadow-[0_18px_42px_rgba(22,75,120,0.14)]'
+                  }`}
                 >
                   <ResponsivePicture
                     src={item.image}
                     alt={item.title}
                     sizes="(max-width: 640px) 84vw, (max-width: 1024px) 46vw, 440px"
                     loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                    className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05] ${
+                      item.hasOffer ? 'brightness-[1.06] contrast-[1.03] saturate-[1.06]' : ''
+                    }`}
                   />
+
+                  {item.hasOffer && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-[5] bg-[radial-gradient(circle_at_top_right,rgba(254,240,138,0.28),transparent_58%)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-[5] rounded-[21px] border border-[#FEF08A]/75 shadow-[inset_0_0_24px_rgba(253,224,71,0.28)]"
+                      />
+                    </>
+                  )}
 
                   {/* Top Badge Strip */}
                   <div className="absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
-                    <span className="rounded-full border border-[#E2E8EF] bg-white/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0] shadow-sm sm:text-[11px]">
+                    <span
+                      className={`rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shadow-sm sm:text-[11px] ${
+                        item.hasOffer
+                          ? 'border-[#FCD34D] bg-[#FFFBEB]/95 text-[#92400E]'
+                          : 'border-[#E2E8EF] bg-white/95 text-[#1264A0]'
+                      }`}
+                    >
                       {item.code} · {item.tag}
                     </span>
                     {item.offerTag && (

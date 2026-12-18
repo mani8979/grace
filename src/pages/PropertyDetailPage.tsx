@@ -1646,7 +1646,7 @@ export function PropertyDetailPage() {
                         className="group h-full min-h-[172px] rounded-2xl bg-white border border-[#E2E8EF] p-7 sm:p-8 flex flex-col items-center justify-center text-center gap-4 shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] hover:border-[#176BA0]/45 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(23,107,160,0.32)] transition-all duration-200"
                       >
                         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F7FA] border border-[#E2E8EF] text-[#173B70] group-hover:bg-[#DDF5FA]/70 group-hover:border-[#20B7D5]/45 group-hover:text-[#1264A0] transition-colors">
-                          <IconComponent className="w-7 h-7 stroke-[1.75]" />
+                          <IconComponent className="w-8 h-8 stroke-[1.7]" />
                         </div>
                         <h3 className="font-heading text-[15px] font-semibold text-[#202A35] leading-snug">
                           {displayAmenity}

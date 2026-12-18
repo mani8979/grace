@@ -120,6 +120,7 @@ export interface PropertyProject {
   developmentStatus?: 'Upcoming' | 'Ongoing' | 'Completed';
   availabilityStatus?: 'Available' | 'Limited Availability' | 'Sold Out' | 'Unavailable';
   featured: boolean;
+  displayOrder?: number | null;
   offerTag?: string;
   offerDetails?: string;
   heroImage: string;

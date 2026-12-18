@@ -6,6 +6,7 @@ import {
   mergeWebsiteSettings,
   WebsiteSettingsShape,
 } from '../../lib/websiteContentDefaults';
+import { sortPropertiesOfferFirst } from '../../lib/propertyOrder';
 
 export interface PublicTestimonial {
   id: string;
@@ -60,7 +61,9 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
         throw new Error(`Unable to fetch site records (${res.status})`);
       }
       const data = await res.json();
-      setProperties(Array.isArray(data.properties) ? data.properties : []);
+      setProperties(
+        Array.isArray(data.properties) ? sortPropertiesOfferFirst(data.properties) : []
+      );
       setSettings(mergeWebsiteSettings(data.settings || null));
       setTestimonials(Array.isArray(data.testimonials) ? data.testimonials : []);
     } catch (err) {

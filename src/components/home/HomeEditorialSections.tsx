@@ -4,7 +4,6 @@ import { ArrowRight, Clock, ExternalLink, Loader2, Mail, MapPin, MessageCircle, 
 import { siteConfig } from '../../config/siteConfig';
 import { useSiteData } from '../../context/SiteDataContext';
 import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
-import { OfferLandsSection } from './OfferLandsSection';
 import { useWhatsApp } from '../WhatsAppWidget';
 import { cleanPublicText } from '../../utils/cleanPublicCopy';
 import { ResponsivePicture } from '../ResponsivePicture';
@@ -76,10 +75,7 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
 
   return (
     <div className="relative z-10 bg-white">
-      {/* 1. Separate Offer Lands Section (shown below globe; on top of Land Showcase) */}
-      <OfferLandsSection />
-
-      {/* 2. Preserved Visakhapatnam Land Showcase */}
+      {/* 1. Visakhapatnam Land Showcase */}
       <div id="showcase" className="relative bg-[#05080D]">
         <LandMarqueeShowcase />
       </div>

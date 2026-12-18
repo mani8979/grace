@@ -168,6 +168,7 @@ export function AdminPropertyFormPage() {
     developmentStatus: 'Upcoming',
     availabilityStatus: 'Available',
     featured: false,
+    displayOrder: '',
     offerTag: '',
     offerDetails: '',
     isPublished: true,
@@ -250,6 +251,8 @@ export function AdminPropertyFormPage() {
           developmentStatus: String(p.developmentStatus || 'Upcoming'),
           availabilityStatus: String(p.availabilityStatus || 'Available'),
           featured: Boolean(p.featured),
+          displayOrder:
+            p.displayOrder !== null && p.displayOrder !== undefined ? String(p.displayOrder) : '',
           offerTag: String(p.offerTag ?? ''),
           offerDetails: String(p.offerDetails ?? ''),
           isPublished: p.isPublished !== undefined ? Boolean(p.isPublished) : true,
@@ -706,6 +709,7 @@ export function AdminPropertyFormPage() {
         developmentStatus: form.developmentStatus,
         availabilityStatus: form.availabilityStatus,
         featured: form.featured,
+        displayOrder: trimStr(form.displayOrder) === '' ? null : Number(form.displayOrder),
         offerTag: trimStr(form.offerTag).slice(0, 60),
         offerDetails: trimStr(form.offerDetails).slice(0, 600),
         isPublished: form.isPublished,
@@ -1032,6 +1036,27 @@ export function AdminPropertyFormPage() {
             />
             <span className="font-medium text-[#55565A]">Mark as Sample Concept Notice</span>
           </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div>
+            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">
+              Website Display Order (1 = First, higher = Later)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={99999}
+              step={1}
+              value={form.displayOrder}
+              onChange={(e) => setForm((p) => ({ ...p, displayOrder: e.target.value }))}
+              placeholder="Auto (lower numbers appear first)"
+              className={inputCls}
+            />
+            <p className="text-[11px] text-[#708198] mt-1">
+              Offer lands always display first on the website. Lower numbers appear earlier within Offer Lands or Standard Lands.
+            </p>
+          </div>
         </div>
 
         <div className="mt-4 rounded-2xl border border-[#E6A23C]/35 bg-[#E6A23C]/8 p-5 space-y-3">

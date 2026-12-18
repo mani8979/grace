@@ -1,27 +1,34 @@
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
 import {
-  BadgeCheck,
   Building2,
   Camera,
   Car,
   CheckCircle2,
   Compass,
-  Droplets,
   Home,
   Landmark,
   Layers,
-  Lightbulb,
   MapPin,
-  Route,
   Ruler,
   ShieldCheck,
   Sparkles,
   Sun,
-  Trees,
-  Waves,
   Wifi,
   Zap,
 } from 'lucide-react';
+import {
+  ApprovalSealSvg,
+  CompoundWallSvg,
+  DrainageSystemSvg,
+  EntranceGateSvg,
+  GymDumbbellSvg,
+  ParkGardenSvg,
+  RainWaterDropletSvg,
+  RoadAvenueSvg,
+  SecurityGuardSvg,
+  StreetLightSvg,
+  WaterTapSvg,
+} from '../components/AmenityCustomIcons';
 import {
   AMENITY_ICON_OPTIONS,
   detectAmenityIconKey,
@@ -30,20 +37,27 @@ import {
   type ExplicitAmenityIconKey,
 } from '../../lib/amenityIconKeys';
 
-export const AMENITY_ICON_COMPONENTS: Record<ExplicitAmenityIconKey, LucideIcon> = {
-  route: Route,
-  compass: Compass,
-  trees: Trees,
-  lightbulb: Lightbulb,
-  droplets: Droplets,
+export type AmenityIconComponent = ComponentType<{ className?: string }>;
+
+export const AMENITY_ICON_COMPONENTS: Record<ExplicitAmenityIconKey, AmenityIconComponent> = {
+  route: RoadAvenueSvg,
+  badge: ApprovalSealSvg,
+  security_guard: SecurityGuardSvg,
+  lightbulb: StreetLightSvg,
+  entrance_gate: EntranceGateSvg,
+  trees: ParkGardenSvg,
+  waves: RainWaterDropletSvg,
+  gym: GymDumbbellSvg,
+  droplets: DrainageSystemSvg,
+  water_supply: WaterTapSvg,
+  compound_wall: CompoundWallSvg,
   shield: ShieldCheck,
-  building: Building2,
-  badge: BadgeCheck,
-  sparkles: Sparkles,
+  compass: Compass,
   check: CheckCircle2,
+  building: Building2,
+  sparkles: Sparkles,
   zap: Zap,
   sun: Sun,
-  waves: Waves,
   wifi: Wifi,
   car: Car,
   camera: Camera,
@@ -63,7 +77,7 @@ export function resolveAmenityIconComponent(
   iconKey: AmenityIconKey | string | undefined,
   label: string
 ): {
-  Icon: LucideIcon;
+  Icon: AmenityIconComponent;
   resolvedKey: ExplicitAmenityIconKey;
   isAuto: boolean;
   iconLabel: string;

@@ -1,17 +1,22 @@
 export const AMENITY_ICON_OPTIONS = [
-  { key: 'route', label: 'Roads & Avenues' },
-  { key: 'compass', label: 'Boundary / Survey' },
-  { key: 'trees', label: 'Park & Greenery' },
-  { key: 'lightbulb', label: 'Street Lighting' },
-  { key: 'droplets', label: 'Water & Drainage' },
-  { key: 'shield', label: 'Security & Gate Wall' },
-  { key: 'building', label: 'Entrance Arch / Clubhouse' },
-  { key: 'badge', label: 'VMRDA / DTCP Approval' },
+  { key: 'route', label: 'CC / Avenue Roads' },
+  { key: 'badge', label: 'Approvals & Registration' },
+  { key: 'security_guard', label: '24x7 Security' },
+  { key: 'lightbulb', label: 'Designer Street Light' },
+  { key: 'entrance_gate', label: 'Entrance Gate / Arch' },
+  { key: 'trees', label: 'Parks & Gardens' },
+  { key: 'waves', label: 'Rain Water Harvesting' },
+  { key: 'gym', label: 'Space for GYM' },
+  { key: 'droplets', label: 'Drainage System' },
+  { key: 'water_supply', label: 'Water Supply Tap' },
+  { key: 'compound_wall', label: 'Compound Wall' },
+  { key: 'shield', label: 'Security Shield' },
+  { key: 'compass', label: '100% Vaasthu / Survey' },
+  { key: 'check', label: 'Clear Title / Verified' },
+  { key: 'building', label: 'Clubhouse / Complex' },
   { key: 'sparkles', label: 'Lifestyle & Amenities' },
-  { key: 'check', label: 'General Verified' },
-  { key: 'zap', label: 'Electricity / Underground Power' },
+  { key: 'zap', label: 'Electricity / Power' },
   { key: 'sun', label: 'Solar / Daylight' },
-  { key: 'waves', label: 'Rainwater / Water Body' },
   { key: 'wifi', label: 'Fiber / Connectivity' },
   { key: 'car', label: 'Parking / Access Drive' },
   { key: 'camera', label: 'CCTV Surveillance' },
@@ -40,21 +45,38 @@ export function normalizeAmenityIconKey(raw: unknown): AmenityIconKey {
 
 export function detectAmenityIconKey(label: string): ExplicitAmenityIconKey {
   const lower = String(label || '').toLowerCase();
-  if (/gate|portal|entrance|arch|club/.test(lower)) return 'building';
+  if (/gate|portal|entrance|arch|guarded\s*comm/.test(lower)) return 'entrance_gate';
+  if (/gym|fitness|workout|exercise|dumbbell|health\s*club/.test(lower)) return 'gym';
   if (/cctv|surveill|camera/.test(lower)) return 'camera';
-  if (/secur|guard|compound|wall|fenc/.test(lower)) return 'shield';
-  if (/vaasth?u|survey|demarc|corner|orient/.test(lower)) return 'compass';
-  if (/perimeter/.test(lower)) return 'shield';
+  if (/24\s*x\s*7|security|guard|watchman/.test(lower)) return 'security_guard';
+  if (/compound\s*wall|boundary\s*wall|precast\s*wall|wall|fenc|perimeter/.test(lower)) {
+    return 'compound_wall';
+  }
+  if (/shield|secur|protect/.test(lower)) return 'shield';
+  if (/vaasth?u|vastu|survey|demarc|corner|orient/.test(lower)) return 'compass';
+  if (
+    /road|avenue\s*road|cc\s*road|black\s*top|blacktop|footpath|walkway|kerb|track|jog|street\s*layout/.test(
+      lower
+    )
+  ) {
+    return 'route';
+  }
+  if (/light|street\s*lamp|lamp|lantern/.test(lower)) return 'lightbulb';
+  if (/rain|harvest|lake|pond/.test(lower)) return 'waves';
+  if (/water\s*supply|tap|drinking\s*water|overhead\s*tank|sump|pipeline|plumb/.test(lower)) {
+    return 'water_supply';
+  }
+  if (/drain|storm|sewage|culvert|gutter|water/.test(lower)) return 'droplets';
+  if (/park|garden|green|tree|avenue\s*plant|plantation|landscape|play|open[\s-]space/.test(lower)) {
+    return 'trees';
+  }
+  if (/approv|hmda|vmrda|muda|dtcp|rera|spot\s*reg|registr/.test(lower)) return 'badge';
+  if (/clear\s*title|title/.test(lower)) return 'check';
   if (/wifi|fiber|broadband|internet/.test(lower)) return 'wifi';
-  if (/park.*car|parking|ev|charg/.test(lower)) return 'car';
-  if (/park|green|tree|avenue\s*plant|plantation|landscape|garden|play/.test(lower)) return 'trees';
-  if (/road|avenue|cc |concrete|black\s*top|footpath|walkway|kerb|track|jog/.test(lower)) return 'route';
+  if (/parking|car\b|ev\b|charg/.test(lower)) return 'car';
   if (/solar/.test(lower)) return 'sun';
   if (/power|electric|transformer|substation/.test(lower)) return 'zap';
-  if (/light|street|lamp/.test(lower)) return 'lightbulb';
-  if (/rain|harvest|lake|pond/.test(lower)) return 'waves';
-  if (/water|drain|storm|sump|overhead|sewage/.test(lower)) return 'droplets';
-  if (/approv|vmrda|muda|dtcp|rera|clear|title|spot\s*reg|registr/.test(lower)) return 'badge';
-  if (/community|recreation|wellness|hall|gym|fit/.test(lower)) return 'sparkles';
+  if (/club\s*house|clubhouse|building|complex/.test(lower)) return 'building';
+  if (/community|recreation|wellness|hall/.test(lower)) return 'sparkles';
   return 'check';
 }

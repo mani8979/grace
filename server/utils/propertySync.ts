@@ -3,6 +3,7 @@ import { Property, IProperty } from '../models/Property.js';
 import { Plot, IPlot } from '../models/Plot.js';
 import { computeRingBounds } from './plotGeometry.js';
 import { normalizeAmenityIconKey } from '../../lib/amenityIconKeys.js';
+import { normalizeDisplayOrder } from '../../lib/propertyOrder.js';
 
 export function slugifyText(text: string): string {
   return text
@@ -208,6 +209,7 @@ export function serializePublicProperty(
     developmentStatus: p.developmentStatus,
     availabilityStatus: p.availabilityStatus,
     featured: Boolean(p.featured),
+    displayOrder: normalizeDisplayOrder(p.displayOrder),
     offerTag: p.offerTag || '',
     offerDetails: p.offerDetails || '',
     heroImage: p.heroImage,

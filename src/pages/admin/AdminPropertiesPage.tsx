@@ -16,6 +16,10 @@ import {
   Tag,
   Building2,
   RotateCw,
+  ArrowUp,
+  ArrowDown,
+  ChevronsUp,
+  ChevronsDown,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
@@ -52,6 +56,12 @@ interface AdminPropertyRow {
     soldCount: number;
   };
   offerTag?: string;
+  displayOrder?: number | null;
+  websiteSlot?: number | null;
+  hasEffectiveOffer?: boolean;
+  hasPlotOffer?: boolean;
+  groupIndex?: number;
+  groupTotal?: number;
   developmentStatus: string;
   availabilityStatus: string;
   featured: boolean;
@@ -81,7 +91,7 @@ export function AdminPropertiesPage() {
   const [devStatusFilter, setDevStatusFilter] = useState('All');
   const [availFilter, setAvailFilter] = useState('All');
   const [archivedView, setArchivedView] = useState<'false' | 'true'>('false');
-  const [sort, setSort] = useState<'newest' | 'oldest' | 'updated'>('newest');
+  const [sort, setSort] = useState<'order' | 'newest' | 'oldest' | 'updated'>('order');
 
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -139,7 +149,24 @@ export function AdminPropertiesPage() {
     setCategoryFilter('All');
     setDevStatusFilter('All');
     setAvailFilter('All');
-    setSort('newest');
+    setSort('order');
+  };
+
+  const handleReorder = async (row: AdminPropertyRow, action: 'first' | 'up' | 'down' | 'last') => {
+    setBusyId(row._id);
+    setFeedback(null);
+    try {
+      const res = await apiRequest<{ message: string }>('/api/admin/properties/reorder', {
+        method: 'PUT',
+        body: JSON.stringify({ propertyId: row._id, action }),
+      });
+      setFeedback({ type: 'ok', text: res.message || 'Property order updated.' });
+      await fetchProperties(page);
+    } catch (err) {
+      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Reorder failed.' });
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleDuplicate = async (row: AdminPropertyRow) => {
@@ -352,10 +379,11 @@ export function AdminPropertiesPage() {
 
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value as 'newest' | 'oldest' | 'updated')}
+              onChange={(e) => setSort(e.target.value as 'order' | 'newest' | 'oldest' | 'updated')}
               aria-label="Sort properties"
               className={`${adminSelectCls} px-2.5`}
             >
+              <option value="order">Website Order</option>
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
               <option value="updated">Updated</option>
@@ -388,6 +416,29 @@ export function AdminPropertiesPage() {
         </div>
       ) : (
         <>
+          {/* Order Guidance Banner */}
+          {archivedView === 'false' && (
+            <div className="rounded-2xl border border-[#F59E0B]/30 bg-[#FFFBEB] px-4 py-3 text-[12.5px] text-[#78350F] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Tag className="w-4 h-4 text-[#D97706] shrink-0" />
+                <span>
+                  <strong className="font-semibold">Website Display Order:</strong> Offer lands appear
+                  first with a bright gold border, followed by Standard lands. Use{' '}
+                  <strong>First / Up / Down / Last</strong> to control which lands show first or last.
+                </span>
+              </div>
+              {sort !== 'order' && (
+                <button
+                  type="button"
+                  onClick={() => setSort('order')}
+                  className="text-[12px] font-semibold text-[#1677C8] hover:underline cursor-pointer"
+                >
+                  View Website Sequence →
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Desktop Table View (hidden on small screens & when Cards mode selected) */}
           {viewMode === 'table' && (
             <div className={`${adminCardCls} hidden md:block overflow-hidden`}>
@@ -395,6 +446,9 @@ export function AdminPropertiesPage() {
                 <table className="w-full text-left border-collapse text-[13px]">
                   <thead>
                     <tr className="bg-[#F4F7FB] border-b border-[#E4EAF1] text-[11px] uppercase tracking-wider text-[#708198]">
+                      {archivedView === 'false' && (
+                        <th className="py-3.5 pl-5 pr-2 font-semibold">Order</th>
+                      )}
                       <th className="py-3.5 px-5 font-semibold">Project</th>
                       <th className="py-3.5 px-3 font-semibold">Location &amp; Category</th>
                       <th className="py-3.5 px-3 font-semibold">Plots</th>
@@ -406,13 +460,94 @@ export function AdminPropertiesPage() {
                   </thead>
                   <tbody className="divide-y divide-[#E4EAF1]">
                     {items.map((row) => (
-                      <tr key={row._id} className="hover:bg-[#F4F7FB]/65 transition-colors">
+                      <tr
+                        key={row._id}
+                        className={`transition-colors ${
+                          row.hasEffectiveOffer
+                            ? 'bg-[#FFFDF5]/70 hover:bg-[#FEF3C7]/45'
+                            : 'hover:bg-[#F4F7FB]/65'
+                        }`}
+                      >
+                        {archivedView === 'false' && (
+                          <td className="py-3.5 pl-5 pr-2 whitespace-nowrap">
+                            <div className="flex flex-col gap-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`admin-num inline-flex items-center justify-center rounded-lg border px-2 py-0.5 text-[11px] font-bold ${
+                                    row.hasEffectiveOffer
+                                      ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]'
+                                      : 'border-[#E4EAF1] bg-[#F4F7FB] text-[#12345A]'
+                                  }`}
+                                >
+                                  #{row.websiteSlot ?? '—'}
+                                </span>
+                                {row.hasEffectiveOffer && (
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#B45309]">
+                                    Offer
+                                  </span>
+                                )}
+                              </div>
+                              <div className="inline-flex items-center gap-0.5">
+                                <button
+                                  type="button"
+                                  disabled={busyId === row._id || (row.groupIndex ?? 0) === 0}
+                                  onClick={() => handleReorder(row, 'first')}
+                                  title={
+                                    row.hasEffectiveOffer
+                                      ? 'Move First among Offer Lands'
+                                      : 'Move First among Standard Lands (after Offer Lands)'
+                                  }
+                                  className={`${adminIconBtnCls} !w-6 !h-6 disabled:opacity-35`}
+                                >
+                                  <ChevronsUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyId === row._id || (row.groupIndex ?? 0) === 0}
+                                  onClick={() => handleReorder(row, 'up')}
+                                  title="Move Up"
+                                  className={`${adminIconBtnCls} !w-6 !h-6 disabled:opacity-35`}
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={
+                                    busyId === row._id ||
+                                    (row.groupIndex ?? 0) >= (row.groupTotal ?? 1) - 1
+                                  }
+                                  onClick={() => handleReorder(row, 'down')}
+                                  title="Move Down"
+                                  className={`${adminIconBtnCls} !w-6 !h-6 disabled:opacity-35`}
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={
+                                    busyId === row._id ||
+                                    (row.groupIndex ?? 0) >= (row.groupTotal ?? 1) - 1
+                                  }
+                                  onClick={() => handleReorder(row, 'last')}
+                                  title="Move Last"
+                                  className={`${adminIconBtnCls} !w-6 !h-6 disabled:opacity-35`}
+                                >
+                                  <ChevronsDown className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </td>
+                        )}
                         <td className="py-3.5 px-5">
                           <div className="flex items-center gap-3.5 min-w-[220px]">
                             <img
                               src={row.heroImage}
                               alt={row.title}
-                              className="w-16 h-11 rounded-xl object-cover border border-[#E4EAF1] shrink-0 bg-[#F4F7FB]"
+                              className={`w-16 h-11 rounded-xl object-cover shrink-0 bg-[#F4F7FB] ${
+                                row.hasEffectiveOffer
+                                  ? 'border-2 border-[#F59E0B] ring-1 ring-[#FDE047]'
+                                  : 'border border-[#E4EAF1]'
+                              }`}
                             />
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
@@ -438,6 +573,12 @@ export function AdminPropertiesPage() {
                                   <AdminBadge variant="warning">
                                     <Tag className="w-2.5 h-2.5" />
                                     {row.offerTag}
+                                  </AdminBadge>
+                                )}
+                                {!row.offerTag && row.hasPlotOffer && (
+                                  <AdminBadge variant="warning">
+                                    <Tag className="w-2.5 h-2.5" />
+                                    Plot Offer
                                   </AdminBadge>
                                 )}
                               </div>
@@ -563,7 +704,11 @@ export function AdminPropertiesPage() {
             {items.map((row) => (
               <div
                 key={row._id}
-                className={`${adminCardCls} overflow-hidden flex flex-col justify-between group hover:border-[#32A5E8]/70 transition-all`}
+                className={`${adminCardCls} overflow-hidden flex flex-col justify-between group transition-all ${
+                  row.hasEffectiveOffer
+                    ? '!border-2 !border-[#F59E0B] ring-2 ring-[#FDE047]/65 shadow-[0_0_24px_rgba(251,191,36,0.28)]'
+                    : 'hover:border-[#32A5E8]/70'
+                }`}
               >
                 <div>
                   <div className="relative aspect-[16/9] bg-[#F4F7FB] overflow-hidden">
@@ -573,6 +718,17 @@ export function AdminPropertiesPage() {
                       className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300"
                     />
                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                      {!row.isArchived && row.websiteSlot && (
+                        <span
+                          className={`admin-num inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold shadow ${
+                            row.hasEffectiveOffer
+                              ? 'border-[#FCD34D] bg-[#FFFBEB] text-[#92400E]'
+                              : 'border-white/80 bg-white/95 text-[#12345A]'
+                          }`}
+                        >
+                          #{row.websiteSlot}
+                        </span>
+                      )}
                       <AdminBadge variant={getStatusBadgeVariant(row.developmentStatus)}>
                         {row.developmentStatus}
                       </AdminBadge>
@@ -580,10 +736,10 @@ export function AdminPropertiesPage() {
                         {row.isPublished ? 'Published' : 'Draft'}
                       </AdminBadge>
                     </div>
-                    {row.offerTag && (
+                    {(row.offerTag || row.hasPlotOffer) && (
                       <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#E6A23C] text-white px-2.5 py-0.5 text-[10.5px] font-bold shadow">
                         <Tag className="w-3 h-3" />
-                        {row.offerTag}
+                        {row.offerTag || 'Plot Offer'}
                       </span>
                     )}
                   </div>
@@ -645,6 +801,52 @@ export function AdminPropertiesPage() {
                       <Grid3X3 className="w-3.5 h-3.5" />
                       Plots
                     </Link>
+                    {!row.isArchived && (
+                      <div className="inline-flex items-center gap-0.5 ml-1">
+                        <button
+                          type="button"
+                          disabled={busyId === row._id || (row.groupIndex ?? 0) === 0}
+                          onClick={() => handleReorder(row, 'first')}
+                          title="Move First"
+                          className={`${adminIconBtnCls} !w-7 !h-7 disabled:opacity-35`}
+                        >
+                          <ChevronsUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === row._id || (row.groupIndex ?? 0) === 0}
+                          onClick={() => handleReorder(row, 'up')}
+                          title="Move Up"
+                          className={`${adminIconBtnCls} !w-7 !h-7 disabled:opacity-35`}
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            busyId === row._id ||
+                            (row.groupIndex ?? 0) >= (row.groupTotal ?? 1) - 1
+                          }
+                          onClick={() => handleReorder(row, 'down')}
+                          title="Move Down"
+                          className={`${adminIconBtnCls} !w-7 !h-7 disabled:opacity-35`}
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            busyId === row._id ||
+                            (row.groupIndex ?? 0) >= (row.groupTotal ?? 1) - 1
+                          }
+                          onClick={() => handleReorder(row, 'last')}
+                          title="Move Last"
+                          className={`${adminIconBtnCls} !w-7 !h-7 disabled:opacity-35`}
+                        >
+                          <ChevronsDown className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5">

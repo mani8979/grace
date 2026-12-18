@@ -519,15 +519,24 @@ export function PropertyPortfolioGallery({
           const availability = getAvailabilityBadge(prop);
           const totalPlots = prop.plotStats?.totalCount ?? prop.totalPlots ?? 0;
           const availablePlots = prop.plotStats?.availableCount ?? 0;
+          const plotOfferCount = (prop.plots || []).filter((pl) =>
+            Boolean((pl.offerTag || '').trim() || (pl.offerDetails || '').trim())
+          ).length;
           const offerBadge =
             (prop.offerTag || '').trim() ||
-            (prop.offerDetails?.trim() ? 'Special Offer' : '');
+            (prop.offerDetails?.trim()
+              ? 'Special Offer'
+              : plotOfferCount > 0
+                ? `${plotOfferCount} Plot ${plotOfferCount === 1 ? 'Offer' : 'Offers'}`
+                : '');
+          const hasOffer = Boolean(offerBadge);
 
           return (
             <article
               key={slot.slotId}
               data-offset={slot.offset}
               data-slot-card="true"
+              data-offer-card={hasOffer ? 'true' : 'false'}
               onClick={
                 isCenter
                   ? (e) => {
@@ -536,10 +545,14 @@ export function PropertyPortfolioGallery({
                     }
                   : undefined
               }
-              className={`gallery-deck-card group overflow-hidden rounded-2xl border ${
-                isCenter
-                  ? 'cursor-pointer border-white/95 bg-white shadow-[0_32px_90px_-18px_rgba(8,15,28,0.62)]'
-                  : 'cursor-pointer border-white/25 bg-[#1B2532] shadow-[0_26px_64px_-20px_rgba(8,15,28,0.72)]'
+              className={`gallery-deck-card group overflow-hidden rounded-2xl ${
+                hasOffer
+                  ? isCenter
+                    ? 'cursor-pointer border-[2.5px] border-[#FBBF24] bg-white ring-2 ring-[#FDE047]/75 shadow-[0_0_36px_rgba(251,191,36,0.55),0_32px_90px_-18px_rgba(8,15,28,0.62)]'
+                    : 'cursor-pointer border-2 border-[#F59E0B]/85 bg-[#1B2532] ring-1 ring-[#FDE047]/55 shadow-[0_0_24px_rgba(251,191,36,0.4),0_26px_64px_-20px_rgba(8,15,28,0.72)]'
+                  : isCenter
+                    ? 'cursor-pointer border border-white/95 bg-white shadow-[0_32px_90px_-18px_rgba(8,15,28,0.62)]'
+                    : 'cursor-pointer border border-white/25 bg-[#1B2532] shadow-[0_26px_64px_-20px_rgba(8,15,28,0.72)]'
               }`}
             >
               {/* Top Editorial Info Panel (smoothly reveals when card settles into center slot 0) */}
@@ -623,7 +636,9 @@ export function PropertyPortfolioGallery({
                   sizes="(max-width: 1024px) 60vw, 520px"
                   loading={isCenter ? 'eager' : 'lazy'}
                   fetchPriority={isCenter ? 'high' : 'auto'}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045] motion-reduce:transition-none"
+                  className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045] motion-reduce:transition-none ${
+                    hasOffer ? 'brightness-[1.06] contrast-[1.03] saturate-[1.05]' : ''
+                  }`}
                 />
                 {slot.secondarySrc && (
                   <ResponsivePicture
@@ -803,7 +818,7 @@ export function PropertyPortfolioGallery({
         <div
           ref={mobileTrackRef}
           onScroll={handleMobileScroll}
-          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 pt-1"
+          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 py-4"
           style={{
             WebkitOverflowScrolling: 'touch',
             touchAction: 'pan-x pan-y',
@@ -816,22 +831,33 @@ export function PropertyPortfolioGallery({
             const availability = getAvailabilityBadge(prop);
             const totalPlots = prop.plotStats?.totalCount ?? prop.totalPlots ?? 0;
             const availablePlots = prop.plotStats?.availableCount ?? 0;
+            const plotOfferCount = (prop.plots || []).filter((pl) =>
+              Boolean((pl.offerTag || '').trim() || (pl.offerDetails || '').trim())
+            ).length;
             const offerBadge =
               (prop.offerTag || '').trim() ||
-              (prop.offerDetails?.trim() ? 'Special Offer' : '');
+              (prop.offerDetails?.trim()
+                ? 'Special Offer'
+                : plotOfferCount > 0
+                  ? `${plotOfferCount} Plot ${plotOfferCount === 1 ? 'Offer' : 'Offers'}`
+                  : '');
+            const hasOffer = Boolean(offerBadge);
 
             return (
               <article
                 key={prop.id}
                 data-mobile-card
+                data-offer-card={hasOffer ? 'true' : 'false'}
                 onClick={(e) => {
                   if ((e.target as HTMLElement).closest('a, button')) return;
                   navigate(`/properties/${prop.slug}`);
                 }}
-                className={`flex w-[84vw] max-w-[330px] shrink-0 cursor-pointer snap-center flex-col overflow-hidden rounded-2xl border bg-white transition-all duration-300 ${
-                  isActive
-                    ? 'border-[#1264A0]/35 shadow-[0_18px_40px_-20px_rgba(22,75,120,0.22)]'
-                    : 'border-[#E2E8EF] shadow-sm opacity-90'
+                className={`flex w-[84vw] max-w-[330px] shrink-0 cursor-pointer snap-center flex-col overflow-hidden rounded-2xl bg-white transition-all duration-300 ${
+                  hasOffer
+                    ? 'border-[2.5px] border-[#F59E0B] ring-2 ring-[#FDE047]/70 shadow-[0_0_24px_rgba(251,191,36,0.48),0_18px_40px_-20px_rgba(217,119,6,0.28)]'
+                    : isActive
+                      ? 'border border-[#1264A0]/35 shadow-[0_18px_40px_-20px_rgba(22,75,120,0.22)]'
+                      : 'border border-[#E2E8EF] shadow-sm opacity-90'
                 }`}
               >
                 <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#E8EDF2]">
@@ -841,7 +867,9 @@ export function PropertyPortfolioGallery({
                     sizes="(max-width: 640px) 84vw, 330px"
                     loading={idx === 0 ? 'eager' : 'lazy'}
                     fetchPriority={idx === 0 ? 'high' : 'auto'}
-                    className="h-full w-full object-cover"
+                    className={`h-full w-full object-cover ${
+                      hasOffer ? 'brightness-[1.06] contrast-[1.03] saturate-[1.05]' : ''
+                    }`}
                   />
                   <span
                     className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] ${getStatusPillClass(prop.status)}`}

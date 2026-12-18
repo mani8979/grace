@@ -82,6 +82,7 @@ export interface IProperty extends Document {
   isArchived: boolean;
   archivedAt: Date | null;
   featured: boolean;
+  displayOrder?: number | null;
   offerTag: string;
   offerDetails: string;
   isSampleConcept: boolean;
@@ -226,6 +227,7 @@ const PropertySchema = new Schema<IProperty>(
     isArchived: { type: Boolean, default: false, index: true },
     archivedAt: { type: Date, default: null },
     featured: { type: Boolean, default: false, index: true },
+    displayOrder: { type: Number, default: null, index: true },
     offerTag: { type: String, trim: true, maxlength: 60, default: '' },
     offerDetails: { type: String, trim: true, maxlength: 600, default: '' },
     isSampleConcept: { type: Boolean, default: false },
@@ -367,6 +369,7 @@ const PropertySchema = new Schema<IProperty>(
 PropertySchema.index({ title: 'text', location: 'text', locality: 'text', shortIntro: 'text' });
 PropertySchema.index({ isPublished: 1, isArchived: 1, featured: 1 });
 PropertySchema.index({ isPublished: 1, isArchived: 1, featured: -1, createdAt: 1 });
+PropertySchema.index({ isPublished: 1, isArchived: 1, displayOrder: 1, featured: -1, createdAt: 1 });
 PropertySchema.index({ category: 1, developmentStatus: 1, availabilityStatus: 1 });
 
 export const Property = mongoose.model<IProperty>('Property', PropertySchema);

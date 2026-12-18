@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Types } from 'mongoose';
 import { Property } from '../models/Property.js';
 import { Plot, PlotAvailability } from '../models/Plot.js';
 import {
@@ -26,6 +27,11 @@ import {
   isValidPropertyImageUrl,
   parseYouTubeUrl,
 } from '../../lib/propertyMediaValidation.js';
+import {
+  hasPropertyOrPlotOffer,
+  normalizeDisplayOrder,
+  sortPropertiesOfferFirst,
+} from '../../lib/propertyOrder.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -169,6 +175,7 @@ function sanitizePropertyInput(
   if (body.developmentStatus !== undefined) out.developmentStatus = body.developmentStatus;
   if (body.availabilityStatus !== undefined) out.availabilityStatus = body.availabilityStatus;
   if (body.featured !== undefined) out.featured = Boolean(body.featured);
+  if (body.displayOrder !== undefined) out.displayOrder = normalizeDisplayOrder(body.displayOrder);
   if (body.isPublished !== undefined) out.isPublished = Boolean(body.isPublished);
   if (body.isSampleConcept !== undefined) out.isSampleConcept = Boolean(body.isSampleConcept);
   if (body.sampleNotice !== undefined) out.sampleNotice = String(body.sampleNotice).trim();
@@ -349,6 +356,15 @@ function sanitizePropertyInput(
   return out;
 }
 
+async function getActiveOfferPlotPropertyIdSet(): Promise<Set<string>> {
+  const offerPlotPropertyIds = await Plot.distinct('propertyId', {
+    isArchived: false,
+    availabilityStatus: { $ne: 'Blocked' },
+    $or: [{ offerTag: { $regex: /\S/ } }, { offerDetails: { $regex: /\S/ } }],
+  });
+  return new Set(offerPlotPropertyIds.map((pid) => String(pid)));
+}
+
 // GET /api/admin/properties
 router.get(
   '/',
@@ -361,7 +377,7 @@ router.get(
     const developmentStatus = String(req.query.developmentStatus || '').trim();
     const availabilityStatus = String(req.query.availabilityStatus || '').trim();
     const archivedParam = String(req.query.archived || 'false').trim();
-    const sortParam = String(req.query.sort || 'newest').trim();
+    const sortParam = String(req.query.sort || 'order').trim();
 
     const query: Record<string, unknown> = {};
     if (archivedParam === 'false') query.isArchived = false;
@@ -389,29 +405,218 @@ router.get(
       ];
     }
 
-    const sortSpec: Record<string, 1 | -1> =
-      sortParam === 'oldest'
-        ? { createdAt: 1 }
-        : sortParam === 'updated'
-          ? { updatedAt: -1 }
-          : { createdAt: -1 };
-
-    const [items, total, locationsList] = await Promise.all([
-      Property.find(query)
-        .sort(sortSpec)
-        .skip((page - 1) * limit)
-        .limit(limit)
+    const [offerPidSet, activeOrderDocs, locationsList] = await Promise.all([
+      getActiveOfferPlotPropertyIdSet(),
+      Property.find({ isArchived: false })
+        .select('_id offerTag offerDetails displayOrder featured createdAt')
         .lean(),
-      Property.countDocuments(query),
       Property.distinct('location', { isArchived: false }),
     ]);
 
+    const resolveOffer = (doc: {
+      _id: unknown;
+      offerTag?: string | null;
+      offerDetails?: string | null;
+    }) => hasPropertyOrPlotOffer(doc, undefined) || offerPidSet.has(String(doc._id));
+
+    const canonicalActive = sortPropertiesOfferFirst(activeOrderDocs, resolveOffer);
+    const offerGroupDocs = canonicalActive.filter((doc) => resolveOffer(doc));
+    const standardGroupDocs = canonicalActive.filter((doc) => !resolveOffer(doc));
+
+    const slotMetaById = new Map<
+      string,
+      {
+        websiteSlot: number;
+        hasEffectiveOffer: boolean;
+        hasPlotOffer: boolean;
+        groupIndex: number;
+        groupTotal: number;
+      }
+    >();
+
+    offerGroupDocs.forEach((doc, idx) => {
+      const idStr = String(doc._id);
+      slotMetaById.set(idStr, {
+        websiteSlot: idx + 1,
+        hasEffectiveOffer: true,
+        hasPlotOffer: offerPidSet.has(idStr),
+        groupIndex: idx,
+        groupTotal: offerGroupDocs.length,
+      });
+    });
+
+    standardGroupDocs.forEach((doc, idx) => {
+      const idStr = String(doc._id);
+      slotMetaById.set(idStr, {
+        websiteSlot: offerGroupDocs.length + idx + 1,
+        hasEffectiveOffer: false,
+        hasPlotOffer: false,
+        groupIndex: idx,
+        groupTotal: standardGroupDocs.length,
+      });
+    });
+
+    let items: Array<Record<string, unknown>>;
+    let total: number;
+
+    if (sortParam === 'order') {
+      const allMatched = await Property.find(query)
+        .sort({ featured: -1, createdAt: 1 })
+        .lean();
+      const sortedAll = sortPropertiesOfferFirst(allMatched, resolveOffer);
+      total = sortedAll.length;
+      items = sortedAll.slice(
+        (page - 1) * limit,
+        page * limit
+      ) as unknown as Array<Record<string, unknown>>;
+    } else {
+      const sortSpec: Record<string, 1 | -1> =
+        sortParam === 'oldest'
+          ? { createdAt: 1 }
+          : sortParam === 'updated'
+            ? { updatedAt: -1 }
+            : { createdAt: -1 };
+      const [pagedItems, count] = await Promise.all([
+        Property.find(query)
+          .sort(sortSpec)
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .lean(),
+        Property.countDocuments(query),
+      ]);
+      items = pagedItems as unknown as Array<Record<string, unknown>>;
+      total = count;
+    }
+
+    const enrichedItems = items.map((item) => {
+      const idStr = String(item._id);
+      const meta = slotMetaById.get(idStr);
+      return {
+        ...item,
+        displayOrder: normalizeDisplayOrder(item.displayOrder),
+        websiteSlot: meta?.websiteSlot ?? null,
+        hasEffectiveOffer: meta?.hasEffectiveOffer ?? false,
+        hasPlotOffer: meta?.hasPlotOffer ?? false,
+        groupIndex: meta?.groupIndex ?? 0,
+        groupTotal: meta?.groupTotal ?? 1,
+      };
+    });
+
     res.json({
-      properties: items,
+      properties: enrichedItems,
       total,
       page,
       totalPages: Math.ceil(total / limit) || 1,
       locations: locationsList.filter(Boolean).sort(),
+    });
+  })
+);
+
+// PUT /api/admin/properties/reorder — update website showcase displayOrder (Offer lands always precede normal lands)
+router.put(
+  '/reorder',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const body = (req.body || {}) as {
+      propertyId?: string;
+      action?: 'first' | 'up' | 'down' | 'last';
+      orderedIds?: string[];
+    };
+
+    if (Array.isArray(body.orderedIds) && body.orderedIds.length > 0) {
+      const validIds = body.orderedIds.filter((id) => Types.ObjectId.isValid(String(id)));
+      if (validIds.length === 0) {
+        res.status(400).json({ error: 'orderedIds must contain valid property IDs.' });
+        return;
+      }
+      await Property.bulkWrite(
+        validIds.map((id, idx) => ({
+          updateOne: {
+            filter: { _id: new Types.ObjectId(id) },
+            update: { $set: { displayOrder: idx + 1, updatedBy: req.admin!.id } },
+          },
+        }))
+      );
+      await recordActivity({
+        admin: req.admin,
+        action: 'UPDATE',
+        collectionName: 'Properties',
+        summary: `Updated display sequence for ${validIds.length} properties`,
+      });
+      res.json({ message: 'Property display order saved.' });
+      return;
+    }
+
+    const propertyId = String(body.propertyId || '').trim();
+    const action = body.action;
+    if (!Types.ObjectId.isValid(propertyId) || !action || !['first', 'up', 'down', 'last'].includes(action)) {
+      res.status(400).json({ error: 'Valid propertyId and action (first, up, down, last) are required.' });
+      return;
+    }
+
+    const [activeDocs, offerPidSet] = await Promise.all([
+      Property.find({ isArchived: false })
+        .select('_id title offerTag offerDetails displayOrder featured createdAt')
+        .lean(),
+      getActiveOfferPlotPropertyIdSet(),
+    ]);
+
+    const resolveOffer = (doc: {
+      _id: unknown;
+      offerTag?: string | null;
+      offerDetails?: string | null;
+    }) => hasPropertyOrPlotOffer(doc, undefined) || offerPidSet.has(String(doc._id));
+
+    const canonical = sortPropertiesOfferFirst(activeDocs, resolveOffer);
+    const offerGroup = canonical.filter((doc) => resolveOffer(doc));
+    const standardGroup = canonical.filter((doc) => !resolveOffer(doc));
+
+    let targetGroup = offerGroup;
+    let currentIdx = offerGroup.findIndex((doc) => String(doc._id) === propertyId);
+    let groupLabel = 'Offer Lands';
+
+    if (currentIdx === -1) {
+      targetGroup = standardGroup;
+      currentIdx = standardGroup.findIndex((doc) => String(doc._id) === propertyId);
+      groupLabel = 'Standard Lands';
+    }
+
+    if (currentIdx === -1) {
+      res.status(404).json({ error: 'Active property not found for reordering.' });
+      return;
+    }
+
+    const [movedDoc] = targetGroup.splice(currentIdx, 1);
+    let nextIdx = currentIdx;
+    if (action === 'first') nextIdx = 0;
+    else if (action === 'up') nextIdx = Math.max(0, currentIdx - 1);
+    else if (action === 'down') nextIdx = Math.min(targetGroup.length, currentIdx + 1);
+    else if (action === 'last') nextIdx = targetGroup.length;
+
+    targetGroup.splice(nextIdx, 0, movedDoc);
+
+    const combined = [...offerGroup, ...standardGroup];
+    await Property.bulkWrite(
+      combined.map((doc, idx) => ({
+        updateOne: {
+          filter: { _id: doc._id },
+          update: { $set: { displayOrder: idx + 1, updatedBy: req.admin!.id } },
+        },
+      }))
+    );
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'Properties',
+      recordId: movedDoc._id,
+      recordLabel: movedDoc.title,
+      summary: `Reordered "${movedDoc.title}" (${action}) inside ${groupLabel}`,
+    });
+
+    res.json({
+      message: `Updated position for "${movedDoc.title}" within ${groupLabel}.`,
+      movedId: propertyId,
+      action,
     });
   })
 );

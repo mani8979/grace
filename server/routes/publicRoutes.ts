@@ -11,6 +11,7 @@ import { Testimonial } from '../models/Testimonial.js';
 import { WebsiteSettings } from '../models/WebsiteSettings.js';
 import { asyncHandler, publicFormRateLimiter } from '../middleware/auth.js';
 import { serializePublicProperty } from '../utils/propertySync.js';
+import { sortPropertiesOfferFirst } from '../../lib/propertyOrder.js';
 import { mergeWebsiteSettings } from '../../lib/websiteContentDefaults.js';
 
 const router = Router();
@@ -72,10 +73,12 @@ router.get(
       plotsByProperty.get(pid)!.push(plot);
     }
 
-    const serializedProperties = properties.map((p) =>
-      serializePublicProperty(p, plotsByProperty.get(String(p._id)) || [], {
-        includeGisGeometry: false,
-      })
+    const serializedProperties = sortPropertiesOfferFirst(
+      properties.map((p) =>
+        serializePublicProperty(p, plotsByProperty.get(String(p._id)) || [], {
+          includeGisGeometry: false,
+        })
+      )
     );
 
     setPublicCacheHeaders(res, 0, 5, 15);
@@ -152,10 +155,12 @@ router.get(
 
     setPublicCacheHeaders(res, 0, 5, 15);
     res.json({
-      properties: props.map((p) =>
-        serializePublicProperty(p, byProp.get(String(p._id)) || [], {
-          includeGisGeometry: false,
-        })
+      properties: sortPropertiesOfferFirst(
+        props.map((p) =>
+          serializePublicProperty(p, byProp.get(String(p._id)) || [], {
+            includeGisGeometry: false,
+          })
+        )
       ),
     });
   })
