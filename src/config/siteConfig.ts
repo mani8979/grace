@@ -1,3 +1,5 @@
+import { normalizeWhatsAppDigits } from '../../lib/phoneUtils';
+
 export interface SocialLinkConfig {
   platform: 'LinkedIn' | 'Instagram' | 'Facebook' | 'YouTube';
   url: string | null;
@@ -79,8 +81,7 @@ export const siteConfig: SiteConfig = {
 };
 
 export function buildWhatsAppHref(customMessage?: string): string | null {
-  if (!siteConfig.whatsapp.number) return null;
-  const cleanDigits = siteConfig.whatsapp.number.replace(/\D/g, '');
+  const cleanDigits = normalizeWhatsAppDigits(siteConfig.whatsapp.number);
   if (!cleanDigits) return null;
   const msg = customMessage || siteConfig.whatsapp.defaultMessage;
   return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`;

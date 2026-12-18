@@ -14,7 +14,8 @@ import { usePageMeta } from '../utils/usePageMeta';
 
 export function PropertiesPage() {
   const navigate = useNavigate();
-  const { properties, loading, error, refreshSiteData } = useSiteData();
+  const { properties, settings, loading, error, refreshSiteData } = useSiteData();
+  const pagesCms = settings?.pages;
 
   usePageMeta({
     title: 'Properties | Plotted Developments in Visakhapatnam — Grace SRK',
@@ -89,19 +90,18 @@ export function PropertiesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
             <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
-            <span>Visakhapatnam Portfolio</span>
-            <span aria-hidden="true">·</span>
-            <span>Plots &amp; Planned Layouts</span>
+            <span>
+              {pagesCms?.propertiesEyebrow || 'Visakhapatnam Portfolio · Plots & Planned Layouts'}
+            </span>
           </div>
 
           <div className="max-w-3xl">
             <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
-              Land &amp; Plotted Properties
+              {pagesCms?.propertiesTitle || 'Land & Plotted Properties'}
             </h1>
             <p className="mt-4 text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
-              Explore residential plots, planned layouts, and upcoming land developments across
-              Visakhapatnam growth corridors. Every project page houses layout specifications,
-              plot availability, and approval status.
+              {pagesCms?.propertiesSubtitle ||
+                'Explore residential plots, planned layouts, and upcoming land developments across Visakhapatnam growth corridors. Every project page houses layout specifications, plot availability, and approval status.'}
             </p>
           </div>
         </div>

@@ -436,6 +436,8 @@ export function HomePage() {
     scrollProgress >= CLOUD_WIPE_END_P + 0.01;
 
   const tagline = settings?.brand?.tagline || 'Building Better Tomorrow';
+  const heroImageUrl = settings?.home?.heroBgImage || '/images/hero-sunrise-clouds.jpg';
+  const heroScrollLabel = settings?.home?.heroScrollLabel || 'Scroll to Explore';
   const isMobileActionBarVisible = showMobileActionBar && !introActive && !webGLError;
 
   return (
@@ -514,8 +516,9 @@ export function HomePage() {
               <HomeHeroOverlay
                 scrollProgress={scrollProgress}
                 heroVisibility={heroVisibility}
-                heroImageUrl="/images/hero-sunrise-clouds.jpg"
+                heroImageUrl={heroImageUrl}
                 tagline={tagline}
+                scrollLabel={heroScrollLabel}
                 cloudsActive={!introActive}
                 onScrollToExplore={() => scrollToProgress(1.0)}
               />

@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   Compass,
   Maximize2,
   Loader2,
@@ -18,18 +17,14 @@ import {
   ExternalLink,
   ChevronLeft,
   ChevronRight,
-  Route,
-  Lightbulb,
-  Droplets,
-  Trees,
-  Building2,
-  BadgeCheck,
-  Sparkles,
   Share2,
   Check,
+  Tag,
+  X,
 } from 'lucide-react';
 import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
+import { resolveAmenityIconComponent } from '../utils/amenityIcons';
 import {
   fetchPropertyGisLayout,
   mapPublicPlotRecordsToGis,
@@ -46,6 +41,11 @@ import { LightboxModal, LightboxImage } from '../components/LightboxModal';
 import { BeforeAfterShowcase } from '../components/BeforeAfterShowcase';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useWhatsApp } from '../components/WhatsAppWidget';
+import {
+  buildPlotOfferWhatsAppMessage,
+  buildPropertyOfferWhatsAppMessage,
+  formatOfferSummary,
+} from '../utils/whatsappOfferMessage';
 import { usePageMeta } from '../utils/usePageMeta';
 import {
   cleanPublicCaption,
@@ -164,21 +164,6 @@ function isPlaceholderCopy(value?: string | null): boolean {
   );
 }
 
-/** Select a matching civic/engineering icon component for an amenity label. */
-function getAmenityIcon(label: string) {
-  const lower = label.toLowerCase();
-  if (/gate|portal|entrance|arch/.test(lower)) return Building2;
-  if (/secur|cctv|guard|compound|wall|fenc/.test(lower)) return ShieldCheck;
-  if (/road|avenue|cc |concrete|blacktop|footpath|walkway|kerb/.test(lower)) return Route;
-  if (/light|solar|power|electric|street/.test(lower)) return Lightbulb;
-  if (/water|drain|storm|harvest|sump|overhead|sewage/.test(lower)) return Droplets;
-  if (/park|green|tree|avenue plant|landscape|garden|play/.test(lower)) return Trees;
-  if (/approv|vmrda|muda|dtcp|rera|clear|title/.test(lower)) return BadgeCheck;
-  if (/vaastu|survey|demarc|corner|orient/.test(lower)) return Compass;
-  if (/club|community|recreation|wellness/.test(lower)) return Sparkles;
-  return CheckCircle2;
-}
-
 /** Graceful architectural double-rule divider anchored in Grace SRK blues. */
 function GraceSectionDivider() {
   return (
@@ -206,39 +191,48 @@ function buildCorridorHighlights(
   };
 
   for (const loc of project.locationConnectivity || []) {
+    if (!loc?.label?.trim()) continue;
     const cleanDetail = cleanPublicText(loc.detail);
     pushUnique(loc.label, !isPlaceholderCopy(cleanDetail) ? cleanDetail : undefined);
   }
 
-  pushUnique(
-    `${project.location}`,
-    regionSummary !== project.location ? regionSummary : undefined
+  const hasRealCustomConnectivity = (project.locationConnectivity || []).some(
+    (loc) =>
+      Boolean(loc?.label?.trim()) &&
+      loc.label.trim() !== 'Primary Market' &&
+      !isPlaceholderCopy(loc.detail)
   );
-
-  const cleanStatus = cleanPublicText(project.approvalDetails?.verificationStatus);
-  const cleanAuthority = cleanPublicText(project.approvalDetails?.authority);
-  if (!isPlaceholderCopy(cleanStatus) || !isPlaceholderCopy(cleanAuthority)) {
+  if (!hasRealCustomConnectivity) {
     pushUnique(
-      !isPlaceholderCopy(cleanStatus) ? cleanStatus : 'Planned Layout Compliance',
-      !isPlaceholderCopy(cleanAuthority)
-        ? `Framework governed by ${cleanAuthority}`
-        : undefined
+      `${project.location}`,
+      regionSummary !== project.location ? regionSummary : undefined
     );
-  } else {
+
+    const cleanStatus = cleanPublicText(project.approvalDetails?.verificationStatus);
+    const cleanAuthority = cleanPublicText(project.approvalDetails?.authority);
+    if (!isPlaceholderCopy(cleanStatus) || !isPlaceholderCopy(cleanAuthority)) {
+      pushUnique(
+        !isPlaceholderCopy(cleanStatus) ? cleanStatus : 'Planned Layout Compliance',
+        !isPlaceholderCopy(cleanAuthority)
+          ? `Framework governed by ${cleanAuthority}`
+          : undefined
+      );
+    } else {
+      pushUnique(
+        'Planned Layout & Survey Boundary Documentation',
+        'Surveyed internal avenues, plot numbering, and layout records verified at the project desk'
+      );
+    }
+
     pushUnique(
-      'Planned Layout & Survey Boundary Documentation',
-      'Surveyed internal avenues, plot numbering, and layout records verified at the project desk'
+      'Structured Road Network & Demarcated Frontage',
+      'Direct approach access for residential homebuilders and site visitors'
+    );
+    pushUnique(
+      'Visakhapatnam Metropolitan Corridor Positioning',
+      'Set within an active residential expansion belt across coastal and suburban corridors'
     );
   }
-
-  pushUnique(
-    'Structured Road Network & Demarcated Frontage',
-    'Direct approach access for residential homebuilders and site visitors'
-  );
-  pushUnique(
-    'Visakhapatnam Metropolitan Corridor Positioning',
-    'Set within an active residential expansion belt across coastal and suburban corridors'
-  );
 
   return items;
 }
@@ -252,7 +246,7 @@ export function PropertyDetailPage() {
   const cachedProject = properties.find((p) => p.slug === slug) || null;
   const [liveProject, setLiveProject] = useState<PropertyProject | null>(cachedProject);
   const [fetching, setFetching] = useState<boolean>(!cachedProject);
-  const { openWhatsApp } = useWhatsApp();
+  const { openWhatsApp, getDirectWhatsAppHref } = useWhatsApp();
 
   const mapParam = searchParams.get('map');
   const requestedMapMode: '2d' | 'split' | '3d' | undefined =
@@ -314,7 +308,10 @@ export function PropertyDetailPage() {
     if (!slug) return;
     setLiveProject(cachedProject);
     setFetching(!cachedProject);
-    fetch(resolveApiUrl(`/api/properties/${encodeURIComponent(slug)}`), { credentials: 'include' })
+    fetch(resolveApiUrl(`/api/properties/${encodeURIComponent(slug)}`), {
+      credentials: 'include',
+      cache: 'no-store',
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active) return;
@@ -576,12 +573,35 @@ export function PropertyDetailPage() {
     }
   };
 
+  const propertyPageUrl =
+    typeof window !== 'undefined' ? window.location.href : '';
+
+  const offerWhatsAppMessage = buildPropertyOfferWhatsAppMessage({
+    title: project.title,
+    location: project.location,
+    offerTag: project.offerTag,
+    offerDetails: project.offerDetails,
+    pageUrl: propertyPageUrl,
+  });
+
+  const offerWhatsAppHref = getDirectWhatsAppHref(offerWhatsAppMessage);
+
   const handleWhatsAppEnquiry = () => {
-    const pageUrl = typeof window !== 'undefined' ? window.location.href : '';
     const baseMsg =
       project.whatsappInquiryText?.trim() ||
       `Hello Grace SRK Builders & Developers, I would like to enquire about "${project.title}" (${project.location}).`;
-    const message = pageUrl && !baseMsg.includes(pageUrl) ? `${baseMsg}\nProperty link: ${pageUrl}` : baseMsg;
+    const activeOfferSummary =
+      project.offerTag?.trim() || project.offerDetails?.trim()
+        ? formatOfferSummary(project.offerTag, project.offerDetails)
+        : '';
+    const withOffer =
+      activeOfferSummary && !baseMsg.includes(activeOfferSummary)
+        ? `${baseMsg}\nActive Offer: ${activeOfferSummary}`
+        : baseMsg;
+    const message =
+      propertyPageUrl && !withOffer.includes(propertyPageUrl)
+        ? `${withOffer}\nProperty link: ${propertyPageUrl}`
+        : withOffer;
     openWhatsApp(message, project.title);
   };
 
@@ -671,6 +691,9 @@ export function PropertyDetailPage() {
       : realPlotRows.filter((p) => p.availability === plotFilter);
   const displayedPlots = visiblePlots.slice(0, plotDisplayLimit);
   const hasMorePlots = visiblePlots.length > displayedPlots.length;
+  const selectedTablePlot = selectedPlotNo
+    ? realPlotRows.find((r) => r.plotNo === selectedPlotNo) || null
+    : null;
 
   const handlePlotTableScroll = (e: React.UIEvent<HTMLDivElement>) => {
     if (!hasMorePlots) return;
@@ -732,6 +755,12 @@ export function PropertyDetailPage() {
               <span className="rounded-full px-3.5 py-1 bg-[#DDF5FA] text-[#173B70] font-heading text-[12px] font-semibold">
                 {project.category}
               </span>
+              {(project.offerTag || project.offerDetails) && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1 font-heading text-[12px] font-bold text-amber-900">
+                  <Tag className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>{project.offerTag || 'Special Offer'}</span>
+                </span>
+              )}
             </div>
           </div>
 
@@ -1012,6 +1041,35 @@ export function PropertyDetailPage() {
             </div>
           )}
 
+          {(project.offerTag || project.offerDetails) && (
+            <div
+              role="region"
+              aria-label="Project Offer Details"
+              className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-[#FFFDF7] to-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
+            >
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100/80 px-2.5 py-0.5 font-heading text-[11px] font-bold uppercase tracking-[0.08em] text-amber-900">
+                  <Tag className="w-3 h-3 text-amber-700 shrink-0" />
+                  <span>{project.offerTag || 'Special Land Offer'}</span>
+                </div>
+                {project.offerDetails && (
+                  <p className="text-[14px] sm:text-[15px] font-medium text-[#202A35] leading-relaxed">
+                    {project.offerDetails}
+                  </p>
+                )}
+              </div>
+              <a
+                href={offerWhatsAppHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#173B70] hover:bg-[#176BA0] px-4 py-2.5 font-heading text-[12.5px] font-semibold text-white transition-colors cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4 text-[#DDF5FA]" />
+                <span>Enquire About Offer</span>
+              </a>
+            </div>
+          )}
+
           {quickSpecs.length > 0 && (
             <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-2xl border border-[#E2E8EF] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8EF] bg-[#F5F7FA] overflow-hidden">
               {quickSpecs.map((spec) => (
@@ -1277,110 +1335,208 @@ export function PropertyDetailPage() {
                   </Link>
                 </div>
               ) : (
-                <div className="rounded-xl border border-[#E2E8EF] overflow-hidden bg-white">
-                  <div
-                    ref={plotTableScrollRef}
-                    onScroll={handlePlotTableScroll}
-                    className={`overflow-x-auto ${
-                      visiblePlots.length > PLOT_REGISTER_BATCH ? 'max-h-[420px] overflow-y-auto' : ''
-                    }`}
-                  >
-                    <table className="w-full text-left border-collapse text-[13px]">
-                      <thead className="sticky top-0 z-10 bg-[#F5F7FA] shadow-[inset_0_-1px_0_#E2E8EF]">
-                        <tr className="text-[#173B70]">
-                          <th className="py-3 px-4 font-heading font-semibold">Plot Ref.</th>
-                          <th className="py-3 px-4 font-heading font-semibold">Dimensions</th>
-                          <th className="py-3 px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
-                          <th className="py-3 px-4 font-heading font-semibold">Facing</th>
-                          <th className="py-3 px-4 font-heading font-semibold">Availability</th>
-                          <th className="py-3 px-4 font-heading font-semibold">Pricing</th>
-                          <th className="py-3 px-4 font-heading font-semibold text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E2E8EF]">
-                        {displayedPlots.map((row) => (
-                          <tr
-                            key={row.plotNo}
-                            onClick={() => hasInteractiveGisMap && setSelectedPlotNo(row.plotNo)}
-                            className={`transition-colors ${
-                              hasInteractiveGisMap ? 'cursor-pointer' : ''
-                            } ${
-                              selectedPlotNo === row.plotNo
-                                ? 'bg-sky-50'
-                                : 'hover:bg-[#F7F9FB]/70'
-                            }`}
-                          >
-                            <td className="py-3 px-4 font-semibold text-[#1C2733]">{row.plotNo}</td>
-                            <td className="py-3 px-4 text-[#55565A]">{row.dimensions}</td>
-                            <td className="py-3 px-4 text-[#55565A]">{row.areaSqYds}</td>
-                            <td className="py-3 px-4 text-[#55565A]">{row.facing}</td>
-                            <td className="py-3 px-4 font-medium">
-                              <span
-                                className={
-                                  row.availability === 'Available'
-                                    ? 'text-[#1264A0]'
-                                    : row.availability === 'Sold'
-                                      ? 'text-red-700'
-                                      : row.availability === 'Registered'
-                                        ? 'text-blue-700'
-                                        : 'text-amber-700'
-                                }
-                              >
-                                {row.availability}
+                <div className="space-y-3">
+                  {selectedTablePlot && (
+                    <div
+                      role="region"
+                      aria-label={`Selected Plot ${selectedTablePlot.plotNo} Details`}
+                      className="rounded-xl border border-[#176BA0]/35 bg-[#F5F9FC] p-4 space-y-3 shadow-xs"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-heading text-[16px] font-bold text-[#173B70]">
+                              Plot {selectedTablePlot.plotNo}
+                            </span>
+                            <span className="rounded-full bg-white border border-[#D4DDE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#1264A0]">
+                              {selectedTablePlot.availability}
+                            </span>
+                            {(selectedTablePlot.offerTag || selectedTablePlot.offerDetails) && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                                <Tag className="w-3 h-3 text-amber-700" />
+                                <span>{selectedTablePlot.offerTag || 'Plot Offer'}</span>
                               </span>
-                            </td>
-                            <td className="py-3 px-4 text-[#55565A]">{row.priceNote}</td>
-                            <td className="py-3 px-4 text-right">
-                              {row.availability === 'Available' ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    jumpToPlotEnquiry(row.plotNo);
-                                  }}
-                                  className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
-                                >
-                                  Enquire
-                                </button>
-                              ) : (
-                                <span className="text-[11px] text-[#55565A]/70">—</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                            )}
+                          </div>
+                          <p className="text-[12.5px] text-[#55565A]">
+                            {selectedTablePlot.dimensions} · {selectedTablePlot.areaSqYds} ·{' '}
+                            {selectedTablePlot.facing} Facing · {selectedTablePlot.priceNote}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {selectedTablePlot.availability === 'Available' && (
+                            <button
+                              type="button"
+                              onClick={() => jumpToPlotEnquiry(selectedTablePlot.plotNo)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1264A0] hover:bg-[#173B70] px-3 py-1.5 text-[12px] font-semibold text-white cursor-pointer"
+                            >
+                              Enquire Plot
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPlotNo('')}
+                            aria-label="Clear selected plot"
+                            className="p-1.5 rounded-lg border border-[#D4DDE7] bg-white text-[#55565A] hover:text-[#1C2733] cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
 
-                  {visiblePlots.length > PLOT_REGISTER_BATCH && (
-                    <div className="border-t border-[#E2E8EF] bg-[#F7F9FB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#55565A]">
-                      <span>
-                        Showing{' '}
-                        <strong className="text-[#173B70] font-semibold">
-                          {displayedPlots.length}
-                        </strong>{' '}
-                        of{' '}
-                        <strong className="text-[#173B70] font-semibold">
-                          {visiblePlots.length}
-                        </strong>{' '}
-                        plots
-                        {hasMorePlots ? ' · Scroll inside list to load more plots' : ''}
-                      </span>
-                      {hasMorePlots && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPlotDisplayLimit((prev) =>
-                              Math.min(prev + PLOT_REGISTER_BATCH, visiblePlots.length)
-                            )
-                          }
-                          className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
-                        >
-                          Show next {Math.min(PLOT_REGISTER_BATCH, visiblePlots.length - displayedPlots.length)} plots
-                        </button>
+                      {(selectedTablePlot.offerTag || selectedTablePlot.offerDetails) && (
+                        <div className="rounded-lg border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-amber-950">
+                          <div>
+                            <span className="inline-flex items-center gap-1 font-bold text-amber-900">
+                              <Tag className="w-3.5 h-3.5 text-amber-700" />
+                              {selectedTablePlot.offerTag || 'Special Offer for This Plot'}:
+                            </span>{' '}
+                            <span>
+                              {selectedTablePlot.offerDetails ||
+                                `Special offer available on Plot ${selectedTablePlot.plotNo}.`}
+                            </span>
+                          </div>
+                          <a
+                            href={getDirectWhatsAppHref(
+                              buildPlotOfferWhatsAppMessage({
+                                ventureTitle: project.title,
+                                plotNumber: selectedTablePlot.plotNo,
+                                areaLabel: selectedTablePlot.areaSqYds,
+                                dimensions: selectedTablePlot.dimensions,
+                                facing: selectedTablePlot.facing,
+                                offerTag: selectedTablePlot.offerTag,
+                                offerDetails: selectedTablePlot.offerDetails,
+                                pageUrl: propertyPageUrl,
+                              })
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#173B70] hover:bg-[#176BA0] px-3 py-1.5 text-[12px] font-semibold text-white transition-colors cursor-pointer"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5 text-[#DDF5FA]" />
+                            <span>Enquire About Offer</span>
+                          </a>
+                        </div>
                       )}
                     </div>
                   )}
+
+                  <div className="rounded-xl border border-[#E2E8EF] overflow-hidden bg-white">
+                    <div
+                      ref={plotTableScrollRef}
+                      onScroll={handlePlotTableScroll}
+                      className={`overflow-x-auto ${
+                        visiblePlots.length > PLOT_REGISTER_BATCH ? 'max-h-[420px] overflow-y-auto' : ''
+                      }`}
+                    >
+                      <table className="w-full text-left border-collapse text-[13px]">
+                        <thead className="sticky top-0 z-10 bg-[#F5F7FA] shadow-[inset_0_-1px_0_#E2E8EF]">
+                          <tr className="text-[#173B70]">
+                            <th className="py-3 px-4 font-heading font-semibold">Plot Ref.</th>
+                            <th className="py-3 px-4 font-heading font-semibold">Dimensions</th>
+                            <th className="py-3 px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
+                            <th className="py-3 px-4 font-heading font-semibold">Facing</th>
+                            <th className="py-3 px-4 font-heading font-semibold">Availability</th>
+                            <th className="py-3 px-4 font-heading font-semibold">Pricing</th>
+                            <th className="py-3 px-4 font-heading font-semibold text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E2E8EF]">
+                          {displayedPlots.map((row) => (
+                            <tr
+                              key={row.plotNo}
+                              onClick={() => setSelectedPlotNo(row.plotNo)}
+                              className={`transition-colors cursor-pointer ${
+                                selectedPlotNo === row.plotNo
+                                  ? 'bg-sky-50'
+                                  : 'hover:bg-[#F7F9FB]/70'
+                              }`}
+                            >
+                              <td className="py-3 px-4 font-semibold text-[#1C2733]">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span>{row.plotNo}</span>
+                                  {(row.offerTag || row.offerDetails) && (
+                                    <span
+                                      title={row.offerDetails || row.offerTag}
+                                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900"
+                                    >
+                                      <Tag className="w-2.5 h-2.5 text-amber-700" />
+                                      <span>{row.offerTag || 'Offer'}</span>
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-[#55565A]">{row.dimensions}</td>
+                              <td className="py-3 px-4 text-[#55565A]">{row.areaSqYds}</td>
+                              <td className="py-3 px-4 text-[#55565A]">{row.facing}</td>
+                              <td className="py-3 px-4 font-medium">
+                                <span
+                                  className={
+                                    row.availability === 'Available'
+                                      ? 'text-[#1264A0]'
+                                      : row.availability === 'Sold'
+                                        ? 'text-red-700'
+                                        : row.availability === 'Registered'
+                                          ? 'text-blue-700'
+                                          : 'text-amber-700'
+                                  }
+                                >
+                                  {row.availability}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-[#55565A]">{row.priceNote}</td>
+                              <td className="py-3 px-4 text-right">
+                                {row.availability === 'Available' ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      jumpToPlotEnquiry(row.plotNo);
+                                    }}
+                                    className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
+                                  >
+                                    Enquire
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-[#55565A]/70">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {visiblePlots.length > PLOT_REGISTER_BATCH && (
+                      <div className="border-t border-[#E2E8EF] bg-[#F7F9FB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#55565A]">
+                        <span>
+                          Showing{' '}
+                          <strong className="text-[#173B70] font-semibold">
+                            {displayedPlots.length}
+                          </strong>{' '}
+                          of{' '}
+                          <strong className="text-[#173B70] font-semibold">
+                            {visiblePlots.length}
+                          </strong>{' '}
+                          plots
+                          {hasMorePlots ? ' · Scroll inside list to load more plots' : ''}
+                        </span>
+                        {hasMorePlots && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPlotDisplayLimit((prev) =>
+                                Math.min(prev + PLOT_REGISTER_BATCH, visiblePlots.length)
+                              )
+                            }
+                            className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
+                          >
+                            Show next {Math.min(PLOT_REGISTER_BATCH, visiblePlots.length - displayedPlots.length)} plots
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -1450,21 +1606,34 @@ export function PropertyDetailPage() {
 
           {(() => {
             const amenityList =
-              project.amenities.length > 0
-                ? project.amenities
-                : ['Planned Internal Road Network', 'Street Lighting Infrastructure', 'Demarcated Plot Boundaries'];
+              Array.isArray(project.amenityItems) && project.amenityItems.length > 0
+                ? project.amenityItems
+                : project.amenities.length > 0
+                ? project.amenities.map((label) => ({ label, icon: 'auto' as const }))
+                : [
+                    { label: 'Planned Internal Road Network', icon: 'auto' as const },
+                    { label: 'Street Lighting Infrastructure', icon: 'auto' as const },
+                    { label: 'Demarcated Plot Boundaries', icon: 'auto' as const },
+                  ];
             const gridColsClass =
               amenityList.length === 3
                 ? 'grid-cols-1 sm:grid-cols-3 max-w-5xl mx-auto'
                 : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
             return (
               <div className={`mt-10 grid ${gridColsClass} gap-5`}>
-                {amenityList.map((amenity) => {
-                  const displayAmenity = cleanPublicCaption(amenity) || amenity;
-                  const IconComponent = getAmenityIcon(displayAmenity);
+                {amenityList.map((item, idx) => {
+                  const displayAmenity = cleanPublicCaption(item.label) || item.label;
+                  const { Icon: IconComponent, resolvedKey } = resolveAmenityIconComponent(
+                    item.icon,
+                    displayAmenity
+                  );
                   return (
-                    <ScrollReveal key={amenity}>
-                      <div className="group h-full min-h-[172px] rounded-2xl bg-white border border-[#E2E8EF] p-7 sm:p-8 flex flex-col items-center justify-center text-center gap-4 shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] hover:border-[#176BA0]/45 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(23,107,160,0.32)] transition-all duration-200">
+                    <ScrollReveal key={`${displayAmenity}-${idx}`}>
+                      <div
+                        data-testid={`public-amenity-card-${idx}`}
+                        data-amenity-icon={resolvedKey}
+                        className="group h-full min-h-[172px] rounded-2xl bg-white border border-[#E2E8EF] p-7 sm:p-8 flex flex-col items-center justify-center text-center gap-4 shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] hover:border-[#176BA0]/45 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(23,107,160,0.32)] transition-all duration-200"
+                      >
                         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F7FA] border border-[#E2E8EF] text-[#173B70] group-hover:bg-[#DDF5FA]/70 group-hover:border-[#20B7D5]/45 group-hover:text-[#1264A0] transition-colors">
                           <IconComponent className="w-7 h-7 stroke-[1.75]" />
                         </div>
@@ -1631,6 +1800,13 @@ export function PropertyDetailPage() {
 
           {(() => {
             const highlights = buildCorridorHighlights(project, cleanRegionSummary);
+            const corridorTiles =
+              project.locationHighlightImages && project.locationHighlightImages.length > 0
+                ? project.locationHighlightImages.map((img) => ({
+                    src: img.url,
+                    label: img.label || project.location,
+                  }))
+                : VIZAG_CORRIDOR_TILES;
             return (
               <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 <ScrollReveal className="lg:col-span-5">
@@ -1722,18 +1898,18 @@ export function PropertyDetailPage() {
 
                 <ScrollReveal className="lg:col-span-7">
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                    {VIZAG_CORRIDOR_TILES.map((tile, idx) => (
+                    {corridorTiles.map((tile, idx) => (
                       <div
-                        key={tile.src}
+                        key={`${tile.src}-${idx}`}
                         className={`group relative overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#10294E] shadow-xs ${
-                          idx === VIZAG_CORRIDOR_TILES.length - 1
+                          corridorTiles.length % 2 === 1 && idx === corridorTiles.length - 1
                             ? 'col-span-2 sm:col-span-1 aspect-[16/9] sm:aspect-[4/3]'
                             : 'aspect-[4/3]'
                         }`}
                       >
                         <ResponsivePicture
                           src={tile.src}
-                          alt={tile.label}
+                          alt={tile.label || project.title}
                           sizes="(max-width: 640px) 46vw, 240px"
                           loading="lazy"
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
@@ -1742,9 +1918,11 @@ export function PropertyDetailPage() {
                           className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#10294E]/85 via-[#10294E]/35 to-transparent"
                           aria-hidden="true"
                         />
-                        <span className="pointer-events-none absolute inset-x-0 bottom-0 px-3 py-2 font-heading text-[11.5px] sm:text-[12px] font-semibold text-white tracking-[-0.01em]">
-                          {tile.label}
-                        </span>
+                        {tile.label && (
+                          <span className="pointer-events-none absolute inset-x-0 bottom-0 px-3 py-2 font-heading text-[11.5px] sm:text-[12px] font-semibold text-white tracking-[-0.01em]">
+                            {tile.label}
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>

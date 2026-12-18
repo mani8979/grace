@@ -1,4 +1,4 @@
-import { ArrowUpDown, Filter, MapPin } from 'lucide-react';
+import { ArrowUpDown, Filter, MapPin, Tag } from 'lucide-react';
 import { GisPlot } from '../types';
 import { formatINRCompact, getStatusMeta } from '../utils/formatters';
 import { GisPlotStatistics } from './PlotStatistics';
@@ -29,6 +29,7 @@ export function PlotFilters({
   selectedPlotNumber,
   onSelectAndFocusPlot,
   statistics,
+  offerCount = 0,
 }: {
   statusFilter: string;
   onStatusChange: (status: string) => void;
@@ -38,6 +39,7 @@ export function PlotFilters({
   selectedPlotNumber: string | null;
   onSelectAndFocusPlot: (plot: GisPlot) => void;
   statistics: GisPlotStatistics;
+  offerCount?: number;
 }) {
   const getCount = (key: string): number => {
     if (key === 'all') return statistics.total;
@@ -69,6 +71,20 @@ export function PlotFilters({
               </button>
             );
           })}
+          {offerCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onStatusChange(statusFilter === 'offer' ? 'all' : 'offer')}
+              className={`admin-num inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition border cursor-pointer ${
+                statusFilter === 'offer'
+                  ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                  : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
+              }`}
+            >
+              <Tag className="w-3 h-3" />
+              Offers ({offerCount})
+            </button>
+          )}
         </div>
       </div>
 
@@ -108,6 +124,10 @@ export function PlotFilters({
             filteredPlots.map((plot) => {
               const meta = getStatusMeta(plot.status);
               const isSelected = plot.plotNumber === selectedPlotNumber;
+              const hasOffer = Boolean(
+                (plot.offerTag && plot.offerTag.trim()) ||
+                  (plot.offerDetails && plot.offerDetails.trim())
+              );
               return (
                 <button
                   key={plot.plotNumber}
@@ -116,6 +136,8 @@ export function PlotFilters({
                   className={`w-full px-3 py-2 rounded-lg border text-left flex items-center justify-between gap-2 transition cursor-pointer ${
                     isSelected
                       ? 'bg-sky-50 border-[#1264A0] ring-1 ring-[#1264A0]/30'
+                      : hasOffer
+                      ? 'bg-amber-50/40 border-amber-200 hover:border-amber-400 hover:bg-amber-50/70'
                       : 'bg-white border-slate-200/80 hover:border-[#1264A0]/40 hover:bg-[#F7F9FB]'
                   }`}
                 >
@@ -125,8 +147,16 @@ export function PlotFilters({
                       style={{ backgroundColor: isSelected ? '#00B0FF' : meta.color }}
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">
-                        {plot.plotNumber}
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-slate-900 truncate">
+                          {plot.plotNumber}
+                        </span>
+                        {hasOffer && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-amber-100 border border-amber-300 text-[9px] font-bold text-amber-900 shrink-0 max-w-[110px] truncate">
+                            <Tag className="w-2.5 h-2.5 shrink-0" />
+                            {plot.offerTag || 'Offer'}
+                          </span>
+                        )}
                       </div>
                       <div className="text-[10px] text-slate-500 truncate">
                         {plot.areaSqYards} {plot.unit || 'Sq. Yds'} • {plot.facing}

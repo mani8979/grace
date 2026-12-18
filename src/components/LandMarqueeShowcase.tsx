@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Tag } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from './ResponsivePicture';
 
@@ -10,6 +10,7 @@ interface LandShowcaseItem {
   title: string;
   subtitle: string;
   tag: string;
+  offerTag: string;
   image: string;
   to: string;
 }
@@ -35,9 +36,10 @@ function formatCountLabel(count: number): { title: string; lower: string } {
 }
 
 export function LandMarqueeShowcase() {
-  const { properties, loading } = useSiteData();
+  const { properties, settings, loading } = useSiteData();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const homeCms = settings?.home;
 
   const items: LandShowcaseItem[] = useMemo(
     () =>
@@ -46,12 +48,16 @@ export function LandMarqueeShowcase() {
         const subtitle = [locationLabel, property.category].filter(Boolean).join(' · ');
         const tag = property.developmentStatus || property.status || 'Planned Layout';
         const fallbackImg = property.gallery?.find((g) => g.src)?.src || '/images/hero-plotted-layout.jpg';
+        const offerTag =
+          (property.offerTag || '').trim() ||
+          (property.offerDetails?.trim() ? 'Special Offer' : '');
         return {
           id: property.id || property.slug || `land-${idx}`,
           code: String(idx + 1).padStart(2, '0'),
           title: property.title,
           subtitle,
           tag,
+          offerTag,
           image: property.heroImage || fallbackImg,
           to: property.slug ? `/properties/${property.slug}` : '/properties',
         };
@@ -68,7 +74,11 @@ export function LandMarqueeShowcase() {
     : count === 0
       ? 'Upcoming'
       : `${countTitle} Planned`;
-  const headingHighlight = count === 1 ? 'Land Horizon' : 'Land Horizons';
+  const highlightSingular = homeCms?.showcaseHighlightSingular || 'Land Horizon';
+  const highlightPlural = homeCms?.showcaseHighlightPlural || 'Land Horizons';
+  const headingHighlight = count === 1 ? highlightSingular : highlightPlural;
+  const headingSuffix = homeCms?.showcaseSuffix || 'Across Vizag';
+  const showcaseEyebrow = homeCms?.showcaseEyebrow || 'Visakhapatnam Land Showcase';
   const headingDescription = isInitialLoading
     ? 'Loading our planned residential layouts and plotted developments across Visakhapatnam.'
     : count === 0
@@ -178,7 +188,7 @@ export function LandMarqueeShowcase() {
           <div className="flex items-center gap-3">
             <span className="h-[2px] w-6 bg-[#20B7D5]" aria-hidden="true" />
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0] sm:text-[12px]">
-              Visakhapatnam Land Showcase
+              {showcaseEyebrow}
             </p>
           </div>
 
@@ -193,7 +203,7 @@ export function LandMarqueeShowcase() {
               {headingHighlight}
             </span>
             <p className="font-heading text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-[#1C2733] sm:text-4xl xl:text-[44px]">
-              Across Vizag
+              {headingSuffix}
             </p>
           </div>
 
@@ -313,6 +323,12 @@ export function LandMarqueeShowcase() {
                     <span className="rounded-full border border-[#E2E8EF] bg-white/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0] shadow-sm sm:text-[11px]">
                       {item.code} · {item.tag}
                     </span>
+                    {item.offerTag && (
+                      <span className="inline-flex max-w-[52%] items-center gap-1 rounded-full border border-amber-300 bg-amber-50/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-amber-900 shadow-sm sm:px-3 sm:text-[11px]">
+                        <Tag className="h-3 w-3 shrink-0 text-amber-700" />
+                        <span className="truncate">{item.offerTag}</span>
+                      </span>
+                    )}
                   </div>
 
                   {/* Bottom Architectural Caption Overlay */}

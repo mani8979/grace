@@ -9,6 +9,7 @@ import { cleanPublicText } from '../../utils/cleanPublicCopy';
 import { ResponsivePicture } from '../ResponsivePicture';
 import { SocialChannelButtons } from '../SocialChannelButtons';
 import { isValidGoogleMapsUrl } from '../../../lib/propertyMediaValidation';
+import { buildTelHref, formatIndianPhoneDisplay } from '../../../lib/phoneUtils';
 
 const VizagOfficeMap = lazy(() => import('./VizagOfficeMap'));
 
@@ -30,8 +31,11 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
   const [mapActive, setMapActive] = useState(false);
 
   const brand = settings?.brand;
+  const homeCms = settings?.home;
   const contactInfo = settings?.contact;
   const phone = contactInfo?.phone || siteConfig.contact.phone;
+  const phoneHref = buildTelHref(phone);
+  const phoneDisplay = formatIndianPhoneDisplay(phone);
   const email = contactInfo?.email || siteConfig.contact.email;
   const officeAddress =
     contactInfo?.officeAddress || siteConfig.contact.officeAddress || DUMMY_VIZAG_ADDRESS;
@@ -106,15 +110,15 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                    Visakhapatnam Presence
+                    {homeCms?.officeEyebrow || 'Visakhapatnam Presence'}
                   </p>
                   <h2 className="mt-1 font-heading text-2xl font-bold tracking-[-0.02em] text-[#1C2733] sm:text-[26px]">
-                    Visakhapatnam Office Location
+                    {homeCms?.officeHeading || 'Visakhapatnam Office Location'}
                   </h2>
                 </div>
                 {isDummyMap && (
                   <span className="rounded-full border border-[#1264A0]/25 bg-[#F7F9FB] px-3 py-1 font-heading text-[11px] font-semibold text-[#1264A0]">
-                    Sample Vizag Pin
+                    {homeCms?.officeBadgeLabel || 'Sample Vizag Pin'}
                   </span>
                 )}
               </div>
@@ -169,10 +173,10 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
             <div className="flex flex-col justify-between space-y-6 rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] p-6 sm:p-8 lg:col-span-5">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                  Office &amp; Direct Desk
+                  {contactInfo?.deskEyebrow || 'Office & Direct Desk'}
                 </p>
                 <h3 className="mt-1 font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                  Grace SRK Contact Information
+                  {contactInfo?.deskHeading || 'Grace SRK Contact Information'}
                 </h3>
               </div>
 
@@ -183,12 +187,12 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
                     <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#55565A]">
                       Business Telephone
                     </p>
-                    {phone ? (
+                    {phoneHref ? (
                       <a
-                        href={`tel:${phone}`}
+                        href={phoneHref}
                         className="mt-0.5 block font-medium text-[#1C2733] hover:text-[#1264A0]"
                       >
-                        {phone}
+                        {phoneDisplay}
                       </a>
                     ) : (
                       <p className="mt-0.5 text-[#55565A]">
@@ -279,8 +283,9 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
             </Link>
             <p className="mt-3 max-w-md text-xs text-white/55">
               {brand?.legalName || 'GRACE SRK Builders & Developers'} ·{' '}
-              {brand?.primaryMarket || 'Visakhapatnam'}, {brand?.state || 'Andhra Pradesh'}.
-              Geospatial 3D Real-Estate &amp; Survey-Led Residential Layouts.
+              {brand?.primaryMarket || 'Visakhapatnam'}, {brand?.state || 'Andhra Pradesh'}.{' '}
+              {homeCms?.footerDarkDescription ||
+                'Geospatial 3D Real-Estate & Survey-Led Residential Layouts.'}
             </p>
           </div>
 

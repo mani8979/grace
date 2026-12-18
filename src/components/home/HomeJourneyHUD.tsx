@@ -10,6 +10,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Tag,
 } from 'lucide-react';
 import type { GisPlot } from '../../gis/types';
 import {
@@ -197,6 +198,19 @@ export function HomeJourneyHUD({
                 <p className="hidden text-xs text-[#31C6E8]/90 sm:mt-0.5 sm:block">
                   {selectedLocation.subtitle}
                 </p>
+                {(selectedLocation.project?.offerTag || selectedLocation.project?.offerDetails) && (
+                  <div className="mt-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] text-amber-100">
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-300">
+                      <Tag className="h-3 w-3 shrink-0" />
+                      <span>{selectedLocation.project?.offerTag || 'Special Land Offer'}</span>
+                    </div>
+                    {selectedLocation.project?.offerDetails && (
+                      <p className="mt-0.5 text-amber-100/90 leading-snug">
+                        {selectedLocation.project.offerDetails}
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="mt-1.5 hidden flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-white/65 sm:flex">
                   <span>ALT {formatAltitude(displayAlt)}</span>
                   <span>

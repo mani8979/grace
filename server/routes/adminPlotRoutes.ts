@@ -244,6 +244,8 @@ router.post(
       rawCoordinates: Array.isArray(body.rawCoordinates) ? body.rawCoordinates : [],
       anchorCentroid: Array.isArray(body.anchorCentroid) ? body.anchorCentroid : null,
       imageUrl: body.imageUrl ? String(body.imageUrl).trim() : null,
+      offerTag: String(body.offerTag || '').trim().slice(0, 60),
+      offerDetails: String(body.offerDetails || '').trim().slice(0, 600),
       description: String(body.description || '').trim(),
       notes: String(body.notes || '').trim(),
     });
@@ -429,6 +431,10 @@ router.put(
     if (body.imageUrl !== undefined) {
       plot.imageUrl = body.imageUrl ? String(body.imageUrl).trim() : null;
     }
+    if (body.offerTag !== undefined) plot.offerTag = String(body.offerTag).trim().slice(0, 60);
+    if (body.offerDetails !== undefined) {
+      plot.offerDetails = String(body.offerDetails).trim().slice(0, 600);
+    }
     if (body.description !== undefined) plot.description = String(body.description).trim();
     if (body.notes !== undefined) plot.notes = String(body.notes).trim();
 
@@ -538,6 +544,8 @@ router.post(
         polygons: cell.polygons,
         bounds: cell.bounds,
         centroid: cell.centroid,
+        offerTag: String(r.offertag || r.offerTag || '').trim().slice(0, 60),
+        offerDetails: String(r.offerdetails || r.offerDetails || '').trim().slice(0, 600),
         description: String(r.description || '').trim(),
         notes: String(r.notes || '').trim(),
       });
@@ -619,6 +627,45 @@ router.patch(
     });
 
     res.json({ updatedCount: plots.length, message: `${plots.length} plots marked ${nextStatus}.` });
+  })
+);
+
+// PATCH /api/admin/plots/bulk-offer
+router.patch(
+  '/bulk-offer',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const plotIds = Array.isArray(req.body?.plotIds) ? req.body.plotIds : [];
+    const offerTag = String(req.body?.offerTag || '').trim().slice(0, 60);
+    const offerDetails = String(req.body?.offerDetails || '').trim().slice(0, 600);
+
+    const validIds = plotIds.filter((id: unknown) => mongoose.Types.ObjectId.isValid(String(id)));
+    if (!validIds.length) {
+      res.status(400).json({ error: 'Select at least one plot to update offer details.' });
+      return;
+    }
+
+    const result = await Plot.updateMany(
+      { _id: { $in: validIds }, isArchived: false },
+      { $set: { offerTag, offerDetails } }
+    );
+
+    const actionSummary =
+      offerTag || offerDetails
+        ? `Applied offer "${offerTag || 'Special Offer'}" to ${result.modifiedCount || validIds.length} plot(s)`
+        : `Cleared offer on ${result.modifiedCount || validIds.length} plot(s)`;
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'BULK_UPDATE',
+      collectionName: 'Plots',
+      recordLabel: `${validIds.length} plots`,
+      summary: actionSummary,
+    });
+
+    res.json({
+      updatedCount: result.modifiedCount ?? validIds.length,
+      message: actionSummary,
+    });
   })
 );
 

@@ -8,6 +8,7 @@ interface HomeHeroOverlayProps {
   heroVisibility: number;
   heroImageUrl?: string;
   tagline?: string;
+  scrollLabel?: string;
   cloudsActive?: boolean;
   onScrollToExplore: () => void;
 }
@@ -112,6 +113,7 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
   heroVisibility,
   heroImageUrl = '/images/hero-sunrise-clouds.jpg',
   tagline = 'Building Better Tomorrow',
+  scrollLabel = 'Scroll to Explore',
   cloudsActive = false,
   onScrollToExplore,
 }: HomeHeroOverlayProps) {
@@ -228,7 +230,7 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
               <ChevronDown className="h-5 w-5 animate-bounce text-white" />
             </span>
             <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-              Scroll to Explore
+              {scrollLabel}
             </span>
           </button>
         </div>

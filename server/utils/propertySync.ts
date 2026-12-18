@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import { Property, IProperty } from '../models/Property.js';
 import { Plot, IPlot } from '../models/Plot.js';
 import { computeRingBounds } from './plotGeometry.js';
+import { normalizeAmenityIconKey } from '../../lib/amenityIconKeys.js';
 
 export function slugifyText(text: string): string {
   return text
@@ -154,6 +155,9 @@ export function serializePublicProperty(
           ? pl.priceDisplay
           : 'Price on Request',
       imageUrl: pl.imageUrl || null,
+      offerTag: pl.offerTag || '',
+      offerDetails: pl.offerDetails || '',
+      description: pl.description || '',
     };
 
     if (includeGisGeometry) {
@@ -190,6 +194,8 @@ export function serializePublicProperty(
     developmentStatus: p.developmentStatus,
     availabilityStatus: p.availabilityStatus,
     featured: Boolean(p.featured),
+    offerTag: p.offerTag || '',
+    offerDetails: p.offerDetails || '',
     heroImage: p.heroImage,
     heroImageCaption: p.heroImageCaption,
     isIllustrativeMedia: Boolean(p.isIllustrativeMedia),
@@ -220,6 +226,15 @@ export function serializePublicProperty(
       dimensionsNote: p.layoutPlan?.dimensionsNote || '',
     },
     amenities: p.amenities || [],
+    amenityItems:
+      Array.isArray(p.amenityItems) && p.amenityItems.length > 0
+        ? p.amenityItems
+            .filter((item) => Boolean(item?.label))
+            .map((item) => ({
+              label: item.label,
+              icon: normalizeAmenityIconKey(item.icon),
+            }))
+        : (p.amenities || []).map((label) => ({ label, icon: 'auto' })),
     infrastructureDetails: p.infrastructureDetails || [],
     approvalDetails: {
       authority: p.approvalDetails?.authority || 'Details Coming Soon',
@@ -257,6 +272,14 @@ export function serializePublicProperty(
         beforeLabel: item.beforeLabel || 'Before Development',
         afterLabel: item.afterLabel || 'After Development',
         caption: item.caption || '',
+      })),
+    locationHighlightImages: (p.locationHighlightImages || [])
+      .filter((img) => Boolean(img?.url))
+      .slice()
+      .sort((a, b) => (a.order || 0) - (b.order || 0))
+      .map((img) => ({
+        url: img.url,
+        label: img.label || '',
       })),
     plotInventoryNote:
       visiblePlots.length > 0

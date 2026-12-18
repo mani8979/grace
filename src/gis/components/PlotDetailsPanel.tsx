@@ -12,8 +12,15 @@ import {
   Home,
   Edit3,
   Trash2,
+  Tag,
+  MessageCircle,
 } from 'lucide-react';
 import { GisPlot } from '../types';
+import { useOptionalWhatsApp } from '../../components/WhatsAppWidget';
+import {
+  buildPlotOfferWhatsAppMessage,
+  formatDirectWhatsAppHref,
+} from '../../utils/whatsappOfferMessage';
 import {
   formatINR,
   formatAreaSqYards,
@@ -73,11 +80,32 @@ export function PlotDetailsPanel({
   hideMobile?: boolean;
 }) {
   const [mobileExpanded, setMobileExpanded] = useState(true);
+  const whatsappCtx = useOptionalWhatsApp();
 
   if (!plot) return null;
 
   const statusMeta = getStatusMeta(plot.status);
   const isAvailable = String(plot.status).toLowerCase() === 'available';
+  const hasOffer = Boolean(
+    (plot.offerTag && plot.offerTag.trim()) || (plot.offerDetails && plot.offerDetails.trim())
+  );
+  const plotOfferWaMsg = hasOffer
+    ? buildPlotOfferWhatsAppMessage({
+        ventureTitle: ventureName,
+        plotNumber: plot.plotNumber,
+        areaLabel: formatAreaSqYards(plot.areaSqYards, plot.unit),
+        dimensions: plot.dimensions,
+        facing: plot.facing,
+        offerTag: plot.offerTag,
+        offerDetails: plot.offerDetails,
+        pageUrl: typeof window !== 'undefined' ? window.location.href : '',
+      })
+    : '';
+  const plotOfferWaHref = hasOffer
+    ? whatsappCtx
+      ? whatsappCtx.getDirectWhatsAppHref(plotOfferWaMsg)
+      : formatDirectWhatsAppHref(null, plotOfferWaMsg)
+    : '';
 
   return (
     <>
@@ -89,7 +117,7 @@ export function PlotDetailsPanel({
         <div className="px-4 pt-3.5 pb-3 border-b border-slate-100 bg-gradient-to-br from-[#F7F9FB] via-white to-white shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-sky-100 text-[#1264A0]">
                   <Home className="w-3 h-3" />
                   Plot Parcel
@@ -100,6 +128,12 @@ export function PlotDetailsPanel({
                   <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
                   {statusMeta.label}
                 </span>
+                {(plot.offerTag || plot.offerDetails) && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-amber-300 bg-amber-50 text-amber-900">
+                    <Tag className="w-2.5 h-2.5 text-amber-700" />
+                    {plot.offerTag || 'Special Offer'}
+                  </span>
+                )}
               </div>
               {ventureName && (
                 <p className="text-[11px] font-semibold text-[#1264A0] mb-0.5 truncate max-w-[230px]">
@@ -126,6 +160,31 @@ export function PlotDetailsPanel({
           data-testid="plot-details-scroll"
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3"
         >
+          {hasOffer && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 space-y-2">
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  <Tag className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>{plot.offerTag || 'Special Offer for This Plot'}</span>
+                </div>
+                {plot.offerDetails && (
+                  <p className="text-[12px] text-amber-950/90 leading-relaxed">{plot.offerDetails}</p>
+                )}
+              </div>
+              {!isAdmin && plotOfferWaHref && (
+                <a
+                  href={plotOfferWaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#173B70] hover:bg-[#176BA0] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-[#DDF5FA]" />
+                  <span>Enquire About Offer</span>
+                </a>
+              )}
+            </div>
+          )}
+
           <div className="rounded-xl bg-[#164B78] text-white p-3.5 flex items-center justify-between gap-3">
             <div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-200">
@@ -249,7 +308,7 @@ export function PlotDetailsPanel({
                 {ventureName && (
                   <p className="text-[10px] font-semibold text-[#1264A0] truncate">{ventureName}</p>
                 )}
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <h3 className="font-heading text-base font-bold text-slate-900 truncate">
                     Plot {plot.plotNumber}
                   </h3>
@@ -259,6 +318,12 @@ export function PlotDetailsPanel({
                     <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
                     {statusMeta.label}
                   </span>
+                  {(plot.offerTag || plot.offerDetails) && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border border-amber-300 bg-amber-50 text-amber-900">
+                      <Tag className="w-2.5 h-2.5 text-amber-700" />
+                      {plot.offerTag || 'Offer'}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -294,6 +359,28 @@ export function PlotDetailsPanel({
 
           {mobileExpanded && (
             <div className="px-3.5 py-2.5 space-y-2">
+              {hasOffer && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-950 space-y-1.5">
+                  <div>
+                    <span className="inline-flex items-center gap-1 font-bold text-amber-900">
+                      <Tag className="w-3 h-3 text-amber-700" />
+                      {plot.offerTag || 'Plot Offer'}:
+                    </span>{' '}
+                    <span>{plot.offerDetails || 'Exclusive offer on this plot'}</span>
+                  </div>
+                  {!isAdmin && plotOfferWaHref && (
+                    <a
+                      href={plotOfferWaHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#173B70] hover:bg-[#176BA0] px-2.5 py-1 text-[10.5px] font-semibold text-white transition-colors cursor-pointer"
+                    >
+                      <MessageCircle className="w-3 h-3 text-[#DDF5FA]" />
+                      <span>Enquire About Offer</span>
+                    </a>
+                  )}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <SpecTile icon={Compass} label="Facing" value={`${plot.facing} Facing`} compact />
                 <SpecTile icon={Route} label="Road" value={`${plot.roadWidthFt || 20} ft`} compact />

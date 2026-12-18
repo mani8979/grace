@@ -6,6 +6,7 @@ import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
 import { ensureGsapPlugins, prefersReducedMotion } from '../utils/gsapSetup';
 import { ResponsivePicture } from '../components/ResponsivePicture';
+import { useSiteData } from '../context/SiteDataContext';
 
 export function GalleryPage() {
   usePageMeta({
@@ -14,6 +15,8 @@ export function GalleryPage() {
       'Browse visual photography of plotted layouts, internal avenue roads, site earthworks, surveying, and Visakhapatnam coastal landscapes.',
   });
 
+  const { settings } = useSiteData();
+  const pagesCms = settings?.pages;
   const [activeCategory, setActiveCategory] = useState<GalleryCategory>('All');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -61,15 +64,15 @@ export function GalleryPage() {
           <div className="flex items-center gap-3">
             <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-              Visual Archive
+              {pagesCms?.galleryEyebrow || 'Visual Archive'}
             </p>
           </div>
           <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
-            Land, Infrastructure &amp; Location Gallery
+            {pagesCms?.galleryTitle || 'Land, Infrastructure & Location Gallery'}
           </h1>
           <p className="text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
-            Explore Visakhapatnam growth corridors, civil infrastructure progress, and planned
-            residential layout views across our development practice.
+            {pagesCms?.gallerySubtitle ||
+              'Explore Visakhapatnam growth corridors, civil infrastructure progress, and planned residential layout views across our development practice.'}
           </p>
         </div>
       </section>

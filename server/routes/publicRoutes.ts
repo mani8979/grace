@@ -11,6 +11,7 @@ import { Testimonial } from '../models/Testimonial.js';
 import { WebsiteSettings } from '../models/WebsiteSettings.js';
 import { asyncHandler, publicFormRateLimiter } from '../middleware/auth.js';
 import { serializePublicProperty } from '../utils/propertySync.js';
+import { mergeWebsiteSettings } from '../../lib/websiteContentDefaults.js';
 
 const router = Router();
 
@@ -32,10 +33,12 @@ router.get('/health', (_req, res) => {
   });
 });
 
-function setPublicCacheHeaders(res: import('express').Response, maxAge = 30, sMaxAge = 60, swr = 180) {
+function setPublicCacheHeaders(res: import('express').Response, maxAge = 0, sMaxAge = 60, swr = 180) {
   res.setHeader(
     'Cache-Control',
-    `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`
+    maxAge === 0
+      ? `public, max-age=0, must-revalidate, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`
+      : `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`
   );
   const prevVary = String(res.getHeader('Vary') || '');
   if (!/\baccept-encoding\b/i.test(prevVary)) {
@@ -54,7 +57,7 @@ router.get(
         .lean(),
       Plot.find({ isArchived: false, availabilityStatus: { $ne: 'Blocked' } })
         .select(
-          'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl isArchived'
+          'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
         )
         .sort({ plotNumber: 1 })
         .lean(),
@@ -75,10 +78,14 @@ router.get(
       })
     );
 
-    setPublicCacheHeaders(res, 30, 120, 300);
+    setPublicCacheHeaders(res, 0, 30, 120);
+    res.setHeader(
+      'Cache-Control',
+      'public, max-age=0, must-revalidate, s-maxage=30, stale-while-revalidate=120'
+    );
     res.json({
       properties: serializedProperties,
-      settings: settings || null,
+      settings: mergeWebsiteSettings(settings as Record<string, unknown> | null),
       testimonials: testimonials.map((t) => ({
         id: String(t._id),
         customerName: t.customerName,
@@ -135,7 +142,7 @@ router.get(
       availabilityStatus: { $ne: 'Blocked' },
     })
       .select(
-        'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl isArchived'
+        'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
       )
       .sort({ plotNumber: 1 })
       .lean();
@@ -147,7 +154,7 @@ router.get(
       byProp.get(pid)!.push(pl);
     }
 
-    setPublicCacheHeaders(res, 30, 60, 180);
+    setPublicCacheHeaders(res, 0, 60, 180);
     res.json({
       properties: props.map((p) =>
         serializePublicProperty(p, byProp.get(String(p._id)) || [], {
@@ -177,12 +184,12 @@ router.get(
       availabilityStatus: { $ne: 'Blocked' },
     })
       .select(
-        'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl isArchived'
+        'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
       )
       .sort({ plotNumber: 1 })
       .lean();
 
-    setPublicCacheHeaders(res, 30, 60, 180);
+    setPublicCacheHeaders(res, 0, 60, 180);
     res.json({
       property: serializePublicProperty(prop, plots, { includeGisGeometry: false }),
     });
@@ -271,7 +278,7 @@ router.get(
 
     const serialized = serializePublicProperty(prop, plots, { includeGisGeometry: true });
 
-    setPublicCacheHeaders(res, 30, 120, 300);
+    setPublicCacheHeaders(res, 0, 120, 300);
     res.json({
       gis: {
         propertyId: serialized.id,

@@ -18,267 +18,90 @@ import { CtaBand } from '../components/CtaBand';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from '../components/ResponsivePicture';
 import { LightboxModal, LightboxImage } from '../components/LightboxModal';
+import {
+  DEFAULT_ABOUT_CORE_VALUES,
+  DEFAULT_ABOUT_FOCUS_CARDS,
+  DEFAULT_ALBUM_CATEGORIES,
+  DEFAULT_ALBUM_PHOTOS,
+  DEFAULT_LEADERSHIP_STATS,
+  DEFAULT_WEBSITE_SETTINGS,
+  type AlbumIconKey,
+  type FocusIconKey,
+} from '../../lib/websiteContentDefaults';
 
-const coreValues = [
-  {
-    code: '01',
-    title: 'Clarity Before Commitment',
-    description:
-      'Every buyer deserves clear layout drawings, honest plot measurements, and verified approval status before making a decision.',
-  },
-  {
-    code: '02',
-    title: 'Site-First Engineering Discipline',
-    description:
-      'Careful grading, internal road widths, kerb demarcation, and drainage considerations shape usable, lasting communities.',
-  },
-  {
-    code: '03',
-    title: 'Respect for Visakhapatnam’s Context',
-    description:
-      'We evaluate corridors across Visakhapatnam with attention to real road connectivity, topography, and residential suitability.',
-  },
-  {
-    code: '04',
-    title: 'Direct, Accountable Relationships',
-    description:
-      'Straightforward enquiries, guided site visits, and clear point-of-contact communication from first inspection onward.',
-  },
-];
+const FOCUS_ICON_MAP: Record<FocusIconKey, typeof Compass> = {
+  compass: Compass,
+  layers: Layers,
+  shield: ShieldCheck,
+  users: Users,
+};
 
-type AlbumMainCategoryId = 'office' | 'developments' | 'engineering' | 'locations';
-
-interface AlbumCategoryDefinition {
-  id: AlbumMainCategoryId;
-  label: string;
-  subtitle: string;
-  icon: typeof Images;
-  subCategories: readonly string[];
-}
-
-interface AboutAlbumPhoto {
-  id: string;
-  src: string;
-  title: string;
-  caption: string;
-  mainCategoryId: AlbumMainCategoryId;
-  mainCategoryLabel: string;
-  subCategory: string | null;
-}
-
-const MAIN_ALBUM_CATEGORIES: ReadonlyArray<AlbumCategoryDefinition> = [
-  {
-    id: 'office',
-    label: 'Office Photos',
-    subtitle: 'Reception, consultation & planning studio',
-    icon: Building2,
-    subCategories: ['Reception & Lounge', 'Client Consultation', 'Planning Studio'],
-  },
-  {
-    id: 'developments',
-    label: 'Layout Developments',
-    subtitle: 'Internal roads, avenues, parks & portals',
-    icon: Layers,
-    subCategories: ['Internal Roads & Avenues', 'Parks & Entrance Portals'],
-  },
-  {
-    id: 'engineering',
-    label: 'Site Engineering & Survey',
-    subtitle: 'Sub-base earthworks, grading & survey marking',
-    icon: Compass,
-    subCategories: [],
-  },
-  {
-    id: 'locations',
-    label: 'Visakhapatnam Corridors',
-    subtitle: 'Coastal & Eastern Ghats regional perspectives',
-    icon: MapPin,
-    subCategories: [],
-  },
-];
-
-const ABOUT_ALBUM_PHOTOS: ReadonlyArray<AboutAlbumPhoto> = [
-  {
-    id: 'about-office-1',
-    src: '/images/office-reception.jpg',
-    title: 'Corporate Reception & Visitor Desk',
-    caption:
-      'Welcoming main reception space in natural daylight where visitors check in for layout briefings and site coordination.',
-    mainCategoryId: 'office',
-    mainCategoryLabel: 'Office Photos',
-    subCategory: 'Reception & Lounge',
-  },
-  {
-    id: 'about-office-2',
-    src: '/images/office-consultation.jpg',
-    title: 'Buyer Consultation & Briefing Room',
-    caption:
-      'Dedicated conference room for walking plot buyers through master plans, road dimensions, and boundary orientation.',
-    mainCategoryId: 'office',
-    mainCategoryLabel: 'Office Photos',
-    subCategory: 'Client Consultation',
-  },
-  {
-    id: 'about-office-3',
-    src: '/images/office-planning-desk.jpg',
-    title: 'Engineering & Layout Planning Desk',
-    caption:
-      'Civil planning workspace equipped with surveyed parcel drawings, contour maps, and internal road blueprints.',
-    mainCategoryId: 'office',
-    mainCategoryLabel: 'Office Photos',
-    subCategory: 'Planning Studio',
-  },
-  {
-    id: 'about-office-4',
-    src: '/images/contact-architectural-header.webp',
-    title: 'Master Circulation & Plot Study',
-    caption:
-      'Architectural blueprint study illustrating block geometry, avenue road widths, and residential plot zoning.',
-    mainCategoryId: 'office',
-    mainCategoryLabel: 'Office Photos',
-    subCategory: 'Planning Studio',
-  },
-  {
-    id: 'about-dev-1',
-    src: '/images/hero-plotted-layout.jpg',
-    title: 'Planned Plotted Layout Panorama',
-    caption:
-      'Grid-aligned internal roads, corner plot demarcation, and central landscaped open spaces set against hills.',
-    mainCategoryId: 'developments',
-    mainCategoryLabel: 'Layout Developments',
-    subCategory: 'Internal Roads & Avenues',
-  },
-  {
-    id: 'about-dev-2',
-    src: '/images/layout-internal-avenue.jpg',
-    title: 'Concrete Internal Avenue & Kerbs',
-    caption:
-      'Paved residential carriageways with precast kerbs, plantation strips, and crisp plot boundary pegs.',
-    mainCategoryId: 'developments',
-    mainCategoryLabel: 'Layout Developments',
-    subCategory: 'Internal Roads & Avenues',
-  },
-  {
-    id: 'about-dev-3',
-    src: '/images/road-paving-infra.jpg',
-    title: 'All-Weather Roadway Execution',
-    caption:
-      'Heavy-duty carriageway laying and surfacing across primary layout entrance avenues.',
-    mainCategoryId: 'developments',
-    mainCategoryLabel: 'Layout Developments',
-    subCategory: 'Internal Roads & Avenues',
-  },
-  {
-    id: 'about-dev-4',
-    src: '/images/layout-entrance-portal.jpg',
-    title: 'Gated Community Entrance Portal',
-    caption:
-      'Stone and architectural concrete entry gate structure built for structured vehicular and pedestrian access.',
-    mainCategoryId: 'developments',
-    mainCategoryLabel: 'Layout Developments',
-    subCategory: 'Parks & Entrance Portals',
-  },
-  {
-    id: 'about-dev-5',
-    src: '/images/layout-green-park.jpg',
-    title: 'Landscaped Park & Stone Walkway',
-    caption:
-      'Open green recreation zones featuring turf lawns, mature avenue trees, and shaded pergola seating.',
-    mainCategoryId: 'developments',
-    mainCategoryLabel: 'Layout Developments',
-    subCategory: 'Parks & Entrance Portals',
-  },
-  {
-    id: 'about-eng-1',
-    src: '/images/site-progress-earthworks.jpg',
-    title: 'Site Grading & Sub-Base Works',
-    caption:
-      'Compacted red-earth sub-base road formation and ground-level survey marking prior to surfacing.',
-    mainCategoryId: 'engineering',
-    mainCategoryLabel: 'Site Engineering & Survey',
-    subCategory: null,
-  },
-  {
-    id: 'about-eng-2',
-    src: '/images/land-surveying.jpg',
-    title: 'Precision Total Station Surveying',
-    caption:
-      'Field survey instrumentation establishing accurate contours, corner points, and boundary benchmarks.',
-    mainCategoryId: 'engineering',
-    mainCategoryLabel: 'Site Engineering & Survey',
-    subCategory: null,
-  },
-  {
-    id: 'about-eng-3',
-    src: '/images/vizag-corridor-aerial.jpg',
-    title: 'Suburban Layout Expansion Corridor',
-    caption:
-      'Developing residential belts positioned near arterial Visakhapatnam road links.',
-    mainCategoryId: 'engineering',
-    mainCategoryLabel: 'Site Engineering & Survey',
-    subCategory: null,
-  },
-  {
-    id: 'about-loc-1',
-    src: '/images/vizag-coast-aerial.jpg',
-    title: 'Visakhapatnam Coastline Perspective',
-    caption:
-      'Aerial view across Rushikonda and Visakhapatnam’s coastal residential corridor.',
-    mainCategoryId: 'locations',
-    mainCategoryLabel: 'Visakhapatnam Corridors',
-    subCategory: null,
-  },
-  {
-    id: 'about-loc-2',
-    src: '/images/vizag-hills-aerial.jpg',
-    title: 'Eastern Ghats & City Growth Basin',
-    caption:
-      'Broad landscape framing Visakhapatnam’s foothills and emerging residential destinations.',
-    mainCategoryId: 'locations',
-    mainCategoryLabel: 'Visakhapatnam Corridors',
-    subCategory: null,
-  },
-  {
-    id: 'about-loc-3',
-    src: '/images/golden-coastal-valley-development.png',
-    title: 'Coastal Corridor Sunset Outlook',
-    caption:
-      'Sunlight over Visakhapatnam’s coastal valley corridor and planned residential pockets.',
-    mainCategoryId: 'locations',
-    mainCategoryLabel: 'Visakhapatnam Corridors',
-    subCategory: null,
-  },
-];
+const ALBUM_ICON_MAP: Record<AlbumIconKey, typeof Images> = {
+  building: Building2,
+  layers: Layers,
+  compass: Compass,
+  map: MapPin,
+};
 
 export function AboutPage() {
   const { settings } = useSiteData();
   const about = settings?.about;
-  const [activeMainCategory, setActiveMainCategory] = useState<AlbumMainCategoryId | null>(null);
+  const aboutDefaults = DEFAULT_WEBSITE_SETTINGS.about;
+
+  const albumCategories =
+    about?.albumCategories && about.albumCategories.length > 0
+      ? about.albumCategories
+      : DEFAULT_ALBUM_CATEGORIES;
+  const albumPhotos =
+    about?.albumPhotos && about.albumPhotos.length > 0 ? about.albumPhotos : DEFAULT_ALBUM_PHOTOS;
+  const leadershipStats =
+    about?.leadershipStats && about.leadershipStats.length > 0
+      ? about.leadershipStats
+      : DEFAULT_LEADERSHIP_STATS;
+  const focusCards =
+    about?.focusCards && about.focusCards.length > 0
+      ? about.focusCards
+      : DEFAULT_ABOUT_FOCUS_CARDS;
+  const activeCoreValues =
+    about?.coreValues && about.coreValues.length > 0
+      ? about.coreValues
+      : DEFAULT_ABOUT_CORE_VALUES;
+
+  const [activeMainCategory, setActiveMainCategory] = useState<string | null>(null);
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(null);
   const [loadedPhotoIds, setLoadedPhotoIds] = useState<Record<string, boolean>>({});
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const albumPanelRef = useRef<HTMLDivElement | null>(null);
 
   const selectedAlbumMeta = useMemo(
-    () => MAIN_ALBUM_CATEGORIES.find((cat) => cat.id === activeMainCategory) ?? null,
-    [activeMainCategory]
+    () => albumCategories.find((cat) => cat.id === activeMainCategory) ?? null,
+    [activeMainCategory, albumCategories]
   );
 
   const subCategoriesForActiveMain = useMemo(() => {
     if (!selectedAlbumMeta) return [];
-    return selectedAlbumMeta.subCategories;
+    return selectedAlbumMeta.subCategories || [];
   }, [selectedAlbumMeta]);
 
   const filteredAlbumPhotos = useMemo(() => {
     if (!activeMainCategory) return [];
-    return ABOUT_ALBUM_PHOTOS.filter((item) => {
-      if (item.mainCategoryId !== activeMainCategory) return false;
-      if (subCategoriesForActiveMain.length > 0) {
-        return item.subCategory === activeSubCategory;
-      }
-      return true;
-    });
-  }, [activeMainCategory, activeSubCategory, subCategoriesForActiveMain.length]);
+    const mainLabel = selectedAlbumMeta?.label || activeMainCategory;
+    return albumPhotos
+      .filter((item) => {
+        if (item.mainCategoryId !== activeMainCategory) return false;
+        if (subCategoriesForActiveMain.length > 0) {
+          return item.subCategory === activeSubCategory;
+        }
+        return true;
+      })
+      .map((item) => ({ ...item, mainCategoryLabel: mainLabel }));
+  }, [
+    activeMainCategory,
+    activeSubCategory,
+    albumPhotos,
+    selectedAlbumMeta,
+    subCategoriesForActiveMain.length,
+  ]);
 
   const albumLightboxImages: LightboxImage[] = useMemo(
     () =>
@@ -294,30 +117,28 @@ export function AboutPage() {
   );
 
   const categoryCounts = useMemo(() => {
-    const map: Record<AlbumMainCategoryId, number> = {
-      office: 0,
-      developments: 0,
-      engineering: 0,
-      locations: 0,
-    };
-    for (const photo of ABOUT_ALBUM_PHOTOS) {
-      map[photo.mainCategoryId] += 1;
+    const map: Record<string, number> = {};
+    for (const cat of albumCategories) {
+      map[cat.id] = 0;
+    }
+    for (const photo of albumPhotos) {
+      map[photo.mainCategoryId] = (map[photo.mainCategoryId] || 0) + 1;
     }
     return map;
-  }, []);
+  }, [albumCategories, albumPhotos]);
 
   const markPhotoSettled = useCallback((photoId: string) => {
     setLoadedPhotoIds((prev) => (prev[photoId] ? prev : { ...prev, [photoId]: true }));
   }, []);
 
-  const handleSelectMainCategory = (catId: AlbumMainCategoryId) => {
+  const handleSelectMainCategory = (catId: string) => {
     if (activeMainCategory === catId) {
       setActiveMainCategory(null);
       setActiveSubCategory(null);
       setLightboxIdx(null);
       return;
     }
-    const meta = MAIN_ALBUM_CATEGORIES.find((cat) => cat.id === catId);
+    const meta = albumCategories.find((cat) => cat.id === catId);
     setActiveMainCategory(catId);
     setActiveSubCategory(meta && meta.subCategories.length > 0 ? meta.subCategories[0] : null);
     setLightboxIdx(null);
@@ -341,17 +162,31 @@ export function AboutPage() {
 
   return (
     <div>
-      {/* Leadership / Founder Profile */}
-      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16 lg:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      {/* Leadership / Founder Profile with Full-Width Coastal Background */}
+      <section className="relative overflow-hidden border-b border-[#E2E8EF] bg-[#0E243B] py-14 sm:py-18 lg:py-22">
+        <img
+          src={about?.leadershipBgImage || aboutDefaults.leadershipBgImage}
+          alt=""
+          aria-hidden="true"
+          width={1280}
+          height={720}
+          fetchPriority="high"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[58%_center] sm:object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B1F3A]/15 via-transparent to-[#0B1F3A]/25"
+        />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left: Portrait Card */}
             <div className="lg:col-span-5">
               <ScrollReveal clipImage>
-                <figure className="mx-auto max-w-md lg:max-w-none overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-sm">
+                <figure className="mx-auto max-w-md lg:max-w-none overflow-hidden rounded-2xl border border-white/85 bg-white shadow-[0_24px_60px_-16px_rgba(11,31,58,0.42)]">
                   <div className="aspect-[3/4] overflow-hidden bg-[#EEF2F6]">
                     <img
-                      src="/images/about-leadership-portrait.jpg"
+                      src={about?.leadershipPortraitImage || aboutDefaults.leadershipPortraitImage}
                       alt="Grace SRK Builders & Developers leadership portrait"
                       width={864}
                       height={1152}
@@ -363,37 +198,39 @@ export function AboutPage() {
                   <figcaption className="px-5 py-3.5 border-t border-[#E2E8EF] bg-white flex items-center justify-between gap-3">
                     <div>
                       <p className="font-heading text-[15px] font-bold text-[#1C2733]">
-                        Founder Name
+                        {about?.leadershipFounderName || aboutDefaults.leadershipFounderName}
                       </p>
                       <p className="text-[12px] text-[#55565A]">
-                        Founder &amp; Managing Director
+                        {about?.leadershipRoleLabel || aboutDefaults.leadershipRoleLabel}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full border border-[#1264A0]/20 bg-[#F7F9FB] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
-                      Sample Profile
-                    </span>
+                    {(about?.leadershipBadge ?? aboutDefaults.leadershipBadge) && (
+                      <span className="shrink-0 rounded-full border border-[#1264A0]/20 bg-[#F7F9FB] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
+                        {about?.leadershipBadge ?? aboutDefaults.leadershipBadge}
+                      </span>
+                    )}
                   </figcaption>
                 </figure>
               </ScrollReveal>
             </div>
 
             {/* Right: Editorial Biography & Message */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7">
               <ScrollReveal delay={0.08}>
-                <div className="space-y-5">
+                <div className="rounded-2xl border border-white/80 bg-white/86 backdrop-blur-md p-6 sm:p-8 lg:p-9 shadow-[0_24px_60px_-18px_rgba(11,31,58,0.34)] space-y-5">
                   <div className="flex items-center gap-3">
                     <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
                     <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                      Leadership &amp; Perspective
+                      {about?.leadershipEyebrow || aboutDefaults.leadershipEyebrow}
                     </p>
                   </div>
 
                   <div className="space-y-1.5">
                     <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.15]">
-                      Founder &amp; Managing Director
+                      {about?.leadershipHeading || aboutDefaults.leadershipHeading}
                     </h1>
                     <p className="text-[14px] font-medium text-[#1264A0]">
-                      Grace SRK Builders &amp; Developers · Visakhapatnam
+                      {about?.leadershipOrganization || aboutDefaults.leadershipOrganization}
                     </p>
                   </div>
 
@@ -403,34 +240,22 @@ export function AboutPage() {
                   </div>
 
                   <blockquote className="border-l-2 border-[#20B7D5] pl-4 py-0.5 text-[16px] sm:text-[17px] italic leading-[1.65] text-[#1C2733]">
-                    &ldquo;Real estate is never just about land parcels—it is about earning trust
-                    through careful planning, honest communication, and lasting value for every
-                    family.&rdquo;
+                    &ldquo;{about?.leadershipQuote || aboutDefaults.leadershipQuote}&rdquo;
                   </blockquote>
 
-                  <p className="text-[15px] leading-[1.75] text-[#55565A]">
-                    This is placeholder biography text prepared for previewing the leadership
-                    layout. Replace this paragraph with the founder&apos;s background, journey into
-                    real estate and plotted land development, and hands-on role guiding projects
-                    across Visakhapatnam.
+                  <p className="text-[15px] leading-[1.75] text-[#2D3748]">
+                    {about?.leadershipBioParagraph1 || aboutDefaults.leadershipBioParagraph1}
                   </p>
 
-                  <p className="text-[15px] leading-[1.75] text-[#55565A]">
-                    Dedicated to disciplined site evaluation, transparent documentation practices,
-                    and well-organized residential infrastructure, our leadership focuses on
-                    long-term relationships with landowners, homebuilders, and plot buyers—from
-                    initial corridor assessment through on-site walkthroughs and final handover.
+                  <p className="text-[15px] leading-[1.75] text-[#2D3748]">
+                    {about?.leadershipBioParagraph2 || aboutDefaults.leadershipBioParagraph2}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-                    {[
-                      { label: 'Focus Area', value: 'Plotted Layouts' },
-                      { label: 'Approach', value: 'Site-First Planning' },
-                      { label: 'Primary Market', value: 'Visakhapatnam' },
-                    ].map((item) => (
+                    {leadershipStats.map((item) => (
                       <div
                         key={item.label}
-                        className="rounded-xl border border-[#E2E8EF] bg-white px-4 py-3 shadow-xs"
+                        className="rounded-xl border border-[#E2E8EF] bg-white/95 px-4 py-3 shadow-xs"
                       >
                         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
                           {item.label}
@@ -442,10 +267,11 @@ export function AboutPage() {
                     ))}
                   </div>
 
-                  <p className="text-[12px] text-[#55565A]/80 pt-1">
-                    Placeholder profile copy shown for design preview — update with the final name
-                    and verified biography when ready.
-                  </p>
+                  {(about?.leadershipFootnote ?? aboutDefaults.leadershipFootnote) && (
+                    <p className="text-[12px] text-[#475569] pt-1">
+                      {about?.leadershipFootnote ?? aboutDefaults.leadershipFootnote}
+                    </p>
+                  )}
                 </div>
               </ScrollReveal>
             </div>
@@ -494,42 +320,24 @@ export function AboutPage() {
       <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <SectionHeading
-            eyebrow="Business Focus"
-            title="Focused Exclusively on Land & Planned Layouts."
-            subtitle="Every site decision is shaped around how residents will eventually build, move, and live within the layout."
+            eyebrow={about?.focusEyebrow || aboutDefaults.focusEyebrow}
+            title={about?.focusTitle || aboutDefaults.focusTitle}
+            subtitle={about?.focusSubtitle || aboutDefaults.focusSubtitle}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                icon: Compass,
-                title: 'Corridor Evaluation',
-                text: 'Studying road links, neighborhood development, and site topography in Visakhapatnam.',
-              },
-              {
-                icon: Layers,
-                title: 'Layout Geometry',
-                text: 'Efficient plot proportions, usable dimensions, and clean avenue circulation.',
-              },
-              {
-                icon: ShieldCheck,
-                title: 'Documentation Clarity',
-                text: 'Publishing verified approvals and clear site boundaries rather than vague assertions.',
-              },
-              {
-                icon: Users,
-                title: 'Customer Guidance',
-                text: 'On-site layout walkthroughs and responsive enquiry coordination for plot buyers.',
-              },
-            ].map((item, idx) => (
-              <ScrollReveal key={item.title} delay={idx * 0.1} className="flex">
-                <div className="w-full rounded-2xl border border-[#E2E8EF] bg-white p-6 space-y-3 transition-all hover:border-[#1264A0]/40 hover:shadow-sm">
-                  <item.icon className="w-5 h-5 text-[#1264A0]" />
-                  <h3 className="font-heading text-xl font-semibold text-[#1C2733]">{item.title}</h3>
-                  <p className="text-[14px] leading-relaxed text-[#55565A]">{item.text}</p>
-                </div>
-              </ScrollReveal>
-            ))}
+            {focusCards.map((item, idx) => {
+              const CardIcon = FOCUS_ICON_MAP[item.iconKey] || Compass;
+              return (
+                <ScrollReveal key={`${item.title}-${idx}`} delay={idx * 0.1} className="flex">
+                  <div className="w-full rounded-2xl border border-[#E2E8EF] bg-white p-6 space-y-3 transition-all hover:border-[#1264A0]/40 hover:shadow-sm">
+                    <CardIcon className="w-5 h-5 text-[#1264A0]" />
+                    <h3 className="font-heading text-xl font-semibold text-[#1C2733]">{item.title}</h3>
+                    <p className="text-[14px] leading-relaxed text-[#55565A]">{item.text}</p>
+                  </div>
+                </ScrollReveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -540,9 +348,9 @@ export function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-6">
               <SectionHeading
-                eyebrow="Principles"
-                title="Core Values & Customer Commitment"
-                subtitle="Why discerning plot buyers consider Grace SRK when evaluating land in Vizag."
+                eyebrow={about?.valuesEyebrow || aboutDefaults.valuesEyebrow}
+                title={about?.valuesTitle || aboutDefaults.valuesTitle}
+                subtitle={about?.valuesSubtitle || aboutDefaults.valuesSubtitle}
               />
 
               {/* Official Stacked Brand Lockup showcased on pure white */}
@@ -562,8 +370,8 @@ export function AboutPage() {
             </div>
 
             <div className="lg:col-span-7 divide-y divide-[#E2E8EF] rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] px-6 sm:px-8 shadow-sm">
-              {coreValues.map((val, idx) => (
-                <ScrollReveal key={val.code} delay={idx * 0.09} y={16}>
+              {activeCoreValues.map((val, idx) => (
+                <ScrollReveal key={`${val.code}-${idx}`} delay={idx * 0.09} y={16}>
                   <div className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 items-baseline">
                     <span className="sm:col-span-2 text-[13px] font-semibold tracking-[0.12em] text-[#1264A0]">
                       {val.code}
@@ -580,7 +388,10 @@ export function AboutPage() {
         </div>
       </section>
 
-      <CtaBand />
+      <CtaBand
+        headline={about?.ctaHeadline || aboutDefaults.ctaHeadline}
+        body={about?.ctaBody || aboutDefaults.ctaBody}
+      />
 
       {/* Categorized Album Collection Gallery (Main Category + Sub-Category) */}
       <section
@@ -592,26 +403,25 @@ export function AboutPage() {
             <div className="text-center max-w-2xl mx-auto space-y-3">
               <div className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                 <FolderOpen className="w-4 h-4 text-[#20B7D5]" />
-                <span>Photo Albums</span>
+                <span>{about?.albumEyebrow || aboutDefaults.albumEyebrow}</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[#173B70]">
-                Office &amp; Development Album Collection
+                {about?.albumTitle || aboutDefaults.albumTitle}
               </h2>
               <p className="text-[15px] leading-relaxed text-[#55565A]">
-                Explore organized photo albums spanning our Visakhapatnam workspace, planned layout
-                infrastructure, and regional corridors by main category and sub-category.
+                {about?.albumSubtitle || aboutDefaults.albumSubtitle}
               </p>
             </div>
           </ScrollReveal>
 
-          {/* 4 Main Category Album Folder Cards (No Photos Loaded Directly Until Clicked) */}
+          {/* Main Category Album Folder Cards (No Photos Loaded Directly Until Clicked) */}
           <div
             role="tablist"
             aria-label="Main album categories"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"
           >
-            {MAIN_ALBUM_CATEGORIES.map((cat) => {
-              const Icon = cat.icon;
+            {albumCategories.map((cat) => {
+              const Icon = ALBUM_ICON_MAP[cat.iconKey] || Building2;
               const isSelected = activeMainCategory === cat.id;
               return (
                 <button
@@ -652,7 +462,7 @@ export function AboutPage() {
                             : 'bg-[#F5F7FA] text-[#1264A0] border border-[#E2E8EF]'
                         }`}
                       >
-                        {categoryCounts[cat.id]}
+                        {categoryCounts[cat.id] || 0}
                       </span>
                     </div>
                     <p
@@ -752,7 +562,7 @@ export function AboutPage() {
                   </span>
                   {subCategoriesForActiveMain.map((sub) => {
                     const isSubSelected = activeSubCategory === sub;
-                    const subCount = ABOUT_ALBUM_PHOTOS.filter(
+                    const subCount = albumPhotos.filter(
                       (p) => p.mainCategoryId === selectedAlbumMeta.id && p.subCategory === sub
                     ).length;
                     return (

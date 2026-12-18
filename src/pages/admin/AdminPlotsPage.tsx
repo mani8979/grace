@@ -2,14 +2,10 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'rea
 import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   Plus,
-  Search,
   Upload,
   Edit3,
   Trash2,
   Loader2,
-  AlertCircle,
-  CheckCircle2,
-  X,
   ArrowLeft,
   Compass,
   MapPin,
@@ -18,6 +14,7 @@ import {
   ArrowRight,
   Layers,
   Grid,
+  Tag,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
@@ -35,6 +32,24 @@ import { getStatusMeta } from '../../gis/utils/formatters';
 import { parseVentureGeoJSON } from '../../gis/utils/geojsonNormalizer';
 import { usePageMeta } from '../../utils/usePageMeta';
 import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
+import {
+  AdminBadge,
+  AdminConfirmDialog,
+  AdminEmptyState,
+  AdminFeedbackBanner,
+  AdminLoadingState,
+  AdminModal,
+  AdminPageBanner,
+  AdminSearchBar,
+  adminBtnPrimaryCls,
+  adminBtnSecondaryCls,
+  adminCardCls,
+  adminIconBtnCls,
+  adminInputCls,
+  adminLabelCls,
+  adminSelectCls,
+  adminSubCardCls,
+} from '../../admin/components/AdminUI';
 
 function parseCoordinatePairInput(
   rawValue: string,
@@ -96,6 +111,8 @@ interface PlotRow {
   anchorCentroid?: number[] | null;
   render3D?: Record<string, unknown>;
   imageUrl?: string | null;
+  offerTag?: string;
+  offerDetails?: string;
   description: string;
   notes: string;
   isArchived: boolean;
@@ -194,11 +211,23 @@ export function AdminPlotsPage() {
     deltaEastM: '0',
     deltaNorthM: '0',
     imageUrl: '',
+    offerTag: '',
+    offerDetails: '',
     description: '',
     notes: '',
   });
 
   const [bulkStatus, setBulkStatus] = useState<PlotAvailability>('Available');
+  const [bulkOfferTag, setBulkOfferTag] = useState('');
+  const [bulkOfferDetails, setBulkOfferDetails] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant: 'danger' | 'primary';
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   usePageMeta({
     title: parentProperty
@@ -281,6 +310,8 @@ export function AdminPlotsPage() {
           roadWidthFt: p.roadWidthFt ?? 20,
           status: toStatusKey(p.availabilityStatus),
           availabilityStatus: p.availabilityStatus,
+          offerTag: p.offerTag || '',
+          offerDetails: p.offerDetails || '',
           description: p.description,
           notes: p.notes,
           imageUrl: p.imageUrl || null,
@@ -529,6 +560,8 @@ export function AdminPlotsPage() {
       deltaEastM: '0',
       deltaNorthM: '0',
       imageUrl: '',
+      offerTag: '',
+      offerDetails: '',
       description: '',
       notes: '',
     });
@@ -551,27 +584,20 @@ export function AdminPlotsPage() {
       deltaEastM: '0',
       deltaNorthM: '0',
       imageUrl: row.imageUrl || '',
+      offerTag: row.offerTag || '',
+      offerDetails: row.offerDetails || '',
       description: row.description || '',
       notes: row.notes || '',
     });
     setModalOpen(true);
   };
 
-  const handleQuickStatusChange = async (row: PlotRow, nextStatus: PlotAvailability) => {
-    if (row.availabilityStatus === nextStatus) return;
+  const executeQuickStatusChange = async (
+    row: PlotRow,
+    nextStatus: PlotAvailability,
+    confirmTransition: boolean
+  ) => {
     setFeedback(null);
-    let confirmTransition = false;
-    if (
-      (row.availabilityStatus === 'Sold' || row.availabilityStatus === 'Registered') &&
-      nextStatus !== 'Sold' &&
-      nextStatus !== 'Registered'
-    ) {
-      const ok = window.confirm(
-        `Plot ${row.plotNumber} is currently marked ${row.availabilityStatus}. Confirm reverting status to "${nextStatus}"?`
-      );
-      if (!ok) return;
-      confirmTransition = true;
-    }
     try {
       const res = await apiRequest<{ message: string }>(`/api/admin/plots/${row._id}`, {
         method: 'PUT',
@@ -585,6 +611,26 @@ export function AdminPlotsPage() {
         text: err instanceof Error ? err.message : 'Unable to update plot status.',
       });
     }
+  };
+
+  const handleQuickStatusChange = async (row: PlotRow, nextStatus: PlotAvailability) => {
+    if (row.availabilityStatus === nextStatus) return;
+    setFeedback(null);
+    if (
+      (row.availabilityStatus === 'Sold' || row.availabilityStatus === 'Registered') &&
+      nextStatus !== 'Sold' &&
+      nextStatus !== 'Registered'
+    ) {
+      setConfirmDialog({
+        title: `Revert ${row.plotNumber} Status?`,
+        message: `Plot ${row.plotNumber} is currently marked ${row.availabilityStatus}. Confirm reverting status to "${nextStatus}"?`,
+        confirmLabel: `Mark ${nextStatus}`,
+        variant: 'primary',
+        onConfirm: () => executeQuickStatusChange(row, nextStatus, true),
+      });
+      return;
+    }
+    await executeQuickStatusChange(row, nextStatus, false);
   };
 
   const handleSavePlot = async (e: React.FormEvent) => {
@@ -619,6 +665,8 @@ export function AdminPlotsPage() {
         deltaEastM: Number(form.deltaEastM) || 0,
         deltaNorthM: Number(form.deltaNorthM) || 0,
         imageUrl: form.imageUrl.trim() || null,
+        offerTag: form.offerTag.trim(),
+        offerDetails: form.offerDetails.trim(),
         description: form.description.trim(),
         notes: form.notes.trim(),
         confirmTransition: confirmSoldRevert,
@@ -645,29 +693,76 @@ export function AdminPlotsPage() {
     }
   };
 
-  const handleBulkStatus = async () => {
+  const handleBulkStatus = () => {
     if (selectedIds.length === 0) return;
     setFeedback(null);
-    if (!window.confirm(`Update ${selectedIds.length} selected plot(s) to "${bulkStatus}"?`)) {
+    setConfirmDialog({
+      title: 'Apply Bulk Status Update?',
+      message: `Update ${selectedIds.length} selected plot(s) to "${bulkStatus}"?`,
+      confirmLabel: `Mark ${selectedIds.length} Plot(s) ${bulkStatus}`,
+      variant: 'primary',
+      onConfirm: async () => {
+        try {
+          const res = await apiRequest<{ message: string }>('/api/admin/plots/bulk-status', {
+            method: 'PATCH',
+            body: JSON.stringify({
+              plotIds: selectedIds,
+              availabilityStatus: bulkStatus,
+              confirmTransition: true,
+            }),
+          });
+          setFeedback({ type: 'ok', text: res.message });
+          await loadData();
+        } catch (err) {
+          setFeedback({
+            type: 'err',
+            text: err instanceof Error ? err.message : 'Bulk update failed.',
+          });
+        }
+      },
+    });
+  };
+
+  const handleBulkOffer = async (clear = false) => {
+    if (selectedIds.length === 0) return;
+    setFeedback(null);
+    const nextTag = clear ? '' : bulkOfferTag.trim();
+    const nextDetails = clear ? '' : bulkOfferDetails.trim();
+    if (!clear && !nextTag && !nextDetails) {
+      setFeedback({
+        type: 'err',
+        text: 'Enter a Bulk Offer Tag or Offer Details first, or click Clear Offer.',
+      });
       return;
     }
     try {
-      const res = await apiRequest<{ message: string }>('/api/admin/plots/bulk-status', {
+      const res = await apiRequest<{ message: string }>('/api/admin/plots/bulk-offer', {
         method: 'PATCH',
         body: JSON.stringify({
           plotIds: selectedIds,
-          availabilityStatus: bulkStatus,
-          confirmTransition: true,
+          offerTag: nextTag,
+          offerDetails: nextDetails,
         }),
       });
       setFeedback({ type: 'ok', text: res.message });
+      if (clear) {
+        setBulkOfferTag('');
+        setBulkOfferDetails('');
+      }
       await loadData();
     } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Bulk update failed.' });
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Unable to apply plot offer.',
+      });
     }
   };
 
-  const handleArchiveOrRestore = async (row: PlotRow, mode: 'archive' | 'restore' | 'permanent') => {
+  const handleArchiveOrRestore = (
+    row: PlotRow,
+    mode: 'archive' | 'restore' | 'permanent',
+    onCompleted?: () => void
+  ) => {
     setFeedback(null);
     const isSoldOrReg =
       row.availabilityStatus === 'Sold' || row.availabilityStatus === 'Registered';
@@ -680,34 +775,48 @@ export function AdminPlotsPage() {
           ? `Archive Plot ${row.plotNumber}?`
           : `Restore Plot ${row.plotNumber}?`;
 
-    if (!window.confirm(promptMsg)) {
-      return false;
-    }
-    try {
-      if (mode === 'permanent') {
-        const res = await apiRequest<{ message?: string }>(
-          `/api/admin/plots/${row._id}?permanent=true`,
-          { method: 'DELETE' }
-        );
-        if (selectedPlotNumber === row.plotNumber) {
-          setSelectedPlotNumber(null);
+    setConfirmDialog({
+      title:
+        mode === 'permanent'
+          ? `Delete Plot ${row.plotNumber}?`
+          : mode === 'archive'
+            ? `Archive Plot ${row.plotNumber}?`
+            : `Restore Plot ${row.plotNumber}?`,
+      message: promptMsg,
+      confirmLabel:
+        mode === 'permanent'
+          ? 'Delete Permanently'
+          : mode === 'archive'
+            ? 'Archive Plot'
+            : 'Restore Plot',
+      variant: mode === 'permanent' ? 'danger' : 'primary',
+      onConfirm: async () => {
+        try {
+          if (mode === 'permanent') {
+            const res = await apiRequest<{ message?: string }>(
+              `/api/admin/plots/${row._id}?permanent=true`,
+              { method: 'DELETE' }
+            );
+            if (selectedPlotNumber === row.plotNumber) {
+              setSelectedPlotNumber(null);
+            }
+            setFeedback({ type: 'ok', text: res.message || `Plot ${row.plotNumber} deleted.` });
+          } else {
+            const res = await apiRequest<{ message?: string }>(`/api/admin/plots/${row._id}/${mode}`, {
+              method: 'PATCH',
+            });
+            setFeedback({ type: 'ok', text: res.message || `Plot ${row.plotNumber} updated.` });
+          }
+          await loadData();
+          onCompleted?.();
+        } catch (err) {
+          setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Action failed.' });
         }
-        setFeedback({ type: 'ok', text: res.message || `Plot ${row.plotNumber} deleted.` });
-      } else {
-        const res = await apiRequest<{ message?: string }>(`/api/admin/plots/${row._id}/${mode}`, {
-          method: 'PATCH',
-        });
-        setFeedback({ type: 'ok', text: res.message || `Plot ${row.plotNumber} updated.` });
-      }
-      await loadData();
-      return true;
-    } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Action failed.' });
-      return false;
-    }
+      },
+    });
   };
 
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = () => {
     if (selectedIds.length === 0) return;
     setFeedback(null);
     const selectedRows = plots.filter((p) => selectedIds.includes(p._id));
@@ -717,109 +826,109 @@ export function AdminPlotsPage() {
     const confirmMsg = hasSoldOrReg
       ? `Selection includes Sold/Registered plot(s). Permanently delete ${selectedIds.length} selected plot(s) from MongoDB?`
       : `Permanently delete ${selectedIds.length} selected plot(s)? This cannot be undone.`;
-    if (!window.confirm(confirmMsg)) {
-      return;
-    }
-    try {
-      const res = await apiRequest<{ message: string }>('/api/admin/plots/bulk-delete', {
-        method: 'POST',
-        body: JSON.stringify({
-          plotIds: selectedIds,
-          permanent: true,
-          confirmTransition: true,
-        }),
-      });
-      if (selectedPlotNumber && selectedRows.some((r) => r.plotNumber === selectedPlotNumber)) {
-        setSelectedPlotNumber(null);
-      }
-      setFeedback({ type: 'ok', text: res.message });
-      await loadData();
-    } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Bulk delete failed.' });
-    }
+    setConfirmDialog({
+      title: `Delete ${selectedIds.length} Selected Plot(s)?`,
+      message: confirmMsg,
+      confirmLabel: 'Confirm Bulk Delete',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          const res = await apiRequest<{ message: string }>('/api/admin/plots/bulk-delete', {
+            method: 'POST',
+            body: JSON.stringify({
+              plotIds: selectedIds,
+              permanent: true,
+              confirmTransition: true,
+            }),
+          });
+          if (selectedPlotNumber && selectedRows.some((r) => r.plotNumber === selectedPlotNumber)) {
+            setSelectedPlotNumber(null);
+          }
+          setFeedback({ type: 'ok', text: res.message });
+          await loadData();
+        } catch (err) {
+          setFeedback({
+            type: 'err',
+            text: err instanceof Error ? err.message : 'Bulk delete failed.',
+          });
+        }
+      },
+    });
   };
 
   const canArchive = user?.role === 'Super Admin' || user?.role === 'Admin';
-  const inputCls =
-    'w-full px-3 py-2 border border-[#D4DDE7] text-[13px] bg-white rounded-[2px] focus:outline-none focus:border-[#1264A0]';
+  const inputCls = adminInputCls;
 
   return (
-    <div className="space-y-5">
-      {/* Specific Land Context Header */}
-      <div className="bg-white border border-[#E2E8EF] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to="/admin/properties"
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1264A0] hover:underline"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Properties / Lands
-          </Link>
-
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-6">
+      <AdminPageBanner
+        eyebrow="Interactive Plot & Venture Manager"
+        title={parentProperty ? parentProperty.title : 'Land Plot Inventory'}
+        description={
+          parentProperty
+            ? `${parentProperty.location} · ${parentProperty.category} · ${parentProperty.availabilityStatus}`
+            : 'Manage 2D/3D GIS coordinates, plot dimensions, bulk availability updates, and plot-specific offers.'
+        }
+        meta={
+          parentProperty && (
+            <div className="admin-num flex flex-wrap gap-2 text-[11px] font-semibold">
+              <span className="rounded-full bg-white/15 px-3 py-1 text-white">
+                Total: {parentProperty.plotStats?.totalCount ?? total}
+              </span>
+              <span className="rounded-full bg-[#16A36A]/25 px-3 py-1 text-[#A7F3D0]">
+                Available: {parentProperty.plotStats?.availableCount ?? 0}
+              </span>
+              <span className="rounded-full bg-[#E6A23C]/25 px-3 py-1 text-[#FDE68A]">
+                Booked: {parentProperty.plotStats?.bookedCount ?? 0}
+              </span>
+              <span className="rounded-full bg-white/15 px-3 py-1 text-white">
+                Reserved: {parentProperty.plotStats?.reservedCount ?? 0}
+              </span>
+              <span className="rounded-full bg-[#DC4C4C]/30 px-3 py-1 text-[#FECACA]">
+                Sold: {parentProperty.plotStats?.soldCount ?? 0}
+              </span>
+              <span className="rounded-full bg-[#32A5E8]/25 px-3 py-1 text-[#BAE6FD]">
+                Reg.: {parentProperty.plotStats?.registeredCount ?? 0}
+              </span>
+            </div>
+          )
+        }
+        actions={
+          <>
+            <Link
+              to="/admin/properties"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white/12 hover:bg-white/22 border border-white/20 text-white text-[12.5px] font-semibold rounded-xl transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>All Lands</span>
+            </Link>
             <button
               type="button"
               onClick={() => setShowGisExplorer((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] text-[12px] font-semibold rounded-[2px] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[12.5px] font-semibold rounded-xl transition-colors cursor-pointer"
             >
-              <Layers className="w-3.5 h-3.5" />
-              {showGisExplorer ? 'Hide 2D/3D Map' : 'Show 2D/3D Map'}
+              <Layers className="w-4 h-4 text-[#8CD6FF]" />
+              <span>{showGisExplorer ? 'Hide 2D/3D Map' : 'Show 2D/3D Map'}</span>
             </button>
             <Link
               to={`/admin/properties/${propertyId}/edit`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-[#E2E8EF] hover:border-[#1264A0] text-[#1C2733] text-[12px] font-semibold rounded-[2px]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white text-[#0B2545] hover:bg-[#F4F7FB] text-[12.5px] font-semibold rounded-xl shadow-sm transition-colors"
             >
-              <Edit3 className="w-3.5 h-3.5 text-[#1264A0]" />
-              Edit Land Details
+              <Edit3 className="w-3.5 h-3.5 text-[#1677C8]" />
+              <span>Edit Land Details</span>
             </Link>
-          </div>
-        </div>
-
-        {parentProperty && (
-          <div className="flex flex-wrap items-end justify-between gap-4 pt-2 border-t border-[#F0F4F8]">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
-                Interactive Plot &amp; Venture Manager
-              </p>
-              <h2 className="admin-section-heading text-2xl text-[#1C2733] mt-0.5">
-                {parentProperty.title}
-              </h2>
-              <p className="text-[13px] text-[#55565A] mt-0.5">
-                {parentProperty.location} · {parentProperty.category} ·{' '}
-                <span className="font-semibold text-[#1264A0]">{parentProperty.availabilityStatus}</span>
-              </p>
-            </div>
-
-            <div className="admin-num flex flex-wrap gap-2 text-[12px]">
-              <span className="px-2.5 py-1 bg-[#F7F9FB] border border-[#E2E8EF]">
-                Total: <strong className="text-[#1C2733]">{parentProperty.plotStats?.totalCount ?? total}</strong>
-              </span>
-              <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200">
-                Available: <strong className="text-emerald-700">{parentProperty.plotStats?.availableCount ?? 0}</strong>
-              </span>
-              <span className="px-2.5 py-1 bg-amber-50 border border-amber-200">
-                Booked: <strong className="text-amber-800">{parentProperty.plotStats?.bookedCount ?? 0}</strong>
-              </span>
-              <span className="px-2.5 py-1 bg-orange-50 border border-orange-200">
-                Reserved: <strong className="text-orange-700">{parentProperty.plotStats?.reservedCount ?? 0}</strong>
-              </span>
-              <span className="px-2.5 py-1 bg-red-50 border border-red-200">
-                Sold: <strong className="text-red-700">{parentProperty.plotStats?.soldCount ?? 0}</strong>
-              </span>
-              <span className="px-2.5 py-1 bg-blue-50 border border-blue-200">
-                Reg.: <strong className="text-blue-700">{parentProperty.plotStats?.registeredCount ?? 0}</strong>
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
+          </>
+        }
+      />
 
       {/* Venture Location Anchor & GeoJSON Layout Import Strip */}
-      <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Compass className="w-4 h-4 text-[#1264A0]" />
-            <span className="text-[12px] font-bold text-[#1C2733]">
+      <div className={`${adminCardCls} p-5 space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1677C8]/10 text-[#1677C8]">
+              <Compass className="w-4 h-4" />
+            </span>
+            <span className="text-[13px] font-bold text-[#172B42]">
               Venture Geographic Anchor &amp; GIS Masterplan
             </span>
           </div>
@@ -849,20 +958,20 @@ export function AdminPlotsPage() {
               type="button"
               disabled={importingLayout}
               onClick={() => geoFileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#1264A0] text-[#1264A0] hover:bg-sky-50 text-[12px] font-semibold rounded-[2px] cursor-pointer disabled:opacity-50"
+              className={`${adminBtnSecondaryCls} py-2 text-[12px]`}
             >
-              <Upload className="w-3.5 h-3.5" />
-              Import .geojson Layout
+              <Upload className="w-3.5 h-3.5 text-[#1677C8]" />
+              <span>Import .geojson Layout</span>
             </button>
 
             <button
               type="button"
               disabled={importingLayout}
               onClick={handleLoadSampleTemplate}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[12px] font-semibold rounded-[2px] cursor-pointer disabled:opacity-50"
+              className={`${adminBtnPrimaryCls} py-2 text-[12px]`}
             >
               <Grid className="w-3.5 h-3.5" />
-              {importingLayout ? 'Loading...' : 'Load Demo 20-Plot GeoJSON'}
+              <span>{importingLayout ? 'Loading...' : 'Load Demo 20-Plot GeoJSON'}</span>
             </button>
 
             {plotsMissingGeometry > 0 && (
@@ -870,7 +979,7 @@ export function AdminPlotsPage() {
                 type="button"
                 disabled={importingLayout}
                 onClick={handleAutoPlaceGridPolygons}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#20B7D5] text-[#1C2733] text-[12px] font-semibold rounded-[2px] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#32A5E8] hover:bg-[#1E92D6] text-white text-[12px] font-semibold rounded-xl cursor-pointer shadow-xs"
               >
                 Auto-Place {plotsMissingGeometry} Missing Plot(s)
               </button>
@@ -880,10 +989,10 @@ export function AdminPlotsPage() {
 
         <form
           onSubmit={handleApplyAnchorForm}
-          className="flex flex-wrap items-end gap-2.5 pt-2 border-t border-[#E2E8EF]"
+          className="flex flex-wrap items-end gap-3 pt-3 border-t border-[#E4EAF1]"
         >
           <label className="block">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#55565A]">
+            <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#708198] mb-1">
               Latitude (°N)
             </span>
             <input
@@ -897,11 +1006,11 @@ export function AdminPlotsPage() {
                 setAnchorLat(parsed.lat);
                 if (parsed.didSplit) setAnchorLng(parsed.lng);
               }}
-              className="admin-num w-32 px-2.5 py-1.5 bg-white border border-[#D4DDE7] text-[12px] rounded-[2px]"
+              className={`${adminInputCls} admin-num w-36 py-2 text-[12.5px]`}
             />
           </label>
           <label className="block">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#55565A]">
+            <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#708198] mb-1">
               Longitude (°E)
             </span>
             <input
@@ -915,49 +1024,49 @@ export function AdminPlotsPage() {
                 setAnchorLng(parsed.lng);
                 if (parsed.didSplit) setAnchorLat(parsed.lat);
               }}
-              className="admin-num w-32 px-2.5 py-1.5 bg-white border border-[#D4DDE7] text-[12px] rounded-[2px]"
+              className={`${adminInputCls} admin-num w-36 py-2 text-[12.5px]`}
             />
           </label>
           <button
             type="submit"
-            className="px-3.5 py-1.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[12px] font-semibold rounded-[2px] cursor-pointer"
+            className={`${adminBtnPrimaryCls} py-2 text-[12.5px]`}
           >
             Apply Location
           </button>
 
-          <div className="inline-flex items-center gap-1 bg-white border border-[#E2E8EF] rounded-[2px] px-2 py-1 ml-auto">
-            <span className="text-[11px] font-semibold text-[#55565A] mr-1">Move Venture 10m:</span>
+          <div className="inline-flex items-center gap-1 bg-[#F4F7FB] border border-[#E4EAF1] rounded-xl px-2.5 py-1.5 ml-auto">
+            <span className="text-[11px] font-semibold text-[#708198] mr-1">Move Venture 10m:</span>
             <button
               type="button"
               onClick={() => handleNudgeAnchor(-10, 0)}
               title="Move West 10m"
-              className="p-1 hover:bg-slate-100 rounded cursor-pointer"
+              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#1264A0]" />
+              <ArrowLeft className="w-3.5 h-3.5 text-[#1677C8]" />
             </button>
             <button
               type="button"
               onClick={() => handleNudgeAnchor(0, 10)}
               title="Move North 10m"
-              className="p-1 hover:bg-slate-100 rounded cursor-pointer"
+              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors"
             >
-              <ArrowUp className="w-3.5 h-3.5 text-[#1264A0]" />
+              <ArrowUp className="w-3.5 h-3.5 text-[#1677C8]" />
             </button>
             <button
               type="button"
               onClick={() => handleNudgeAnchor(0, -10)}
               title="Move South 10m"
-              className="p-1 hover:bg-slate-100 rounded cursor-pointer"
+              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors"
             >
-              <ArrowDown className="w-3.5 h-3.5 text-[#1264A0]" />
+              <ArrowDown className="w-3.5 h-3.5 text-[#1677C8]" />
             </button>
             <button
               type="button"
               onClick={() => handleNudgeAnchor(10, 0)}
               title="Move East 10m"
-              className="p-1 hover:bg-slate-100 rounded cursor-pointer"
+              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors"
             >
-              <ArrowRight className="w-3.5 h-3.5 text-[#1264A0]" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#1677C8]" />
             </button>
           </div>
         </form>
@@ -966,11 +1075,11 @@ export function AdminPlotsPage() {
         {pendingLayoutImport && (
           <div
             data-testid="geojson-import-choice"
-            className="bg-white border border-[#1264A0] p-3.5 flex flex-wrap items-center justify-between gap-3"
+            className="rounded-xl bg-[#F4F7FB] border border-[#1677C8]/50 p-4 flex flex-wrap items-center justify-between gap-3"
           >
-            <div className="text-[13px] text-[#1C2733]">
+            <div className="text-[13px] text-[#172B42]">
               Ready to load{' '}
-              <strong className="text-[#1264A0]">{pendingLayoutImport.parsed.plots.length} plot(s)</strong>
+              <strong className="text-[#1677C8]">{pendingLayoutImport.parsed.plots.length} plot(s)</strong>
               {pendingLayoutImport.parsed.roads.length > 0 &&
                 `, ${pendingLayoutImport.parsed.roads.length} road(s)`}
               {pendingLayoutImport.parsed.parks.length > 0 &&
@@ -988,7 +1097,7 @@ export function AdminPlotsPage() {
                     true
                   )
                 }
-                className="px-3 py-1.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[12px] font-semibold rounded-[2px] cursor-pointer disabled:opacity-50"
+                className={`${adminBtnPrimaryCls} py-1.5 text-[12px]`}
               >
                 Replace Existing Plots
               </button>
@@ -1002,14 +1111,14 @@ export function AdminPlotsPage() {
                     false
                   )
                 }
-                className="px-3 py-1.5 border border-[#1264A0] text-[#1264A0] hover:bg-sky-50 text-[12px] font-semibold rounded-[2px] cursor-pointer disabled:opacity-50"
+                className={`${adminBtnSecondaryCls} py-1.5 text-[12px]`}
               >
                 Merge With Existing
               </button>
               <button
                 type="button"
                 onClick={() => setPendingLayoutImport(null)}
-                className="px-3 py-1.5 border border-[#D4DDE7] text-[#55565A] hover:bg-slate-50 text-[12px] font-medium rounded-[2px] cursor-pointer"
+                className="px-3 py-1.5 border border-[#E4EAF1] bg-white text-[#708198] hover:text-[#172B42] text-[12px] font-semibold rounded-xl cursor-pointer"
               >
                 Cancel
               </button>
@@ -1018,601 +1127,633 @@ export function AdminPlotsPage() {
         )}
       </div>
 
-      {/* Feedback Banner (Visible Immediately Next to Map & Import Controls) */}
-      {feedback && (
-        <div
-          role="alert"
-          className={`p-3.5 border text-[13px] flex items-center justify-between gap-2 ${
-            feedback.type === 'ok'
-              ? 'bg-[#F7F9FB] border-[#1264A0]/40 text-[#1C2733]'
-              : 'bg-red-50 border-red-200 text-red-800'
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            {feedback.type === 'ok' ? (
-              <CheckCircle2 className="w-4 h-4 text-[#1264A0] shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 shrink-0" />
-            )}
-            {feedback.text}
-          </span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="text-[12px] underline cursor-pointer"
-          >
-            Close
-          </button>
-        </div>
-      )}
+      {/* Feedback Banner */}
+      <AdminFeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* Synchronized 2D Satellite / 3D Globe GIS Plot Explorer */}
       {showGisExplorer && !parentProperty && (
-        <div className="h-[580px] bg-slate-950 border border-[#E2E8EF] flex items-center justify-center text-white text-sm gap-2">
-          <Loader2 className="w-5 h-5 animate-spin text-[#20B7D5]" />
+        <div className="h-[580px] rounded-2xl bg-[#0B2545] border border-[#E4EAF1] flex items-center justify-center text-white text-sm gap-2 shadow-sm">
+          <Loader2 className="w-5 h-5 animate-spin text-[#32A5E8]" />
           Loading Venture Coordinates &amp; GIS Map...
         </div>
       )}
       {showGisExplorer && parentProperty && (
-        <Suspense
-          fallback={
-            <div className="h-[540px] bg-slate-950 border border-[#E2E8EF] flex items-center justify-center text-white text-sm gap-2">
-              <Loader2 className="w-5 h-5 animate-spin text-[#20B7D5]" />
-              Loading Interactive 2D/3D Venture Plot Map...
-            </div>
-          }
-        >
-          <VenturePlotExplorer
-            ventureName={parentProperty?.title || 'Grace SRK Venture'}
-            initialAnchor={currentAnchor}
-            anchorFocusSeq={anchorFocusSeq}
-            rawPlots={gisPlots}
-            roads={parentProperty?.ventureGeo?.roads || []}
-            parks={parentProperty?.ventureGeo?.parks || []}
-            amenities={parentProperty?.ventureGeo?.amenities || []}
-            ventureBounds={parentProperty?.ventureGeo?.ventureBounds || null}
-            selectedPlotNumber={selectedPlotNumber}
-            onSelectPlotNumber={setSelectedPlotNumber}
-            isAdmin
-            onAnchorCommit={(next) =>
-              persistAnchorToDb({
-                lat: next.lat,
-                lng: next.lng,
-              })
+        <div className="rounded-2xl overflow-hidden border border-[#E4EAF1] shadow-[0_12px_32px_-16px_rgba(11,37,69,0.22)]">
+          <Suspense
+            fallback={
+              <div className="h-[540px] bg-[#0B2545] flex items-center justify-center text-white text-sm gap-2">
+                <Loader2 className="w-5 h-5 animate-spin text-[#32A5E8]" />
+                Loading Interactive 2D/3D Venture Plot Map...
+              </div>
             }
-            onAdminEditPlot={(gp) => {
-              const found = plots.find((r) => r.plotNumber === gp.plotNumber);
-              if (found) openEditModal(found);
-            }}
-            onAdminDeletePlot={(gp) => {
-              const found = plots.find((r) => r.plotNumber === gp.plotNumber);
-              if (found) void handleArchiveOrRestore(found, 'permanent');
-            }}
-            heightClass="h-[580px]"
-          />
-        </Suspense>
+          >
+            <VenturePlotExplorer
+              ventureName={parentProperty?.title || 'Grace SRK Venture'}
+              initialAnchor={currentAnchor}
+              anchorFocusSeq={anchorFocusSeq}
+              rawPlots={gisPlots}
+              roads={parentProperty?.ventureGeo?.roads || []}
+              parks={parentProperty?.ventureGeo?.parks || []}
+              amenities={parentProperty?.ventureGeo?.amenities || []}
+              ventureBounds={parentProperty?.ventureGeo?.ventureBounds || null}
+              selectedPlotNumber={selectedPlotNumber}
+              onSelectPlotNumber={setSelectedPlotNumber}
+              isAdmin
+              onAnchorCommit={(next) =>
+                persistAnchorToDb({
+                  lat: next.lat,
+                  lng: next.lng,
+                })
+              }
+              onAdminEditPlot={(gp) => {
+                const found = plots.find((r) => r.plotNumber === gp.plotNumber);
+                if (found) openEditModal(found);
+              }}
+              onAdminDeletePlot={(gp) => {
+                const found = plots.find((r) => r.plotNumber === gp.plotNumber);
+                if (found) handleArchiveOrRestore(found, 'permanent');
+              }}
+              heightClass="h-[580px]"
+            />
+          </Suspense>
+        </div>
       )}
 
-      {/* Plot Inventory Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="admin-num text-[13px] text-[#55565A]">
-          Showing {plots.length} active plots
-        </p>
+      {/* Plot Inventory Actions + Filter Bar */}
+      <div className={`${adminCardCls} p-4 sm:p-5 space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="admin-num text-[13px] font-medium text-[#708198]">
+            Showing <strong className="text-[#172B42]">{plots.length}</strong> active plot(s)
+          </p>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] cursor-pointer"
-          >
+          <button type="button" onClick={openAddModal} className={adminBtnPrimaryCls}>
             <Plus className="w-4 h-4" />
-            Add Plot
+            <span>Add Plot</span>
           </button>
         </div>
-      </div>
 
-      {/* Filter Bar */}
-      <div className="bg-white border border-[#E2E8EF] p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Filter by Availability"
-          className={inputCls}
-        >
-          <option value="All">All Plot Statuses</option>
-          <option value="Available">Available</option>
-          <option value="Booked">Booked</option>
-          <option value="Reserved">Reserved</option>
-          <option value="Sold">Sold</option>
-          <option value="Registered">Registered</option>
-          <option value="Blocked">Blocked</option>
-        </select>
-
-        <div className="md:col-span-2 flex gap-2">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#55565A] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && loadData()}
-              placeholder="Search plot number, dimensions, facing..."
-              className="w-full pl-9 pr-3 py-2 border border-[#D4DDE7] text-[13px] rounded-[2px]"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={loadData}
-            className="px-4 py-2 bg-[#1264A0] text-white text-[12px] font-semibold rounded-[2px] cursor-pointer"
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by Availability"
+            className={adminSelectCls}
           >
-            Search
-          </button>
+            <option value="All">All Plot Statuses</option>
+            <option value="Available">Available</option>
+            <option value="Booked">Booked</option>
+            <option value="Reserved">Reserved</option>
+            <option value="Sold">Sold</option>
+            <option value="Registered">Registered</option>
+            <option value="Blocked">Blocked</option>
+          </select>
+
+          <AdminSearchBar
+            value={search}
+            onChange={setSearch}
+            onSearch={loadData}
+            placeholder="Search plot number, dimensions, facing..."
+            className="md:col-span-2"
+          />
         </div>
       </div>
 
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="bg-[#164B78] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <span className="admin-num text-[13px] font-medium">
-            {selectedIds.length} plot(s) selected
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={bulkStatus}
-              onChange={(e) => setBulkStatus(e.target.value as PlotAvailability)}
-              className="px-3 py-1.5 bg-white text-[#1C2733] text-[12px] font-medium rounded-[2px]"
-            >
-              <option value="Available">Mark Available</option>
-              <option value="Booked">Mark Booked</option>
-              <option value="Reserved">Mark Reserved</option>
-              <option value="Sold">Mark Sold</option>
-              <option value="Registered">Mark Registered</option>
-              <option value="Blocked">Mark Blocked</option>
-            </select>
-            <button
-              type="button"
-              onClick={handleBulkStatus}
-              className="px-3.5 py-1.5 bg-[#20B7D5] text-[#1C2733] text-[12px] font-semibold rounded-[2px] cursor-pointer"
-            >
-              Apply Bulk Update
-            </button>
-            {canArchive && (
+        <div className="rounded-2xl bg-gradient-to-r from-[#0B2545] via-[#12345A] to-[#1677C8] text-white p-4 space-y-3 shadow-[0_14px_32px_-16px_rgba(11,37,69,0.55)]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="admin-num text-[13px] font-semibold">
+              {selectedIds.length} plot(s) selected
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={bulkStatus}
+                onChange={(e) => setBulkStatus(e.target.value as PlotAvailability)}
+                className="px-3 py-1.5 bg-white text-[#172B42] text-[12px] font-semibold rounded-xl"
+              >
+                <option value="Available">Mark Available</option>
+                <option value="Booked">Mark Booked</option>
+                <option value="Reserved">Mark Reserved</option>
+                <option value="Sold">Mark Sold</option>
+                <option value="Registered">Mark Registered</option>
+                <option value="Blocked">Mark Blocked</option>
+              </select>
               <button
                 type="button"
-                onClick={handleBulkDelete}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-[12px] font-semibold rounded-[2px] cursor-pointer"
+                onClick={handleBulkStatus}
+                className="px-3.5 py-1.5 bg-[#32A5E8] hover:bg-[#1E92D6] text-white text-[12px] font-semibold rounded-xl cursor-pointer transition-colors"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete Selected
+                Apply Bulk Update
               </button>
-            )}
+              {canArchive && (
+                <button
+                  type="button"
+                  onClick={handleBulkDelete}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#DC4C4C] hover:bg-[#C23B3B] text-white text-[12px] font-semibold rounded-xl cursor-pointer transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete Selected
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="border-t border-white/15 pt-3 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-amber-200">
+              <Tag className="w-3.5 h-3.5" />
+              Plot Offer:
+            </span>
+            <input
+              type="text"
+              value={bulkOfferTag}
+              onChange={(e) => setBulkOfferTag(e.target.value)}
+              placeholder="Offer tag (e.g. Festival Offer)"
+              className="px-3 py-1.5 bg-white text-[#172B42] text-[12px] rounded-xl w-48"
+            />
+            <input
+              type="text"
+              value={bulkOfferDetails}
+              onChange={(e) => setBulkOfferDetails(e.target.value)}
+              placeholder="Offer details shown on plot click..."
+              className="px-3 py-1.5 bg-white text-[#172B42] text-[12px] rounded-xl flex-1 min-w-[200px]"
+            />
+            <button
+              type="button"
+              onClick={() => handleBulkOffer(false)}
+              className="px-3.5 py-1.5 bg-[#E6A23C] hover:bg-[#D4922B] text-white text-[12px] font-semibold rounded-xl cursor-pointer transition-colors"
+            >
+              Apply Offer
+            </button>
+            <button
+              type="button"
+              onClick={() => handleBulkOffer(true)}
+              className="px-3 py-1.5 border border-white/30 text-white/90 hover:bg-white/10 text-[12px] rounded-xl cursor-pointer"
+            >
+              Clear Offer
+            </button>
           </div>
         </div>
       )}
 
       {/* Plots Table */}
-      <div className="bg-white border border-[#E2E8EF] overflow-x-auto">
+      <div className={`${adminCardCls} overflow-hidden`}>
         {loading ? (
-          <div className="py-16 flex items-center justify-center gap-2 text-[14px] text-[#55565A]">
-            <Loader2 className="w-5 h-5 animate-spin text-[#1264A0]" />
-            Loading plots...
-          </div>
+          <AdminLoadingState label="Loading plots..." />
         ) : plots.length === 0 ? (
-          <div className="py-16 text-center text-[14px] text-[#55565A] space-y-2 px-4">
-            <p>
-              No plots added for this land yet. Click <strong>Load Demo 20-Plot GeoJSON</strong>,{' '}
-              <strong>Import .geojson Layout</strong>, or <strong>+ Add Plot</strong> above.
-            </p>
-          </div>
+          <AdminEmptyState
+            icon={Grid}
+            title="No plots added for this land yet"
+            description="Click Load Demo 20-Plot GeoJSON, Import .geojson Layout, or Add Plot above."
+          />
         ) : (
-          <table className="w-full text-left border-collapse text-[13px]">
-            <thead>
-              <tr className="bg-[#F7F9FB] border-b border-[#E2E8EF] text-[#1C2733]">
-                <th className="py-3 px-3">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all plots"
-                    checked={selectedIds.length === plots.length && plots.length > 0}
-                    onChange={(e) =>
-                      setSelectedIds(e.target.checked ? plots.map((p) => p._id) : [])
-                    }
-                  />
-                </th>
-                <th className="py-3 px-3 font-semibold">Plot #</th>
-                <th className="py-3 px-3 font-semibold">Quick Status</th>
-                <th className="py-3 px-3 font-semibold">Area</th>
-                <th className="py-3 px-3 font-semibold">Dimensions</th>
-                <th className="py-3 px-3 font-semibold">Facing / Road</th>
-                <th className="py-3 px-3 font-semibold">Price</th>
-                <th className="py-3 px-4 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8EF] admin-num">
-              {plots.map((row) => {
-                const isSelectedOnMap = selectedPlotNumber === row.plotNumber;
-                const statusMeta = getStatusMeta(row.availabilityStatus);
-                return (
-                  <tr
-                    key={row._id}
-                    className={`transition ${
-                      isSelectedOnMap ? 'bg-sky-50/80' : 'hover:bg-[#F7F9FB]/60'
-                    }`}
-                  >
-                    <td className="py-3 px-3">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select plot ${row.plotNumber}`}
-                        checked={selectedIds.includes(row._id)}
-                        onChange={(e) =>
-                          setSelectedIds((prev) =>
-                            e.target.checked
-                              ? [...prev, row._id]
-                              : prev.filter((id) => id !== row._id)
-                          )
-                        }
-                      />
-                    </td>
-                    <td className="py-3 px-3 font-semibold text-[#1C2733]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedPlotNumber(row.plotNumber);
-                          setShowGisExplorer(true);
-                        }}
-                        className="inline-flex items-center gap-1.5 hover:text-[#1264A0] cursor-pointer"
-                        title="Focus plot on 2D/3D Map"
-                      >
-                        <MapPin className="w-3.5 h-3.5 text-[#1264A0]" />
-                        {row.plotNumber}
-                      </button>
-                    </td>
-                    <td className="py-3 px-3">
-                      <select
-                        aria-label={`Quick status change for ${row.plotNumber}`}
-                        value={row.availabilityStatus}
-                        onChange={(e) =>
-                          handleQuickStatusChange(row, e.target.value as PlotAvailability)
-                        }
-                        className={`px-2 py-1 rounded-full text-[11px] font-semibold border cursor-pointer focus:outline-none ${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`}
-                      >
-                        <option value="Available">Available</option>
-                        <option value="Booked">Booked</option>
-                        <option value="Reserved">Reserved</option>
-                        <option value="Sold">Sold</option>
-                        <option value="Registered">Registered</option>
-                        <option value="Blocked">Blocked</option>
-                      </select>
-                    </td>
-                    <td className="py-3 px-3 text-[#1C2733]">
-                      {row.plotSize} {row.unit}
-                    </td>
-                    <td className="py-3 px-3 text-[#55565A]">{row.dimensions}</td>
-                    <td className="py-3 px-3 text-[#55565A]">
-                      {row.facing} · {row.roadWidthFt ?? 20} ft
-                    </td>
-                    <td className="py-3 px-3 font-semibold text-[#1264A0]">
-                      <span>{row.priceDisplay}</span>
-                      {row.pricePublic === false && (
-                        <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold bg-[#F7F9FB] border border-[#D4DDE7] text-[#55565A]">
-                          Private
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(row)}
-                          title="Edit Plot & Position"
-                          className="p-1.5 border border-[#E2E8EF] hover:border-[#1264A0] text-[#1264A0] cursor-pointer"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        {canArchive && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[13px]">
+              <thead>
+                <tr className="bg-[#F4F7FB] border-b border-[#E4EAF1] text-[11px] uppercase tracking-wider text-[#708198]">
+                  <th className="py-3.5 px-3">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all plots"
+                      checked={selectedIds.length === plots.length && plots.length > 0}
+                      onChange={(e) =>
+                        setSelectedIds(e.target.checked ? plots.map((p) => p._id) : [])
+                      }
+                    />
+                  </th>
+                  <th className="py-3.5 px-3 font-semibold">Plot #</th>
+                  <th className="py-3.5 px-3 font-semibold">Quick Status</th>
+                  <th className="py-3.5 px-3 font-semibold">Area</th>
+                  <th className="py-3.5 px-3 font-semibold">Dimensions</th>
+                  <th className="py-3.5 px-3 font-semibold">Facing / Road</th>
+                  <th className="py-3.5 px-3 font-semibold">Price</th>
+                  <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4EAF1] admin-num">
+                {plots.map((row) => {
+                  const isSelectedOnMap = selectedPlotNumber === row.plotNumber;
+                  const statusMeta = getStatusMeta(row.availabilityStatus);
+                  return (
+                    <tr
+                      key={row._id}
+                      className={`transition-colors ${
+                        isSelectedOnMap ? 'bg-[#32A5E8]/10' : 'hover:bg-[#F4F7FB]/65'
+                      }`}
+                    >
+                      <td className="py-3 px-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select plot ${row.plotNumber}`}
+                          checked={selectedIds.includes(row._id)}
+                          onChange={(e) =>
+                            setSelectedIds((prev) =>
+                              e.target.checked
+                                ? [...prev, row._id]
+                                : prev.filter((id) => id !== row._id)
+                            )
+                          }
+                        />
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-[#172B42]">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => handleArchiveOrRestore(row, 'permanent')}
-                            title="Delete Plot Permanently"
-                            aria-label={`Delete Plot ${row.plotNumber}`}
-                            className="p-1.5 border border-[#E2E8EF] hover:border-red-300 hover:bg-red-50 text-red-700 cursor-pointer"
+                            onClick={() => {
+                              setSelectedPlotNumber(row.plotNumber);
+                              setShowGisExplorer(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 hover:text-[#1677C8] cursor-pointer"
+                            title="Focus plot on 2D/3D Map"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <MapPin className="w-3.5 h-3.5 text-[#1677C8]" />
+                            {row.plotNumber}
                           </button>
+                          {(row.offerTag || row.offerDetails) && (
+                            <span title={row.offerDetails || row.offerTag}>
+                              <AdminBadge variant="warning">
+                                <Tag className="w-2.5 h-2.5" />
+                                {row.offerTag || 'Offer'}
+                              </AdminBadge>
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3">
+                        <select
+                          aria-label={`Quick status change for ${row.plotNumber}`}
+                          value={row.availabilityStatus}
+                          onChange={(e) =>
+                            handleQuickStatusChange(row, e.target.value as PlotAvailability)
+                          }
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer focus:outline-none ${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`}
+                        >
+                          <option value="Available">Available</option>
+                          <option value="Booked">Booked</option>
+                          <option value="Reserved">Reserved</option>
+                          <option value="Sold">Sold</option>
+                          <option value="Registered">Registered</option>
+                          <option value="Blocked">Blocked</option>
+                        </select>
+                      </td>
+                      <td className="py-3 px-3 text-[#172B42] font-medium">
+                        {row.plotSize} {row.unit}
+                      </td>
+                      <td className="py-3 px-3 text-[#708198]">{row.dimensions}</td>
+                      <td className="py-3 px-3 text-[#708198]">
+                        {row.facing} · {row.roadWidthFt ?? 20} ft
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-[#1677C8]">
+                        <span>{row.priceDisplay}</span>
+                        {row.pricePublic === false && (
+                          <AdminBadge variant="neutral" className="ml-1.5">
+                            Private
+                          </AdminBadge>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(row)}
+                            title="Edit Plot & Position"
+                            className={adminIconBtnCls}
+                          >
+                            <Edit3 className="w-3.5 h-3.5 text-[#1677C8]" />
+                          </button>
+                          {canArchive && (
+                            <button
+                              type="button"
+                              onClick={() => handleArchiveOrRestore(row, 'permanent')}
+                              title="Delete Plot Permanently"
+                              aria-label={`Delete Plot ${row.plotNumber}`}
+                              className={`${adminIconBtnCls} text-[#DC4C4C] hover:border-[#DC4C4C]`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
       {/* Add / Edit Plot Modal */}
-      {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C2733]/70 p-4"
-        >
-          <form
-            onSubmit={handleSavePlot}
-            className="bg-white border border-[#E2E8EF] max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b border-[#E2E8EF] pb-3">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
-                  {parentProperty?.title}
-                </p>
-                <h3 className="admin-section-heading text-xl text-[#1C2733]">
-                  {editingPlot ? `Edit Plot ${editingPlot.plotNumber}` : 'Add Plot to Land'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="p-1 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <AdminModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        eyebrow={parentProperty?.title || 'Plot Inventory'}
+        title={editingPlot ? `Edit Plot ${editingPlot.plotNumber}` : 'Add Plot to Land'}
+        maxWidthClass="max-w-xl"
+      >
+        <form onSubmit={handleSavePlot} className="p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className={adminLabelCls}>Plot Number *</label>
+              <input
+                type="text"
+                value={form.plotNumber}
+                onChange={(e) => setForm((f) => ({ ...f, plotNumber: e.target.value }))}
+                placeholder="Plot 001"
+                className={inputCls}
+              />
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[12px] font-semibold mb-1">Plot Number *</label>
-                <input
-                  type="text"
-                  value={form.plotNumber}
-                  onChange={(e) => setForm((f) => ({ ...f, plotNumber: e.target.value }))}
-                  placeholder="Plot 001"
-                  className={inputCls}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[12px] font-semibold mb-1">Plot Size *</label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="any"
-                    value={form.plotSize}
-                    onChange={(e) => setForm((f) => ({ ...f, plotSize: e.target.value }))}
-                    className={inputCls}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[12px] font-semibold mb-1">Unit</label>
-                  <select
-                    value={form.unit}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, unit: e.target.value as 'sq. yd.' | 'sq. ft.' }))
-                    }
-                    className={inputCls}
-                  >
-                    <option value="sq. yd.">sq. yd.</option>
-                    <option value="sq. ft.">sq. ft.</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="block text-[12px] font-semibold mb-1">Dimensions *</label>
-                <input
-                  type="text"
-                  value={form.dimensions}
-                  onChange={(e) => setForm((f) => ({ ...f, dimensions: e.target.value }))}
-                  placeholder="40 x 45 ft"
-                  className={inputCls}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[12px] font-semibold mb-1">Facing</label>
-                  <select
-                    value={form.facing}
-                    onChange={(e) => setForm((f) => ({ ...f, facing: e.target.value }))}
-                    className={inputCls}
-                  >
-                    {[
-                      'East',
-                      'West',
-                      'North',
-                      'South',
-                      'North-East',
-                      'North-West',
-                      'South-East',
-                      'South-West',
-                    ].map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[12px] font-semibold mb-1">Road Width (ft)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.roadWidthFt}
-                    onChange={(e) => setForm((f) => ({ ...f, roadWidthFt: e.target.value }))}
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-[12px] font-semibold mb-1">Price (₹ Optional)</label>
+                <label className={adminLabelCls}>Plot Size *</label>
                 <input
                   type="number"
-                  min="0"
-                  value={form.price}
-                  onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
-                  placeholder="Leave blank for Price on Request"
+                  min="1"
+                  step="any"
+                  value={form.plotSize}
+                  onChange={(e) => setForm((f) => ({ ...f, plotSize: e.target.value }))}
                   className={inputCls}
                 />
-                <label className="mt-1.5 inline-flex items-center gap-2 text-[11px] text-[#55565A] cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={form.pricePublic}
-                    onChange={(e) => setForm((f) => ({ ...f, pricePublic: e.target.checked }))}
-                  />
-                  <span>Approve Price for Public Display</span>
-                </label>
               </div>
               <div>
-                <label className="block text-[12px] font-semibold mb-1">Availability Status</label>
+                <label className={adminLabelCls}>Unit</label>
                 <select
-                  value={form.availabilityStatus}
+                  value={form.unit}
                   onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      availabilityStatus: e.target.value as PlotAvailability,
-                    }))
+                    setForm((f) => ({ ...f, unit: e.target.value as 'sq. yd.' | 'sq. ft.' }))
                   }
                   className={inputCls}
                 >
-                  <option value="Available">Available</option>
-                  <option value="Booked">Booked</option>
-                  <option value="Reserved">Reserved</option>
-                  <option value="Sold">Sold</option>
-                  <option value="Registered">Registered</option>
-                  <option value="Blocked">Blocked</option>
+                  <option value="sq. yd.">sq. yd.</option>
+                  <option value="sq. ft.">sq. ft.</option>
                 </select>
               </div>
             </div>
-
-            {editingPlot && (
-              <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-3 grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#1264A0] mb-1">
-                    Shift East (+m) / West (-m)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={form.deltaEastM}
-                    onChange={(e) => setForm((f) => ({ ...f, deltaEastM: e.target.value }))}
-                    className={`${inputCls} admin-num`}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#1264A0] mb-1">
-                    Shift North (+m) / South (-m)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={form.deltaNorthM}
-                    onChange={(e) => setForm((f) => ({ ...f, deltaNorthM: e.target.value }))}
-                    className={`${inputCls} admin-num`}
-                  />
-                </div>
-              </div>
-            )}
-
-            {(editingPlot?.availabilityStatus === 'Sold' ||
-              editingPlot?.availabilityStatus === 'Registered') &&
-              form.availabilityStatus !== 'Sold' &&
-              form.availabilityStatus !== 'Registered' && (
-                <label className="flex items-start gap-2 bg-amber-50 border border-amber-300 p-3 text-[12px] text-amber-900">
-                  <input
-                    type="checkbox"
-                    checked={confirmSoldRevert}
-                    onChange={(e) => setConfirmSoldRevert(e.target.checked)}
-                  />
-                  <span>
-                    I confirm I am authorized to change this previously{' '}
-                    <strong>{editingPlot.availabilityStatus}</strong> plot to{' '}
-                    <strong>{form.availabilityStatus}</strong>.
-                  </span>
-                </label>
-              )}
-
             <div>
-              <label className="block text-[12px] font-semibold mb-1">Plot Image (Optional)</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={form.imageUrl}
-                  onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
-                  placeholder="https://res.cloudinary.com/... or pick from Media Library"
-                  className={inputCls}
-                />
-                <button
-                  type="button"
-                  onClick={() => setPlotMediaPickerOpen(true)}
-                  className="px-3 py-2 border border-[#1264A0] text-[#1264A0] text-[12px] font-semibold whitespace-nowrap cursor-pointer"
-                >
-                  Pick / Upload
-                </button>
-              </div>
-              {form.imageUrl && (
-                <img
-                  src={form.imageUrl}
-                  alt="Plot preview"
-                  className="mt-2 h-20 w-32 object-cover border border-[#E2E8EF]"
-                />
-              )}
-            </div>
-
-            <div>
-              <label className="block text-[12px] font-semibold mb-1">Public Description</label>
+              <label className={adminLabelCls}>Dimensions *</label>
               <input
                 type="text"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                value={form.dimensions}
+                onChange={(e) => setForm((f) => ({ ...f, dimensions: e.target.value }))}
+                placeholder="40 x 45 ft"
                 className={inputCls}
               />
             </div>
-
-            <div>
-              <label className="block text-[12px] font-semibold mb-1">
-                Internal Admin Notes (Private)
-              </label>
-              <textarea
-                rows={2}
-                value={form.notes}
-                onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              {editingPlot && canArchive ? (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const deleted = await handleArchiveOrRestore(editingPlot, 'permanent');
-                    if (deleted) setModalOpen(false);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[13px] font-semibold cursor-pointer"
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className={adminLabelCls}>Facing</label>
+                <select
+                  value={form.facing}
+                  onChange={(e) => setForm((f) => ({ ...f, facing: e.target.value }))}
+                  className={inputCls}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete Plot
-                </button>
-              ) : (
-                <span />
-              )}
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-[#E2E8EF] text-[13px] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 bg-[#1264A0] text-white text-[13px] font-semibold cursor-pointer"
-                >
-                  {saving ? 'Saving...' : 'Save Plot'}
-                </button>
+                  {[
+                    'East',
+                    'West',
+                    'North',
+                    'South',
+                    'North-East',
+                    'North-West',
+                    'South-East',
+                    'South-West',
+                  ].map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={adminLabelCls}>Road Width (ft)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={form.roadWidthFt}
+                  onChange={(e) => setForm((f) => ({ ...f, roadWidthFt: e.target.value }))}
+                  className={inputCls}
+                />
               </div>
             </div>
-          </form>
-        </div>
-      )}
+            <div>
+              <label className={adminLabelCls}>Price (₹ Optional)</label>
+              <input
+                type="number"
+                min="0"
+                value={form.price}
+                onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+                placeholder="Leave blank for Price on Request"
+                className={inputCls}
+              />
+              <label className="mt-1.5 inline-flex items-center gap-2 text-[11.5px] text-[#708198] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={form.pricePublic}
+                  onChange={(e) => setForm((f) => ({ ...f, pricePublic: e.target.checked }))}
+                />
+                <span>Approve Price for Public Display</span>
+              </label>
+            </div>
+            <div>
+              <label className={adminLabelCls}>Availability Status</label>
+              <select
+                value={form.availabilityStatus}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    availabilityStatus: e.target.value as PlotAvailability,
+                  }))
+                }
+                className={inputCls}
+              >
+                <option value="Available">Available</option>
+                <option value="Booked">Booked</option>
+                <option value="Reserved">Reserved</option>
+                <option value="Sold">Sold</option>
+                <option value="Registered">Registered</option>
+                <option value="Blocked">Blocked</option>
+              </select>
+            </div>
+          </div>
+
+          {editingPlot && (
+            <div className={`${adminSubCardCls} grid grid-cols-2 gap-3`}>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#1677C8] mb-1">
+                  Shift East (+m) / West (-m)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={form.deltaEastM}
+                  onChange={(e) => setForm((f) => ({ ...f, deltaEastM: e.target.value }))}
+                  className={`${inputCls} admin-num`}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#1677C8] mb-1">
+                  Shift North (+m) / South (-m)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={form.deltaNorthM}
+                  onChange={(e) => setForm((f) => ({ ...f, deltaNorthM: e.target.value }))}
+                  className={`${inputCls} admin-num`}
+                />
+              </div>
+            </div>
+          )}
+
+          {(editingPlot?.availabilityStatus === 'Sold' ||
+            editingPlot?.availabilityStatus === 'Registered') &&
+            form.availabilityStatus !== 'Sold' &&
+            form.availabilityStatus !== 'Registered' && (
+              <label className="flex items-start gap-2 rounded-xl bg-[#E6A23C]/12 border border-[#E6A23C]/35 p-3 text-[12px] text-[#9A5E08]">
+                <input
+                  type="checkbox"
+                  checked={confirmSoldRevert}
+                  onChange={(e) => setConfirmSoldRevert(e.target.checked)}
+                />
+                <span>
+                  I confirm I am authorized to change this previously{' '}
+                  <strong>{editingPlot.availabilityStatus}</strong> plot to{' '}
+                  <strong>{form.availabilityStatus}</strong>.
+                </span>
+              </label>
+            )}
+
+          <div>
+            <label className={adminLabelCls}>Plot Image (Optional)</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={form.imageUrl}
+                onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
+                placeholder="https://res.cloudinary.com/... or pick from Media Library"
+                className={inputCls}
+              />
+              <button
+                type="button"
+                onClick={() => setPlotMediaPickerOpen(true)}
+                className={`${adminBtnSecondaryCls} py-2 whitespace-nowrap`}
+              >
+                Pick / Upload
+              </button>
+            </div>
+            {form.imageUrl && (
+              <img
+                src={form.imageUrl}
+                alt="Plot preview"
+                className="mt-2 h-20 w-32 rounded-xl object-cover border border-[#E4EAF1]"
+              />
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#E6A23C]/35 bg-[#E6A23C]/8 p-3.5 space-y-2.5">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9A5E08]">
+              <Tag className="w-3.5 h-3.5" />
+              Plot Offer Tag &amp; Details (Optional)
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#172B42] mb-1">
+                  Offer Tag Badge
+                </label>
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={form.offerTag}
+                  onChange={(e) => setForm((f) => ({ ...f, offerTag: e.target.value }))}
+                  placeholder="e.g. Offer Plot / 10% Off"
+                  className={inputCls}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold text-[#172B42] mb-1">
+                  Offer Details (Shown when plot is clicked)
+                </label>
+                <input
+                  type="text"
+                  maxLength={600}
+                  value={form.offerDetails}
+                  onChange={(e) => setForm((f) => ({ ...f, offerDetails: e.target.value }))}
+                  placeholder="e.g. Special rate ₹500/Sq.Yd discount for spot booking"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className={adminLabelCls}>Public Description</label>
+            <input
+              type="text"
+              value={form.description}
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              className={inputCls}
+            />
+          </div>
+
+          <div>
+            <label className={adminLabelCls}>Internal Admin Notes (Private)</label>
+            <textarea
+              rows={2}
+              value={form.notes}
+              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+              className={inputCls}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E4EAF1]">
+            {editingPlot && canArchive ? (
+              <button
+                type="button"
+                onClick={() =>
+                  handleArchiveOrRestore(editingPlot, 'permanent', () => setModalOpen(false))
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DC4C4C]/35 bg-[#DC4C4C]/8 hover:bg-[#DC4C4C]/15 text-[#B83232] text-[13px] font-semibold cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Plot
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className={adminBtnSecondaryCls}
+              >
+                Cancel
+              </button>
+              <button type="submit" disabled={saving} className={adminBtnPrimaryCls}>
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{saving ? 'Saving...' : 'Save Plot'}</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </AdminModal>
+
+      <AdminConfirmDialog
+        open={Boolean(confirmDialog)}
+        title={confirmDialog?.title || 'Confirm Action'}
+        message={confirmDialog?.message || ''}
+        confirmLabel={confirmDialog?.confirmLabel || 'Confirm'}
+        variant={confirmDialog?.variant || 'primary'}
+        busy={confirmBusy}
+        onCancel={() => setConfirmDialog(null)}
+        onConfirm={async () => {
+          if (!confirmDialog) return;
+          setConfirmBusy(true);
+          try {
+            await confirmDialog.onConfirm();
+          } finally {
+            setConfirmBusy(false);
+            setConfirmDialog(null);
+          }
+        }}
+      />
 
       <MediaPickerModal
         open={plotMediaPickerOpen}
@@ -1621,7 +1762,6 @@ export function AdminPlotsPage() {
         title="Select or Upload Plot Image"
         onSelect={(media) => setForm((f) => ({ ...f, imageUrl: media.url }))}
       />
-
     </div>
   );
 }

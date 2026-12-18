@@ -5,17 +5,26 @@ import { useSiteData } from '../context/SiteDataContext';
 import { useWhatsApp } from './WhatsAppWidget';
 import { ResponsivePicture } from './ResponsivePicture';
 import { SocialChannelButtons } from './SocialChannelButtons';
+import { buildTelHref, formatIndianPhoneDisplay } from '../../lib/phoneUtils';
 
 export function Footer() {
   const { openWhatsApp } = useWhatsApp();
   const { properties, settings } = useSiteData();
   const navigate = useNavigate();
   const legalName = settings?.brand?.legalName || siteConfig.company.legalName;
+  const footerLightDescription =
+    settings?.home?.footerLightDescription ||
+    'Plotted developments, planned residential layouts, and disciplined land development focused on Visakhapatnam, Andhra Pradesh.';
+  const footerComplianceNote =
+    settings?.home?.footerComplianceNote ||
+    'Visakhapatnam, Andhra Pradesh · Verified project details & approvals published only upon confirmation.';
   const officeAddress =
     settings?.contact?.officeAddress ||
     siteConfig.contact.officeAddress ||
     'Visakhapatnam, Andhra Pradesh';
   const phone = settings?.contact?.phone || siteConfig.contact.phone;
+  const phoneHref = buildTelHref(phone);
+  const phoneDisplay = formatIndianPhoneDisplay(phone);
   const email = settings?.contact?.email || siteConfig.contact.email;
   const whatsappDefault =
     settings?.contact?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
@@ -48,8 +57,7 @@ export function Footer() {
               />
             </Link>
             <p className="text-[14px] leading-relaxed text-[#55565A] max-w-sm">
-              Plotted developments, planned residential layouts, and disciplined land development
-              focused on Visakhapatnam, Andhra Pradesh.
+              {footerLightDescription}
             </p>
             <div className="pt-1 space-y-2.5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
@@ -137,12 +145,12 @@ export function Footer() {
               </li>
               <li className="flex items-start gap-2.5">
                 <Phone className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
-                {phone ? (
+                {phoneHref ? (
                   <a
-                    href={`tel:${phone}`}
+                    href={phoneHref}
                     className="hover:text-[#1264A0] transition-colors"
                   >
-                    {phone}
+                    {phoneDisplay}
                   </a>
                 ) : (
                   <span>Available via enquiry form</span>
@@ -182,9 +190,7 @@ export function Footer() {
             © {new Date().getFullYear()} {legalName}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-4 text-white/75">
-            <span>
-              Visakhapatnam, Andhra Pradesh · Verified project details &amp; approvals published only upon confirmation.
-            </span>
+            <span>{footerComplianceNote}</span>
             <button
               type="button"
               onClick={handleReplayIntro}

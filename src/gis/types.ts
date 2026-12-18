@@ -41,6 +41,8 @@ export interface GisPlot {
   roadWidthFt: number;
   status: PlotStatusKey;
   availabilityStatus: string;
+  offerTag?: string;
+  offerDetails?: string;
   description?: string;
   notes?: string;
   imageUrl?: string | null;

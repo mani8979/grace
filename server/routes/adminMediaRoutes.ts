@@ -178,6 +178,7 @@ async function findMediaUsage(url: string): Promise<string[]> {
         { 'gallery.url': url },
         { 'beforeAfterComparisons.beforeImageUrl': url },
         { 'beforeAfterComparisons.afterImageUrl': url },
+        { 'locationHighlightImages.url': url },
       ],
     })
       .select('title')
@@ -199,6 +200,10 @@ async function findMediaUsage(url: string): Promise<string[]> {
     if (settings.home?.heroBgImage === url) refs.push('CMS: Home Hero Background');
     if (settings.home?.heroGallery?.some((g) => g.url === url)) refs.push('CMS: Home Hero Gallery');
     if (settings.about?.heroImage === url) refs.push('CMS: About Hero Photo');
+    if (settings.about?.leadershipBgImage === url) refs.push('CMS: About Leadership Background');
+    if (settings.about?.leadershipPortraitImage === url) refs.push('CMS: About Leadership Portrait');
+    if (settings.about?.albumPhotos?.some((ph) => ph.src === url)) refs.push('CMS: About Album Photo');
+    if (settings.pages?.landPillars?.some((lp) => lp.image === url)) refs.push('CMS: Land Development Stage');
   }
   testimonials.forEach((t) => refs.push(`Testimonial: ${t.customerName}`));
 
@@ -233,7 +238,7 @@ router.get(
       Media.countDocuments(query),
       Property.find()
         .select(
-          'title heroImage layoutPlan.imageUrl gallery.url beforeAfterComparisons.beforeImageUrl beforeAfterComparisons.afterImageUrl'
+          'title heroImage layoutPlan.imageUrl gallery.url beforeAfterComparisons.beforeImageUrl beforeAfterComparisons.afterImageUrl locationHighlightImages.url'
         )
         .lean(),
       Plot.find({ imageUrl: { $ne: null } })
@@ -241,7 +246,9 @@ router.get(
         .select('plotNumber imageUrl propertyId')
         .lean(),
       WebsiteSettings.findOne({ key: 'main' })
-        .select('home.heroBgImage home.heroGallery.url about.heroImage')
+        .select(
+          'home.heroBgImage home.heroGallery.url about.heroImage about.leadershipBgImage about.leadershipPortraitImage about.albumPhotos.src pages.landPillars.image'
+        )
         .lean(),
       Testimonial.find({ imageUrl: { $ne: null } }).select('customerName imageUrl').lean(),
     ]);
@@ -263,6 +270,7 @@ router.get(
         if (pair.beforeImageUrl) propRefs.add(pair.beforeImageUrl);
         if (pair.afterImageUrl) propRefs.add(pair.afterImageUrl);
       });
+      p.locationHighlightImages?.forEach((img) => img.url && propRefs.add(img.url));
       propRefs.forEach((u) => addRef(u, `Property: ${p.title}`));
     }
     for (const pl of plots) {
@@ -273,6 +281,10 @@ router.get(
       addRef(settings.home?.heroBgImage, 'CMS: Home Hero Background');
       settings.home?.heroGallery?.forEach((g) => addRef(g.url, 'CMS: Home Gallery'));
       addRef(settings.about?.heroImage, 'CMS: About Page Photo');
+      addRef(settings.about?.leadershipBgImage, 'CMS: About Leadership Background');
+      addRef(settings.about?.leadershipPortraitImage, 'CMS: About Leadership Portrait');
+      settings.about?.albumPhotos?.forEach((ph) => addRef(ph.src, 'CMS: About Album Photo'));
+      settings.pages?.landPillars?.forEach((lp) => addRef(lp.image, 'CMS: Land Development Stage'));
     }
     for (const t of testimonials) {
       addRef(t.imageUrl, `Testimonial: ${t.customerName}`);

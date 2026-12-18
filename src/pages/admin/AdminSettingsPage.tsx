@@ -1,8 +1,38 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Activity, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  KeyRound,
+  Activity,
+  Loader2,
+  Shield,
+  Globe,
+  Building2,
+  Phone,
+  Share2,
+  Search,
+  ArrowRight,
+  Lock,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
 import { usePageMeta } from '../../utils/usePageMeta';
+import {
+  AdminBadge,
+  AdminEmptyState,
+  AdminFeedbackBanner,
+  AdminLoadingState,
+  AdminPageBanner,
+  AdminSectionCard,
+  AdminSegmentedTabs,
+  adminBtnPrimaryCls,
+  adminCardCls,
+  adminInputCls,
+  adminLabelCls,
+  adminSelectCls,
+  adminSubCardCls,
+} from '../../admin/components/AdminUI';
 
 interface ActivityRow {
   _id: string;
@@ -16,16 +46,20 @@ interface ActivityRow {
   createdAt: string;
 }
 
+type SettingsTab = 'security' | 'audit' | 'website';
+
 export function AdminSettingsPage() {
   usePageMeta({
     title: 'Admin Settings & Security | Grace SRK Admin',
-    description: 'Change your administrator password and review administrative activity logs.',
+    description: 'Change your administrator password, inspect audit logs, and navigate website configuration.',
   });
 
   const { user } = useAdminAuth();
+  const [activeTab, setActiveTab] = useState<SettingsTab>('security');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
   const [savingPwd, setSavingPwd] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -37,11 +71,11 @@ export function AdminSettingsPage() {
     setLoadingLogs(true);
     try {
       const res = await apiRequest<{ logs: ActivityRow[] }>(
-        `/api/admin/activity-logs?limit=40&collectionName=${encodeURIComponent(collectionFilter)}`
+        `/api/admin/activity-logs?limit=50&collectionName=${encodeURIComponent(collectionFilter)}`
       );
       setLogs(res.logs || []);
     } catch {
-      // Ignore secondary fetch error
+      // Secondary audit log fetch failure should not block page
     } finally {
       setLoadingLogs(false);
     }
@@ -88,94 +122,148 @@ export function AdminSettingsPage() {
     }
   };
 
+  const initials = (user?.name || user?.email || 'GS')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
+
   return (
-    <div className="space-y-8 max-w-5xl">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Account Security & Change Password */}
-        <div className="lg:col-span-5 bg-white border border-[#E2E8EF] p-6 space-y-5">
-          <div className="flex items-center gap-2 border-b border-[#E2E8EF] pb-3">
-            <KeyRound className="w-4 h-4 text-[#1264A0]" />
-            <h2 className="admin-section-heading text-xl text-[#1C2733]">Account &amp; Password</h2>
-          </div>
+    <div className="space-y-6 max-w-6xl">
+      <AdminPageBanner
+        eyebrow="Security & Administration"
+        title="Admin Account, Security & Audit Console"
+        description="Manage your administrator credentials, review database activity logs, and jump directly to website-wide branding, social, and SEO modules."
+        actions={
+          <AdminSegmentedTabs
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              { key: 'security', label: 'Account & Security', icon: KeyRound },
+              { key: 'audit', label: 'Activity Audit Log', count: logs.length, icon: Activity },
+              { key: 'website', label: 'Website & Brand Links', icon: Globe },
+            ]}
+          />
+        }
+      />
 
-          <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-3.5 text-[13px] space-y-1">
-            <p className="font-semibold text-[#1C2733]">{user?.name}</p>
-            <p className="text-[#55565A]">{user?.email}</p>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1264A0]">
-              Role: {user?.role}
-            </p>
-          </div>
+      {activeTab === 'security' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Profile Summary Card */}
+          <AdminSectionCard
+            className="lg:col-span-5"
+            icon={Shield}
+            title="Active Administrator Profile"
+            subtitle="Verified session details and access scope"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-[#F4F7FB] to-white border border-[#E4EAF1] p-4">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#12345A] to-[#1677C8] text-white text-lg font-bold shadow-sm">
+                  {initials}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[16px] font-bold text-[#172B42] truncate">{user?.name}</p>
+                  <p className="text-[13px] text-[#708198] truncate">{user?.email}</p>
+                  <div className="mt-1.5">
+                    <AdminBadge variant="blue">{user?.role}</AdminBadge>
+                  </div>
+                </div>
+              </div>
 
-          {feedback && (
-            <div
-              role="alert"
-              className={`p-3 border text-[13px] flex items-center gap-2 ${
-                feedback.type === 'ok'
-                  ? 'bg-[#F7F9FB] border-[#1264A0]/40 text-[#1C2733]'
-                  : 'bg-red-50 border-red-200 text-red-800'
-              }`}
-            >
-              {feedback.type === 'ok' ? (
-                <CheckCircle2 className="w-4 h-4 text-[#1264A0]" />
-              ) : (
-                <AlertCircle className="w-4 h-4" />
-              )}
-              <span>{feedback.text}</span>
+              <div className={adminSubCardCls + ' space-y-2 text-[12.5px]'}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#708198]">Session Transport</span>
+                  <AdminBadge variant="success">HTTP-Only Cookie</AdminBadge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#708198]">Rate Protection</span>
+                  <AdminBadge variant="blue">Active</AdminBadge>
+                </div>
+              </div>
             </div>
-          )}
+          </AdminSectionCard>
 
-          <form onSubmit={handlePasswordChange} className="space-y-3.5">
-            <div>
-              <label className="block text-[12px] font-semibold mb-1">Current Password</label>
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full px-3 py-2 border border-[#D4DDE7] text-[13px]"
-              />
+          {/* Change Password Card */}
+          <AdminSectionCard
+            className="lg:col-span-7"
+            icon={Lock}
+            title="Update Administrator Password"
+            subtitle="Use at least 8 characters with mixed letters and numbers"
+            headerRight={
+              <button
+                type="button"
+                onClick={() => setShowPasswords((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E4EAF1] bg-[#F4F7FB] text-[12px] font-semibold text-[#12345A] cursor-pointer"
+              >
+                {showPasswords ? (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" /> Hide
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-3.5 h-3.5" /> Show
+                  </>
+                )}
+              </button>
+            }
+          >
+            <div className="space-y-4">
+              <AdminFeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
+
+              <form onSubmit={handlePasswordChange} className="space-y-4">
+                <div>
+                  <label className={adminLabelCls}>Current Password</label>
+                  <input
+                    type={showPasswords ? 'text' : 'password'}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className={adminInputCls}
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className={adminLabelCls}>New Password (8+ chars)</label>
+                    <input
+                      type={showPasswords ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className={adminInputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={adminLabelCls}>Confirm New Password</label>
+                    <input
+                      type={showPasswords ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className={adminInputCls}
+                    />
+                  </div>
+                </div>
+                <div className="pt-2 flex justify-end">
+                  <button type="submit" disabled={savingPwd} className={adminBtnPrimaryCls}>
+                    {savingPwd && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>{savingPwd ? 'Updating Password...' : 'Update Password'}</span>
+                  </button>
+                </div>
+              </form>
             </div>
-            <div>
-              <label className="block text-[12px] font-semibold mb-1">New Password (8+ chars)</label>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full px-3 py-2 border border-[#D4DDE7] text-[13px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold mb-1">Confirm New Password</label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full px-3 py-2 border border-[#D4DDE7] text-[13px]"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={savingPwd}
-              className="w-full py-2.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] cursor-pointer"
-            >
-              {savingPwd ? 'Updating Password...' : 'Update Password'}
-            </button>
-          </form>
+          </AdminSectionCard>
         </div>
+      )}
 
-        {/* Full Audit Activity Log */}
-        <div className="lg:col-span-7 bg-white border border-[#E2E8EF]">
-          <div className="px-6 py-4 border-b border-[#E2E8EF] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#1264A0]" />
-              <h2 className="admin-section-heading text-xl text-[#1C2733]">
-                Administrative Activity Log
-              </h2>
-            </div>
-
+      {activeTab === 'audit' && (
+        <AdminSectionCard
+          bodyClassName="p-0"
+          icon={Activity}
+          title="Administrative Activity Audit Log"
+          subtitle="Immutable chronological trace of admin changes across MongoDB collections"
+          headerRight={
             <select
               value={collectionFilter}
               onChange={(e) => setCollectionFilter(e.target.value)}
-              className="px-3 py-1.5 border border-[#D4DDE7] bg-white text-[12px]"
+              aria-label="Filter activity log by collection"
+              className={`${adminSelectCls} py-2 w-auto min-w-[180px]`}
             >
               <option value="All">All Collections</option>
               <option value="Properties">Properties</option>
@@ -187,33 +275,94 @@ export function AdminSettingsPage() {
               <option value="Testimonials">Testimonials</option>
               <option value="AdminUsers">Admin Users</option>
             </select>
-          </div>
-
-          <div className="divide-y divide-[#E2E8EF] max-h-[540px] overflow-y-auto">
-            {loadingLogs ? (
-              <div className="py-12 flex items-center justify-center gap-2 text-[13px] text-[#55565A]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#1264A0]" /> Loading logs...
-              </div>
-            ) : logs.length === 0 ? (
-              <p className="p-6 text-[13px] text-[#55565A]">No activity records under this filter.</p>
-            ) : (
-              logs.map((row) => (
-                <div key={row._id} className="px-6 py-3 text-[13px] flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-[#1C2733]">{row.summary}</p>
-                    <p className="text-[11px] text-[#55565A] mt-0.5">
-                      {row.adminName} ({row.adminRole}) · {row.collectionName} · {row.action}
-                    </p>
+          }
+        >
+          {loadingLogs ? (
+            <AdminLoadingState label="Loading activity logs..." />
+          ) : logs.length === 0 ? (
+            <AdminEmptyState
+              icon={Activity}
+              title="No activity records under this filter"
+              description="Administrative actions will appear here as updates are performed."
+            />
+          ) : (
+            <div className="divide-y divide-[#E4EAF1] max-h-[580px] overflow-y-auto">
+              {logs.map((row) => (
+                <div
+                  key={row._id}
+                  className="px-6 py-3.5 text-[13px] flex flex-wrap sm:flex-nowrap items-start justify-between gap-4 hover:bg-[#F4F7FB]/65"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-medium text-[#172B42]">{row.summary}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-[#708198]">
+                      <span className="font-semibold text-[#12345A]">{row.adminName}</span>
+                      <span>({row.adminRole})</span>
+                      <AdminBadge variant="neutral">{row.collectionName}</AdminBadge>
+                      <AdminBadge variant="accent">{row.action}</AdminBadge>
+                    </div>
                   </div>
-                  <span className="text-[11px] text-[#55565A] whitespace-nowrap shrink-0">
+                  <span className="admin-num text-[11.5px] text-[#708198] whitespace-nowrap shrink-0">
                     {new Date(row.createdAt).toLocaleString('en-IN')}
                   </span>
                 </div>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+        </AdminSectionCard>
+      )}
+
+      {activeTab === 'website' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {[
+            {
+              icon: Building2,
+              title: 'Company Info, Home & Footer Branding',
+              desc: 'Edit homepage banners, brand headlines, hero visuals, and footer summaries inside Website Content.',
+              to: '/admin/content',
+            },
+            {
+              icon: Phone,
+              title: 'Contact Desk, Offices & WhatsApp',
+              desc: 'Configure office phone numbers, official email, Visakhapatnam office coordinates, and WhatsApp settings.',
+              to: '/admin/content',
+            },
+            {
+              icon: Share2,
+              title: 'Social Media Channels',
+              desc: 'Update official WhatsApp, LinkedIn, YouTube, Facebook, and Instagram URLs displayed site-wide.',
+              to: '/admin/content',
+            },
+            {
+              icon: Search,
+              title: 'SEO Titles & Page Metadata',
+              desc: 'Manage page titles, descriptions, and search metadata across public routes and individual properties.',
+              to: '/admin/properties',
+            },
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.title}
+                to={card.to}
+                className={`${adminCardCls} p-6 flex items-start justify-between gap-4 hover:border-[#1677C8] transition-all group`}
+              >
+                <div className="flex items-start gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1677C8]/10 text-[#1677C8]">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <div className="space-y-1">
+                    <h3 className="font-bold text-[15px] text-[#172B42] group-hover:text-[#1677C8] transition-colors">
+                      {card.title}
+                    </h3>
+                    <p className="text-[12.5px] text-[#708198] leading-relaxed">{card.desc}</p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#708198] group-hover:text-[#1677C8] shrink-0 mt-1 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            );
+          })}
         </div>
-      </div>
+      )}
     </div>
   );
 }

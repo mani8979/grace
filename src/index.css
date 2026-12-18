@@ -314,47 +314,52 @@
 }
 
 /* =========================================================
-   ADMIN DASHBOARD TYPOGRAPHY SYSTEM
-   Headings: Manrope | Body & Tabular KPIs: Inter
+   ADMIN ENTERPRISE DESIGN SYSTEM (Inter + Tabular KPIs)
    ========================================================= */
 .admin-shell {
-  font-family: var(--font-admin-sans);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-variant-numeric: tabular-nums;
+  color: #172B42;
+  background-color: #F4F7FB;
   -webkit-font-smoothing: antialiased;
 }
 
+.admin-shell h1,
+.admin-shell h2,
+.admin-shell h3,
+.admin-shell h4,
 .admin-shell input,
 .admin-shell select,
 .admin-shell textarea,
 .admin-shell button,
 .admin-shell table {
-  font-family: var(--font-admin-sans);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 .admin-page-title {
-  font-family: var(--font-heading);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .admin-section-heading {
-  font-family: var(--font-heading);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-weight: 600;
   letter-spacing: -0.015em;
-  line-height: 1.28;
+  line-height: 1.3;
 }
 
 .admin-ui-subheading {
-  font-family: var(--font-admin-sans);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.35;
 }
 
 .admin-kpi-value {
-  font-family: var(--font-admin-sans);
-  font-size: clamp(1.875rem, 2.2vw, 2.125rem); /* 30px – 34px */
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(1.75rem, 2.2vw, 2.125rem);
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.025em;
@@ -363,9 +368,9 @@
 }
 
 .admin-summary-value {
-  font-family: var(--font-admin-sans);
-  font-size: 1.75rem; /* 28px */
-  font-weight: 600;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1.65rem;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums lining-nums;
@@ -373,8 +378,16 @@
 }
 
 .admin-num {
-  font-family: var(--font-admin-sans);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.admin-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
 }
 
 /* =========================================================

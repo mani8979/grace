@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, X, MapPin } from 'lucide-react';
+import { Search, X, MapPin, Tag } from 'lucide-react';
 import { GisPlot } from '../types';
 import { formatINRCompact, getStatusMeta } from '../utils/formatters';
 
@@ -81,8 +81,16 @@ export function PlotSearch({
                       <div className="flex items-center gap-2 min-w-0">
                         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${meta.dotClass}`} />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900 truncate">
-                            Plot {plot.plotNumber}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-bold text-slate-900 truncate">
+                              Plot {plot.plotNumber}
+                            </span>
+                            {(plot.offerTag || plot.offerDetails) && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-900">
+                                <Tag className="w-2.5 h-2.5" />
+                                {plot.offerTag || 'Offer'}
+                              </span>
+                            )}
                           </div>
                           <div className="text-[11px] text-slate-500 truncate">
                             {plot.areaSqYards} {plot.unit || 'Sq. Yds'} • {plot.dimensions} •{' '}

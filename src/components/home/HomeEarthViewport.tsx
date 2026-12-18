@@ -1414,6 +1414,16 @@ export function HomeEarthViewport({
           <div className="mt-0.5 text-[11px] text-white/75">
             {hoveredPlot.dimensions || 'Plot'} · {hoveredPlot.areaSqYards} {hoveredPlot.unit || 'sq.yd'} · {hoveredPlot.facing}
           </div>
+          {(hoveredPlot.offerTag || hoveredPlot.offerDetails) && (
+            <div className="mt-1.5 rounded border border-amber-400/50 bg-amber-500/20 px-2 py-1 text-[10px] text-amber-200">
+              <span className="font-bold">★ {hoveredPlot.offerTag || 'Special Offer'}</span>
+              {hoveredPlot.offerDetails && (
+                <span className="block text-amber-100/90 mt-0.5 line-clamp-2">
+                  {hoveredPlot.offerDetails}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

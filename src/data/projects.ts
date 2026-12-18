@@ -1,3 +1,5 @@
+import type { AmenityItemConfig } from '../../lib/amenityIconKeys';
+
 export type ProjectStatus = 'Ongoing' | 'Upcoming' | 'Completed' | 'Sold Out';
 export type PropertyCategory =
   | 'Residential Plots'
@@ -28,6 +30,9 @@ export interface PlotRecord {
   pricePublic?: boolean;
   priceNote: string;
   imageUrl?: string | null;
+  offerTag?: string;
+  offerDetails?: string;
+  description?: string;
   geometryType?: 'Polygon' | 'MultiPolygon';
   polygons?: number[][][][];
   bounds?: {
@@ -80,6 +85,11 @@ export interface BeforeAfterComparisonItem {
   caption: string;
 }
 
+export interface LocationHighlightImageItem {
+  url: string;
+  label: string;
+}
+
 export interface PropertyProject {
   id: string;
   slug: string;
@@ -101,6 +111,8 @@ export interface PropertyProject {
   developmentStatus?: 'Upcoming' | 'Ongoing' | 'Completed';
   availabilityStatus?: 'Available' | 'Limited Availability' | 'Sold Out' | 'Unavailable';
   featured: boolean;
+  offerTag?: string;
+  offerDetails?: string;
   heroImage: string;
   heroImageCaption: string;
   isIllustrativeMedia: boolean;
@@ -135,6 +147,7 @@ export interface PropertyProject {
     dimensionsNote: string;
   };
   amenities: string[];
+  amenityItems?: AmenityItemConfig[];
   infrastructureDetails: {
     title: string;
     specification: string;
@@ -164,6 +177,7 @@ export interface PropertyProject {
     isIllustrative: boolean;
   }[];
   beforeAfterComparisons?: BeforeAfterComparisonItem[];
+  locationHighlightImages?: LocationHighlightImageItem[];
   plotInventoryNote: string;
   plots: PlotRecord[];
   whatsappInquiryText: string;

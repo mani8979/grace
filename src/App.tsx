@@ -68,9 +68,6 @@ const AdminWebsiteContentPage = lazy(() =>
 const AdminMediaPage = lazy(() =>
   import('./pages/admin/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage }))
 );
-const AdminUsersPage = lazy(() =>
-  import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
-);
 const AdminSettingsPage = lazy(() =>
   import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
@@ -185,7 +182,7 @@ export function App() {
                 <Route path="testimonials" element={<AdminTestimonialsPage />} />
                 <Route path="content" element={<AdminWebsiteContentPage />} />
                 <Route path="media" element={<AdminMediaPage />} />
-                <Route path="users" element={<AdminUsersPage />} />
+                <Route path="users" element={<Navigate to="/admin/dashboard" replace />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
               </Route>
             </Routes>

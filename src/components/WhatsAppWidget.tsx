@@ -1,14 +1,21 @@
 import React, { createContext, useContext, useState } from 'react';
-import { MessageCircle, X, Copy, Check, ArrowRight, AlertCircle } from 'lucide-react';
+import { MessageCircle, X, Copy, Check, ArrowRight, AlertCircle, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { buildWhatsAppHref, siteConfig } from '../config/siteConfig';
 import { useSiteData } from '../context/SiteDataContext';
+import { formatDirectWhatsAppHref } from '../utils/whatsappOfferMessage';
+import { normalizeWhatsAppDigits } from '../../lib/phoneUtils';
 
 interface WhatsAppContextValue {
   openWhatsApp: (customMessage?: string, contextLabel?: string) => void;
+  getDirectWhatsAppHref: (customMessage?: string) => string;
 }
 
 const WhatsAppContext = createContext<WhatsAppContextValue | null>(null);
+
+export function useOptionalWhatsApp(): WhatsAppContextValue | null {
+  return useContext(WhatsAppContext);
+}
 
 export function useWhatsApp() {
   const ctx = useContext(WhatsAppContext);
@@ -34,9 +41,18 @@ export function WhatsAppProvider({
   const activeDefaultMessage =
     settings?.contact?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
 
+  const getDirectWhatsAppHref = (customMessage?: string) => {
+    const msg = customMessage || activeDefaultMessage;
+    const cleanDigits = normalizeWhatsAppDigits(activeWhatsappNumber);
+    if (cleanDigits) {
+      return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`;
+    }
+    return formatDirectWhatsAppHref(null, msg);
+  };
+
   const openWhatsApp = (customMessage?: string, label?: string) => {
     const msg = customMessage || activeDefaultMessage;
-    const cleanDigits = activeWhatsappNumber ? activeWhatsappNumber.replace(/\D/g, '') : '';
+    const cleanDigits = normalizeWhatsAppDigits(activeWhatsappNumber);
     const directHref = cleanDigits
       ? `https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`
       : buildWhatsAppHref(msg);
@@ -61,7 +77,7 @@ export function WhatsAppProvider({
   };
 
   return (
-    <WhatsAppContext.Provider value={{ openWhatsApp }}>
+    <WhatsAppContext.Provider value={{ openWhatsApp, getDirectWhatsAppHref }}>
       {children}
 
       {/* Floating WhatsApp Action on desktop/tablet (mobile uses shared bottom Call/WhatsApp/Book Visit bar) */}
@@ -144,7 +160,19 @@ export function WhatsAppProvider({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+                <a
+                  href={getDirectWhatsAppHref(modalMessage)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setModalMessage(null)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] transition-all"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#20B7D5]" />
+                  <span>Open in WhatsApp</span>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                </a>
+
                 <button
                   type="button"
                   onClick={handleCopy}
@@ -157,9 +185,9 @@ export function WhatsAppProvider({
                 <Link
                   to="/contact"
                   onClick={() => setModalMessage(null)}
-                  className="group inline-flex items-center gap-2 px-5 py-2.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] text-white text-[13px] font-semibold rounded-[2px] transition-all"
+                  className="group inline-flex items-center gap-2 px-4 py-2.5 border border-[#E2E8EF] bg-[#F7F9FB] hover:bg-slate-100 active:scale-[0.98] text-[#1C2733] text-[13px] font-semibold rounded-[2px] transition-all"
                 >
-                  <span>Open Contact Form</span>
+                  <span>Contact Form</span>
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>

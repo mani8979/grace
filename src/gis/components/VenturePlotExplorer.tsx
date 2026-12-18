@@ -199,15 +199,28 @@ function VentureExplorerInner({
     [plots]
   );
 
+  const offerCount = useMemo(
+    () =>
+      plots.filter((p) =>
+        Boolean((p.offerTag && p.offerTag.trim()) || (p.offerDetails && p.offerDetails.trim()))
+      ).length,
+    [plots]
+  );
+
   const filteredPlots = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = plots.filter((plot) => {
       const st = String(plot.status || 'available').toLowerCase();
-      if (statusFilter !== 'all' && st !== statusFilter) return false;
+      const hasOffer = Boolean(
+        (plot.offerTag && plot.offerTag.trim()) || (plot.offerDetails && plot.offerDetails.trim())
+      );
+      if (statusFilter === 'offer' && !hasOffer) return false;
+      if (statusFilter !== 'all' && statusFilter !== 'offer' && st !== statusFilter) return false;
       if (!q) return true;
       return (
         plot.plotNumber.toLowerCase().includes(q) ||
         String(plot.facing || '').toLowerCase().includes(q) ||
+        String(plot.offerTag || '').toLowerCase().includes(q) ||
         st.includes(q)
       );
     });
@@ -651,6 +664,7 @@ function VentureExplorerInner({
                     selectedPlotNumber={selectedPlotNumber}
                     onSelectAndFocusPlot={handleFocusPlot}
                     statistics={statistics}
+                    offerCount={offerCount}
                   />
                 </div>
               </div>
@@ -661,6 +675,7 @@ function VentureExplorerInner({
         {/* Right Floating Selected Plot Inspector */}
         <div className="lg:absolute lg:top-13 lg:bottom-10 lg:right-3 z-20 flex flex-col justify-start pointer-events-none">
           <PlotDetailsPanel
+            key={selectedPlot?.plotNumber || 'none'}
             plot={selectedPlot}
             ventureName={ventureName}
             onClose={() => onSelectPlotNumber(null)}

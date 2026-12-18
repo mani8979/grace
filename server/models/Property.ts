@@ -40,6 +40,12 @@ export interface IPropertyConnectivity {
   verified: boolean;
 }
 
+export interface IPropertyLocationHighlightImage {
+  url: string;
+  label: string;
+  order: number;
+}
+
 export interface IProperty extends Document {
   title: string;
   slug: string;
@@ -76,6 +82,8 @@ export interface IProperty extends Document {
   isArchived: boolean;
   archivedAt: Date | null;
   featured: boolean;
+  offerTag: string;
+  offerDetails: string;
   isSampleConcept: boolean;
   sampleNotice: string;
   heroImage: string;
@@ -95,6 +103,7 @@ export interface IProperty extends Document {
   gallery: IPropertyGalleryItem[];
   beforeAfterComparisons: IPropertyBeforeAfterItem[];
   amenities: string[];
+  amenityItems?: { label: string; icon: string }[];
   infrastructureDetails: IPropertyInfrastructure[];
   approvalDetails: {
     authority: string;
@@ -105,6 +114,7 @@ export interface IProperty extends Document {
     verifiedAt: Date | null;
   };
   locationConnectivity: IPropertyConnectivity[];
+  locationHighlightImages: IPropertyLocationHighlightImage[];
   plotInventoryNote: string;
   whatsappInquiryText: string;
   seoTitle: string;
@@ -212,6 +222,8 @@ const PropertySchema = new Schema<IProperty>(
     isArchived: { type: Boolean, default: false, index: true },
     archivedAt: { type: Date, default: null },
     featured: { type: Boolean, default: false, index: true },
+    offerTag: { type: String, trim: true, maxlength: 60, default: '' },
+    offerDetails: { type: String, trim: true, maxlength: 600, default: '' },
     isSampleConcept: { type: Boolean, default: false },
     sampleNotice: {
       type: String,
@@ -261,6 +273,12 @@ const PropertySchema = new Schema<IProperty>(
       },
     ],
     amenities: { type: [String], default: [] },
+    amenityItems: [
+      {
+        label: { type: String, required: true, trim: true },
+        icon: { type: String, trim: true, default: 'auto' },
+      },
+    ],
     infrastructureDetails: [
       {
         title: { type: String, required: true, trim: true },
@@ -286,8 +304,15 @@ const PropertySchema = new Schema<IProperty>(
     locationConnectivity: [
       {
         label: { type: String, required: true, trim: true },
-        detail: { type: String, required: true, trim: true },
+        detail: { type: String, trim: true, default: '' },
         verified: { type: Boolean, default: false },
+      },
+    ],
+    locationHighlightImages: [
+      {
+        url: { type: String, required: true, trim: true },
+        label: { type: String, trim: true, default: '' },
+        order: { type: Number, default: 0 },
       },
     ],
     plotInventoryNote: {

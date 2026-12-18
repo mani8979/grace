@@ -6,10 +6,17 @@ import {
   MapPin,
   Maximize2,
   Navigation,
+  Tag,
+  MessageCircle,
   X,
 } from 'lucide-react';
 import type { GisPlot } from '../../gis/types';
 import { formatAreaSqYards, formatINR } from '../../gis/utils/formatters';
+import { useOptionalWhatsApp } from '../WhatsAppWidget';
+import {
+  buildPlotOfferWhatsAppMessage,
+  formatDirectWhatsAppHref,
+} from '../../utils/whatsappOfferMessage';
 
 interface HomePlotDetailDrawerProps {
   plot: GisPlot | null;
@@ -66,6 +73,8 @@ export function HomePlotDetailDrawer({
   onEnquirePlot,
   contained = false,
 }: HomePlotDetailDrawerProps) {
+  const waCtx = useOptionalWhatsApp();
+
   if (!plot) return null;
 
   const badge = STATUS_BADGE[plot.status] || STATUS_BADGE.available;
@@ -111,15 +120,63 @@ export function HomePlotDetailDrawer({
         </button>
       </div>
 
-      {/* Availability Pill */}
-      <div className="mt-3">
+      {/* Availability Pill & Plot Offer Tag */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <span
           className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${badge.bg}`}
         >
           <span className={`h-2 w-2 rounded-full ${badge.dot}`} />
           {plot.availabilityStatus || badge.label}
         </span>
+        {(plot.offerTag || plot.offerDetails) && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300">
+            <Tag className="h-3 w-3 shrink-0" />
+            <span>{plot.offerTag || 'Plot Offer'}</span>
+          </span>
+        )}
       </div>
+
+      {(plot.offerTag || plot.offerDetails) && (() => {
+        const plotPageUrl =
+          typeof window !== 'undefined'
+            ? ventureSlug
+              ? `${window.location.origin}/properties/${ventureSlug}`
+              : window.location.href
+            : '';
+        const msg = buildPlotOfferWhatsAppMessage({
+          ventureTitle: ventureTitle || 'Visakhapatnam Layout',
+          plotNumber: plot.plotNumber,
+          areaLabel: areaDisplay,
+          dimensions: plot.dimensions,
+          facing: plot.facing,
+          offerTag: plot.offerTag,
+          offerDetails: plot.offerDetails,
+          pageUrl: plotPageUrl,
+        });
+        const waHref = waCtx ? waCtx.getDirectWhatsAppHref(msg) : formatDirectWhatsAppHref(null, msg);
+        return (
+          <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2.5 text-xs space-y-2">
+            <div>
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                <Tag className="h-3 w-3 shrink-0" />
+                <span>{plot.offerTag || 'Special Offer for This Plot'}</span>
+              </div>
+              {plot.offerDetails && (
+                <p className="mt-1 text-amber-100 leading-relaxed">{plot.offerDetails}</p>
+              )}
+            </div>
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1264A0] hover:bg-[#176BA0] px-3 py-1.5 text-[11px] font-semibold text-white transition"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-[#DDF5FA]" />
+              <span>Enquire About Offer</span>
+            </a>
+          </div>
+        );
+      })()}
 
       {/* Specifications Grid */}
       <div className="mt-4 grid grid-cols-2 gap-2.5">

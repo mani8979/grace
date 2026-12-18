@@ -7,6 +7,15 @@ import { isCoarseOrMobileViewport } from '../utils/mobilePerf';
 
 const VIZAG_REF_ORIGIN: [number, number] = [83.3186, 17.7385]; // NH16 / Maddilapalem Visakhapatnam Hub
 
+function escapeHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function formatINRShort(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) {
     return 'Price on Request';
@@ -54,6 +63,12 @@ export function buildPlotsFeatureCollections(
     const isSelected = plot.plotNumber === selectedPlotNumber;
     const isHovered = plot.plotNumber === hoveredPlotNumber;
     const isMatched = !isFilterActive || !matchingPlotSet || matchingPlotSet.has(plot.plotNumber);
+    const offerTag = String(plot.offerTag || '').trim();
+    const offerDetails = String(plot.offerDetails || '').trim();
+    const hasOffer = Boolean(offerTag || offerDetails);
+    const rawBadge = offerTag || 'Offer';
+    const compactOfferLabel = rawBadge.length > 16 ? `${rawBadge.slice(0, 15)}…` : rawBadge;
+    const areaUnitLabel = plot.unit === 'sq. ft.' ? 'Sq.Ft' : 'Sq.Yd';
 
     features.push({
       type: 'Feature',
@@ -67,6 +82,9 @@ export function buildPlotsFeatureCollections(
         selected: isSelected,
         hovered: isHovered,
         dimmed: !isMatched,
+        hasOffer,
+        offerTag,
+        offerDetails,
         areaSqYards: plot.areaSqYards ?? 0,
         priceINR: plot.priceINR ?? null,
         dimensions: plot.dimensions || '—',
@@ -89,8 +107,11 @@ export function buildPlotsFeatureCollections(
       geometry: { type: 'Point', coordinates: centroid },
       properties: {
         plotNumber: plot.plotNumber,
-        shortLabel: plot.plotNumber,
-        detailLabel: `${plot.plotNumber}\n${plot.areaSqYards ?? 0} ${plot.unit === 'sq. ft.' ? 'Sq.Ft' : 'Sq.Yd'}`,
+        hasOffer,
+        shortLabel: hasOffer ? `${plot.plotNumber}\n★ ${compactOfferLabel}` : plot.plotNumber,
+        detailLabel: hasOffer
+          ? `${plot.plotNumber}\n★ ${compactOfferLabel}\n${plot.areaSqYards ?? 0} ${areaUnitLabel}`
+          : `${plot.plotNumber}\n${plot.areaSqYards ?? 0} ${areaUnitLabel}`,
         selected: isSelected,
         dimmed: !isMatched,
       },
@@ -327,6 +348,21 @@ export default function GeoJSONLayer({
           });
         }
 
+        if (!map.getLayer('venture-plots-offer-outline')) {
+          map.addLayer({
+            id: 'venture-plots-offer-outline',
+            type: 'line',
+            source: 'venture-plots-src',
+            filter: ['==', ['get', 'hasOffer'], true],
+            minzoom: 13.5,
+            paint: {
+              'line-color': '#F59E0B',
+              'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1.8, 17, 2.8, 19.5, 3.6],
+              'line-opacity': ['case', ['boolean', ['get', 'dimmed'], false], 0.45, 0.98],
+            },
+          });
+        }
+
         if (!map.getLayer('venture-plots-hover-outline')) {
           map.addLayer({
             id: 'venture-plots-hover-outline',
@@ -398,6 +434,7 @@ export default function GeoJSONLayer({
             id: 'venture-plot-numbers',
             type: 'symbol',
             source: 'venture-plot-labels-src',
+            filter: ['!=', ['get', 'hasOffer'], true],
             minzoom: 15.6,
             layout: {
               'text-field': [
@@ -418,6 +455,36 @@ export default function GeoJSONLayer({
               'text-halo-color': '#0b1912',
               'text-halo-width': 1.7,
               'text-opacity': ['case', ['boolean', ['get', 'dimmed'], false], 0.35, 1],
+            },
+          });
+        }
+
+        if (!map.getLayer('venture-plot-offer-numbers')) {
+          map.addLayer({
+            id: 'venture-plot-offer-numbers',
+            type: 'symbol',
+            source: 'venture-plot-labels-src',
+            filter: ['==', ['get', 'hasOffer'], true],
+            minzoom: 14.5,
+            layout: {
+              'text-field': [
+                'step',
+                ['zoom'],
+                ['get', 'shortLabel'],
+                18.2,
+                ['get', 'detailLabel'],
+              ],
+              'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 9, 17.5, 11, 19.5, 12.5],
+              'text-allow-overlap': false,
+              'text-ignore-placement': false,
+              'text-padding': 2,
+              'text-line-height': 1.15,
+            },
+            paint: {
+              'text-color': '#FEF3C7',
+              'text-halo-color': '#78350F',
+              'text-halo-width': 2.1,
+              'text-opacity': ['case', ['boolean', ['get', 'dimmed'], false], 0.4, 1],
             },
           });
         }
@@ -538,20 +605,30 @@ export default function GeoJSONLayer({
             onHoverPlotRef.current?.(props.plotNumber);
 
             const statusMeta = PLOT_STATUS_META[props.status] || PLOT_STATUS_META.available;
+            const hasOffer = Boolean(props.hasOffer && (props.offerTag || props.offerDetails));
+            const offerTitle = escapeHtml(props.offerTag || 'Special Offer');
+            const offerDesc = props.offerDetails ? escapeHtml(props.offerDetails) : '';
+            const offerHtml = hasOffer
+              ? `<div style="margin-top:6px;padding:4px 7px;border-radius:7px;background:#FFFBEB;border:1px solid #FCD34D;color:#78350F;">
+                  <div style="font-size:10px;font-weight:800;letter-spacing:0.02em;">&#9733; ${offerTitle}</div>
+                  ${offerDesc ? `<div style="font-size:10px;margin-top:1px;line-height:1.3;color:#92400E;">${offerDesc}</div>` : ''}
+                </div>`
+              : '';
             const html = `
-              <div style="font-family:Inter,Manrope,system-ui,sans-serif;min-width:152px;color:#0f172a;font-size:12px;">
+              <div style="font-family:Inter,Manrope,system-ui,sans-serif;min-width:168px;max-width:240px;color:#0f172a;font-size:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;">
-                  <span>Plot ${props.plotNumber}</span>
+                  <span>Plot ${escapeHtml(props.plotNumber)}</span>
                   <span style="padding:1px 6px;border-radius:999px;font-size:10px;background:${statusMeta.color}22;color:#0f172a;border:1px solid ${statusMeta.color};">
                     ${statusMeta.label}
                   </span>
                 </div>
                 <div style="margin-top:4px;color:#475569;font-size:11px;">
-                  ${props.areaSqYards} Sq.Yds · ${props.dimensions}
+                  ${escapeHtml(props.areaSqYards)} Sq.Yds · ${escapeHtml(props.dimensions)}
                 </div>
                 <div style="margin-top:2px;font-weight:700;color:#1264A0;">
                   ${formatINRShort(props.priceINR)}
                 </div>
+                ${offerHtml}
               </div>
             `;
             popupRef.current?.setLngLat(e.lngLat).setHTML(html).addTo(map);

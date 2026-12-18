@@ -7,6 +7,7 @@ import { siteConfig } from '../config/siteConfig';
 import { useSiteData } from '../context/SiteDataContext';
 import { usePageMeta } from '../utils/usePageMeta';
 import { cleanPublicText } from '../utils/cleanPublicCopy';
+import { buildTelHref, formatIndianPhoneDisplay } from '../../lib/phoneUtils';
 
 export function ContactPage() {
   usePageMeta({
@@ -20,6 +21,11 @@ export function ContactPage() {
   const { settings } = useSiteData();
   const contactInfo = settings?.contact;
   const phone = contactInfo?.phone || siteConfig.contact.phone;
+  const phoneHref = buildTelHref(phone);
+  const phoneDisplay = formatIndianPhoneDisplay(phone);
+  const altPhone = contactInfo?.alternatePhone || siteConfig.contact.alternatePhone;
+  const altPhoneHref = buildTelHref(altPhone);
+  const altPhoneDisplay = formatIndianPhoneDisplay(altPhone);
   const email = contactInfo?.email || siteConfig.contact.email;
   const officeAddress = contactInfo?.officeAddress || siteConfig.contact.officeAddress;
   const officeHours =
@@ -44,15 +50,15 @@ export function ContactPage() {
           <div className="flex items-center gap-3">
             <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-              Enquiries &amp; Site Visits
+              {contactInfo?.pageEyebrow || 'Enquiries & Site Visits'}
             </p>
           </div>
           <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
-            Let&apos;s Find the Right Opportunity Together.
+            {contactInfo?.pageHeading || "Let's Find the Right Opportunity Together."}
           </h1>
           <p className="text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
-            Reach out for plot specifications, layout documentation updates, pricing requests, or to
-            schedule a guided site visit across Visakhapatnam developments.
+            {contactInfo?.pageSubtitle ||
+              'Reach out for plot specifications, layout documentation updates, pricing requests, or to schedule a guided site visit across Visakhapatnam developments.'}
           </p>
         </div>
       </section>
@@ -68,7 +74,7 @@ export function ContactPage() {
                 className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 lg:p-10 shadow-sm scroll-mt-24"
               >
                 <EnquiryForm
-                  heading="Send an Enquiry or Site Visit Request"
+                  heading={contactInfo?.formHeading || 'Send an Enquiry or Site Visit Request'}
                   defaultProjectSlug={projectParam}
                   defaultPlotNumber={plotParam}
                   defaultEnquiryType={initialEnquiryType}
@@ -81,10 +87,10 @@ export function ContactPage() {
               <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 sm:p-8 space-y-6">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                    Office &amp; Direct Desk
+                    {contactInfo?.deskEyebrow || 'Office & Direct Desk'}
                   </p>
                   <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733] mt-1">
-                    Grace SRK Contact Information
+                    {contactInfo?.deskHeading || 'Grace SRK Contact Information'}
                   </h2>
                 </div>
 
@@ -95,13 +101,26 @@ export function ContactPage() {
                       <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#55565A]">
                         Business Telephone
                       </p>
-                      {phone ? (
-                        <a
-                          href={`tel:${phone}`}
-                          className="text-[#1C2733] font-medium hover:text-[#1264A0] mt-0.5 block"
-                        >
-                          {phone}
-                        </a>
+                      {phoneHref ? (
+                        <div className="mt-0.5 space-y-1">
+                          <a
+                            href={phoneHref}
+                            className="text-[#1C2733] font-medium hover:text-[#1264A0] block"
+                          >
+                            {phoneDisplay}
+                          </a>
+                          {altPhoneHref && (
+                            <a
+                              href={altPhoneHref}
+                              className="text-[#55565A] text-[13px] hover:text-[#1264A0] block"
+                            >
+                              {altPhoneDisplay}
+                            </a>
+                          )}
+                          <p className="text-[11px] text-[#55565A]">
+                            International (+91) dialing supported for NRI &amp; India callers
+                          </p>
+                        </div>
                       ) : (
                         <p className="text-[#55565A] mt-0.5">
                           Available via the enquiry form
@@ -154,8 +173,17 @@ export function ContactPage() {
                   </div>
                 </div>
 
-                {/* WhatsApp CTA */}
-                <div className="pt-4 border-t border-[#E2E8EF]">
+                {/* Call + WhatsApp CTAs */}
+                <div className="pt-4 border-t border-[#E2E8EF] space-y-2.5">
+                  {phoneHref && (
+                    <a
+                      href={phoneHref}
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 border border-[#1264A0] bg-white hover:bg-[#1264A0] text-[#164B78] hover:text-white text-[14px] font-semibold rounded-full transition-colors"
+                    >
+                      <Phone className="w-4 h-4" />
+                      <span>Call {phoneDisplay}</span>
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() =>

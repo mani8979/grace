@@ -19,6 +19,7 @@ import {
   createGridCellPolygon,
 } from '../utils/plotGeometry.js';
 import { recordActivity } from '../utils/activityLogger.js';
+import { normalizeAmenityIconKey } from '../../lib/amenityIconKeys.js';
 import {
   isValidBrochureUrl,
   isValidGoogleMapsUrl,
@@ -263,8 +264,22 @@ function sanitizePropertyInput(
     }
     out.beforeAfterComparisons = cleanedPairs;
   }
-  if (body.amenities !== undefined) {
-    out.amenities = parseStringArray(body.amenities);
+  if (Array.isArray(body.amenityItems)) {
+    const cleanedAmenityItems = body.amenityItems
+      .map((item: unknown) => {
+        const row = (item || {}) as Record<string, unknown>;
+        return {
+          label: String(row.label || '').trim(),
+          icon: normalizeAmenityIconKey(row.icon),
+        };
+      })
+      .filter((row) => row.label);
+    out.amenityItems = cleanedAmenityItems;
+    out.amenities = cleanedAmenityItems.map((row) => row.label);
+  } else if (body.amenities !== undefined) {
+    const labels = parseStringArray(body.amenities);
+    out.amenities = labels;
+    out.amenityItems = labels.map((label) => ({ label, icon: 'auto' }));
   }
   if (Array.isArray(body.infrastructureDetails)) {
     out.infrastructureDetails = body.infrastructureDetails
@@ -302,13 +317,34 @@ function sanitizePropertyInput(
           verified: Boolean(item.verified),
         };
       })
-      .filter((c) => c.label && c.detail);
+      .filter((c) => Boolean(c.label));
+  }
+  if (Array.isArray(body.locationHighlightImages)) {
+    const cleanedLocationImgs = [];
+    for (let idx = 0; idx < body.locationHighlightImages.length; idx++) {
+      const row = body.locationHighlightImages[idx] as Record<string, unknown>;
+      const url = String(row?.url || '').trim();
+      if (!url) continue;
+      if (!isValidPropertyImageUrl(url)) {
+        throw new Error(
+          `Location Highlight Image #${idx + 1} must use a valid uploaded or HTTP(S) image URL.`
+        );
+      }
+      cleanedLocationImgs.push({
+        url,
+        label: String(row?.label || '').trim(),
+        order: Number(row?.order ?? cleanedLocationImgs.length),
+      });
+    }
+    out.locationHighlightImages = cleanedLocationImgs;
   }
   if (body.seoTitle !== undefined) out.seoTitle = String(body.seoTitle).trim();
   if (body.seoDescription !== undefined) out.seoDescription = String(body.seoDescription).trim();
   if (body.whatsappInquiryText !== undefined) {
     out.whatsappInquiryText = String(body.whatsappInquiryText).trim();
   }
+  if (body.offerTag !== undefined) out.offerTag = String(body.offerTag).trim().slice(0, 60);
+  if (body.offerDetails !== undefined) out.offerDetails = String(body.offerDetails).trim().slice(0, 600);
 
   return out;
 }

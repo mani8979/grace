@@ -1,0 +1,784 @@
+export type FocusIconKey = 'compass' | 'layers' | 'shield' | 'users';
+export type AlbumIconKey = 'building' | 'layers' | 'compass' | 'map';
+
+export interface LeadershipStatItem {
+  label: string;
+  value: string;
+}
+
+export interface AboutFocusCardItem {
+  iconKey: FocusIconKey;
+  title: string;
+  text: string;
+}
+
+export interface AboutCoreValueItem {
+  code: string;
+  title: string;
+  description: string;
+}
+
+export interface AboutAlbumCategoryItem {
+  id: string;
+  label: string;
+  subtitle: string;
+  iconKey: AlbumIconKey;
+  subCategories: string[];
+}
+
+export interface AboutAlbumPhotoItem {
+  id: string;
+  src: string;
+  title: string;
+  caption: string;
+  mainCategoryId: string;
+  subCategory: string | null;
+}
+
+export interface LandPillarItem {
+  code: string;
+  title: string;
+  description: string;
+  image: string;
+  caption: string;
+}
+
+export interface JoinTrackItem {
+  id: string;
+  code: string;
+  title: string;
+  status: 'Configurable — Confirm Directly' | 'Active';
+  summary: string;
+  suitableFor: string[];
+  verifiedBenefitsNote: string;
+}
+
+export interface WebsiteSettingsShape {
+  home: {
+    heroLocationLabel: string;
+    heroHeadlineTe: string;
+    heroHeadlineEn: string;
+    heroSupportingText: string;
+    heroBgImage: string;
+    heroScrollLabel: string;
+    heroPrimaryCtaLabel: string;
+    heroPrimaryCtaLink: string;
+    heroSecondaryCtaLabel: string;
+    heroSecondaryCtaLink: string;
+    heroGallery: { url: string; alt: string; caption: string }[];
+    featuredPropertyIds: string[];
+    companyIntroEyebrow: string;
+    companyIntroHeading: string;
+    companyIntroText: string;
+    showcaseEyebrow: string;
+    showcaseHighlightSingular: string;
+    showcaseHighlightPlural: string;
+    showcaseSuffix: string;
+    officeEyebrow: string;
+    officeHeading: string;
+    officeBadgeLabel: string;
+    footerDarkDescription: string;
+    footerLightDescription: string;
+    footerComplianceNote: string;
+  };
+  about: {
+    eyebrow: string;
+    headline: string;
+    introParagraph: string;
+    secondaryParagraph: string;
+    heroImage: string;
+    heroImageCaption: string;
+    visionTitle: string;
+    visionText: string;
+    missionTitle: string;
+    missionText: string;
+    leadershipBgImage: string;
+    leadershipPortraitImage: string;
+    leadershipFounderName: string;
+    leadershipRoleLabel: string;
+    leadershipBadge: string;
+    leadershipEyebrow: string;
+    leadershipHeading: string;
+    leadershipOrganization: string;
+    leadershipQuote: string;
+    leadershipBioParagraph1: string;
+    leadershipBioParagraph2: string;
+    leadershipStats: LeadershipStatItem[];
+    leadershipFootnote: string;
+    focusEyebrow: string;
+    focusTitle: string;
+    focusSubtitle: string;
+    focusCards: AboutFocusCardItem[];
+    valuesEyebrow: string;
+    valuesTitle: string;
+    valuesSubtitle: string;
+    coreValues: AboutCoreValueItem[];
+    ctaHeadline: string;
+    ctaBody: string;
+    albumEyebrow: string;
+    albumTitle: string;
+    albumSubtitle: string;
+    albumCategories: AboutAlbumCategoryItem[];
+    albumPhotos: AboutAlbumPhotoItem[];
+  };
+  contact: {
+    phone: string | null;
+    alternatePhone: string | null;
+    email: string | null;
+    officeAddress: string | null;
+    officeHours: string;
+    whatsappNumber: string | null;
+    whatsappDefaultMessage: string;
+    googleMapsEmbedUrl: string | null;
+    googleMapsDirectionsUrl: string | null;
+    socialLinks: {
+      platform: 'LinkedIn' | 'Instagram' | 'Facebook' | 'YouTube';
+      url: string | null;
+    }[];
+    pageEyebrow: string;
+    pageHeading: string;
+    pageSubtitle: string;
+    formHeading: string;
+    deskEyebrow: string;
+    deskHeading: string;
+  };
+  join: {
+    eyebrow: string;
+    headline: string;
+    supportingText: string;
+    isApplicationsOpen: boolean;
+    tracks: JoinTrackItem[];
+  };
+  brand: {
+    legalName: string;
+    shortName: string;
+    tagline: string;
+    primaryMarket: string;
+    state: string;
+    foundedYearNote: string;
+  };
+  pages: {
+    propertiesEyebrow: string;
+    propertiesTitle: string;
+    propertiesSubtitle: string;
+    landEyebrow: string;
+    landTitle: string;
+    landSubtitle: string;
+    landPillars: LandPillarItem[];
+    landCtaTitle: string;
+    galleryEyebrow: string;
+    galleryTitle: string;
+    gallerySubtitle: string;
+  };
+}
+
+export const DEFAULT_HOME_HERO_BG = '/images/hero-sunrise-clouds.jpg';
+
+const LEGACY_HOME_HERO_SUFFIXES = [
+  '/assets/hero-coastal-valley.png',
+  'hero-coastal-valley.webp',
+];
+
+export function resolveHomeHeroBgImage(raw?: string | null): string {
+  const val = String(raw || '').trim();
+  if (!val) return DEFAULT_HOME_HERO_BG;
+  if (LEGACY_HOME_HERO_SUFFIXES.some((s) => val === s || val.endsWith(s))) {
+    return DEFAULT_HOME_HERO_BG;
+  }
+  return val;
+}
+
+export const DEFAULT_LEADERSHIP_STATS: LeadershipStatItem[] = [
+  { label: 'Focus Area', value: 'Plotted Layouts' },
+  { label: 'Approach', value: 'Site-First Planning' },
+  { label: 'Primary Market', value: 'Visakhapatnam' },
+];
+
+export const DEFAULT_ABOUT_FOCUS_CARDS: AboutFocusCardItem[] = [
+  {
+    iconKey: 'compass',
+    title: 'Corridor Evaluation',
+    text: 'Studying road links, neighborhood development, and site topography in Visakhapatnam.',
+  },
+  {
+    iconKey: 'layers',
+    title: 'Layout Geometry',
+    text: 'Efficient plot proportions, usable dimensions, and clean avenue circulation.',
+  },
+  {
+    iconKey: 'shield',
+    title: 'Documentation Clarity',
+    text: 'Publishing verified approvals and clear site boundaries rather than vague assertions.',
+  },
+  {
+    iconKey: 'users',
+    title: 'Customer Guidance',
+    text: 'On-site layout walkthroughs and responsive enquiry coordination for plot buyers.',
+  },
+];
+
+export const DEFAULT_ABOUT_CORE_VALUES: AboutCoreValueItem[] = [
+  {
+    code: '01',
+    title: 'Clarity Before Commitment',
+    description:
+      'Every buyer deserves clear layout drawings, honest plot measurements, and verified approval status before making a decision.',
+  },
+  {
+    code: '02',
+    title: 'Site-First Engineering Discipline',
+    description:
+      'Careful grading, internal road widths, kerb demarcation, and drainage considerations shape usable, lasting communities.',
+  },
+  {
+    code: '03',
+    title: 'Respect for Visakhapatnam’s Context',
+    description:
+      'We evaluate corridors across Visakhapatnam with attention to real road connectivity, topography, and residential suitability.',
+  },
+  {
+    code: '04',
+    title: 'Direct, Accountable Relationships',
+    description:
+      'Straightforward enquiries, guided site visits, and clear point-of-contact communication from first inspection onward.',
+  },
+];
+
+export const DEFAULT_ALBUM_CATEGORIES: AboutAlbumCategoryItem[] = [
+  {
+    id: 'office',
+    label: 'Office Photos',
+    subtitle: 'Reception, consultation & planning studio',
+    iconKey: 'building',
+    subCategories: ['Reception & Lounge', 'Client Consultation', 'Planning Studio'],
+  },
+  {
+    id: 'developments',
+    label: 'Layout Developments',
+    subtitle: 'Internal roads, avenues, parks & portals',
+    iconKey: 'layers',
+    subCategories: ['Internal Roads & Avenues', 'Parks & Entrance Portals'],
+  },
+  {
+    id: 'engineering',
+    label: 'Site Engineering & Survey',
+    subtitle: 'Sub-base earthworks, grading & survey marking',
+    iconKey: 'compass',
+    subCategories: [],
+  },
+  {
+    id: 'locations',
+    label: 'Visakhapatnam Corridors',
+    subtitle: 'Coastal & Eastern Ghats regional perspectives',
+    iconKey: 'map',
+    subCategories: [],
+  },
+];
+
+export const DEFAULT_ALBUM_PHOTOS: AboutAlbumPhotoItem[] = [
+  {
+    id: 'about-office-1',
+    src: '/images/office-reception.jpg',
+    title: 'Corporate Reception & Visitor Desk',
+    caption:
+      'Welcoming main reception space in natural daylight where visitors check in for layout briefings and site coordination.',
+    mainCategoryId: 'office',
+    subCategory: 'Reception & Lounge',
+  },
+  {
+    id: 'about-office-2',
+    src: '/images/office-consultation.jpg',
+    title: 'Buyer Consultation & Briefing Room',
+    caption:
+      'Dedicated conference room for walking plot buyers through master plans, road dimensions, and boundary orientation.',
+    mainCategoryId: 'office',
+    subCategory: 'Client Consultation',
+  },
+  {
+    id: 'about-office-3',
+    src: '/images/office-planning-desk.jpg',
+    title: 'Engineering & Layout Planning Desk',
+    caption:
+      'Civil planning workspace equipped with surveyed parcel drawings, contour maps, and internal road blueprints.',
+    mainCategoryId: 'office',
+    subCategory: 'Planning Studio',
+  },
+  {
+    id: 'about-office-4',
+    src: '/images/contact-architectural-header.webp',
+    title: 'Master Circulation & Plot Study',
+    caption:
+      'Architectural blueprint study illustrating block geometry, avenue road widths, and residential plot zoning.',
+    mainCategoryId: 'office',
+    subCategory: 'Planning Studio',
+  },
+  {
+    id: 'about-dev-1',
+    src: '/images/hero-plotted-layout.jpg',
+    title: 'Planned Plotted Layout Panorama',
+    caption:
+      'Grid-aligned internal roads, corner plot demarcation, and central landscaped open spaces set against hills.',
+    mainCategoryId: 'developments',
+    subCategory: 'Internal Roads & Avenues',
+  },
+  {
+    id: 'about-dev-2',
+    src: '/images/layout-internal-avenue.jpg',
+    title: 'Concrete Internal Avenue & Kerbs',
+    caption:
+      'Paved residential carriageways with precast kerbs, plantation strips, and crisp plot boundary pegs.',
+    mainCategoryId: 'developments',
+    subCategory: 'Internal Roads & Avenues',
+  },
+  {
+    id: 'about-dev-3',
+    src: '/images/road-paving-infra.jpg',
+    title: 'All-Weather Roadway Execution',
+    caption:
+      'Heavy-duty carriageway laying and surfacing across primary layout entrance avenues.',
+    mainCategoryId: 'developments',
+    subCategory: 'Internal Roads & Avenues',
+  },
+  {
+    id: 'about-dev-4',
+    src: '/images/layout-entrance-portal.jpg',
+    title: 'Gated Community Entrance Portal',
+    caption:
+      'Stone and architectural concrete entry gate structure built for structured vehicular and pedestrian access.',
+    mainCategoryId: 'developments',
+    subCategory: 'Parks & Entrance Portals',
+  },
+  {
+    id: 'about-dev-5',
+    src: '/images/layout-green-park.jpg',
+    title: 'Landscaped Park & Stone Walkway',
+    caption:
+      'Open green recreation zones featuring turf lawns, mature avenue trees, and shaded pergola seating.',
+    mainCategoryId: 'developments',
+    subCategory: 'Parks & Entrance Portals',
+  },
+  {
+    id: 'about-eng-1',
+    src: '/images/site-progress-earthworks.jpg',
+    title: 'Site Grading & Sub-Base Works',
+    caption:
+      'Compacted red-earth sub-base road formation and ground-level survey marking prior to surfacing.',
+    mainCategoryId: 'engineering',
+    subCategory: null,
+  },
+  {
+    id: 'about-eng-2',
+    src: '/images/land-surveying.jpg',
+    title: 'Precision Total Station Surveying',
+    caption:
+      'Field survey instrumentation establishing accurate contours, corner points, and boundary benchmarks.',
+    mainCategoryId: 'engineering',
+    subCategory: null,
+  },
+  {
+    id: 'about-eng-3',
+    src: '/images/vizag-corridor-aerial.jpg',
+    title: 'Suburban Layout Expansion Corridor',
+    caption:
+      'Developing residential belts positioned near arterial Visakhapatnam road links.',
+    mainCategoryId: 'engineering',
+    subCategory: null,
+  },
+  {
+    id: 'about-loc-1',
+    src: '/images/vizag-coast-aerial.jpg',
+    title: 'Visakhapatnam Coastline Perspective',
+    caption:
+      'Aerial view across Rushikonda and Visakhapatnam’s coastal residential corridor.',
+    mainCategoryId: 'locations',
+    subCategory: null,
+  },
+  {
+    id: 'about-loc-2',
+    src: '/images/vizag-hills-aerial.jpg',
+    title: 'Eastern Ghats & City Growth Basin',
+    caption:
+      'Broad landscape framing Visakhapatnam’s foothills and emerging residential destinations.',
+    mainCategoryId: 'locations',
+    subCategory: null,
+  },
+  {
+    id: 'about-loc-3',
+    src: '/images/golden-coastal-valley-development.png',
+    title: 'Coastal Corridor Sunset Outlook',
+    caption:
+      'Sunlight over Visakhapatnam’s coastal valley corridor and planned residential pockets.',
+    mainCategoryId: 'locations',
+    subCategory: null,
+  },
+];
+
+export const DEFAULT_LAND_PILLARS: LandPillarItem[] = [
+  {
+    code: '01',
+    title: 'Land Development Philosophy',
+    description:
+      'Well-planned land precedes durable homes. Our land development philosophy begins with respecting natural terrain, practical orientation, and long-term neighborhood usability rather than maximizing dense parcel count.',
+    image: '/images/hero-plotted-layout.jpg',
+    caption: 'Balanced avenue layout with integrated open space',
+  },
+  {
+    code: '02',
+    title: 'Location Selection & Surveying',
+    description:
+      'Every prospective site is evaluated for corridor access around Visakhapatnam, legal boundary clarity, and topographical contour lines through field surveying before layout design commences.',
+    image: '/images/land-surveying.jpg',
+    caption: 'Real Reference Photography · Total station coastal field surveying (CC BY 4.0)',
+  },
+  {
+    code: '03',
+    title: 'Layout Planning & Site Development',
+    description:
+      'Internal street widths, corner turning radii, plot proportions, and open park allocations are organized cleanly on paper and translated onto the ground through disciplined earthwork grading and kerbstones.',
+    image: '/images/site-progress-earthworks.jpg',
+    caption: 'Road sub-base grading, kerbs, and plot survey pegs',
+  },
+  {
+    code: '04',
+    title: 'Infrastructure & Execution',
+    description:
+      'Planned internal carriageways, roadside verges, perimeter walls, and stormwater drainage paths form the visible backbone of a finished plotted layout. Specific materials and widths are documented per project.',
+    image: '/images/layout-internal-avenue.jpg',
+    caption: 'Finished concrete internal avenue and demarcated plots',
+  },
+];
+
+export const DEFAULT_JOIN_TRACKS: JoinTrackItem[] = [
+  {
+    id: 'channel-partner',
+    code: '01',
+    title: 'Channel Partner Enquiries',
+    status: 'Configurable — Confirm Directly',
+    summary:
+      'For independent real estate consultants and advisory firms in Visakhapatnam seeking structured collaboration on upcoming or ongoing plotted developments.',
+    suitableFor: [
+      'Registered property consultants in Andhra Pradesh',
+      'NRI & local residential plot advisory desks',
+      'Established real estate brokerage teams',
+    ],
+    verifiedBenefitsNote:
+      'Commission structures, onboarding documentation, and project briefs are shared directly after official confirmation.',
+  },
+  {
+    id: 'sales-associate',
+    code: '02',
+    title: 'Real Estate Sales Associates',
+    status: 'Configurable — Confirm Directly',
+    summary:
+      'Express interest in client advisory, site-visit coordination, and property relationship roles supporting Grace SRK developments.',
+    suitableFor: [
+      'Visakhapatnam field sales & site-visit executives',
+      'Customer relationship & enquiry coordinators',
+      'Professionals familiar with Vizag residential corridors',
+    ],
+    verifiedBenefitsNote:
+      'Role availability and engagement terms are confirmed individually based on active project schedules.',
+  },
+  {
+    id: 'landowner-partnership',
+    code: '03',
+    title: 'Landowner & Joint Development',
+    status: 'Configurable — Confirm Directly',
+    summary:
+      'For landowners across Visakhapatnam and neighboring growth corridors exploring planned layout development or structured land partnerships.',
+    suitableFor: [
+      'Clear-title land parcels suited for residential layout planning',
+      'Contiguous acreage near arterial Visakhapatnam corridors',
+      'Families or entities seeking transparent development execution',
+    ],
+    verifiedBenefitsNote:
+      'Site feasibility, title verification, and development structures are evaluated strictly case by case.',
+  },
+  {
+    id: 'business-careers',
+    code: '04',
+    title: 'Engineering, Vendors & Careers',
+    status: 'Configurable — Confirm Directly',
+    summary:
+      'Connect regarding civil engineering, land surveying, landscape execution, or administrative career opportunities with Grace SRK.',
+    suitableFor: [
+      'Civil engineers & layout site supervisors',
+      'Licensed land surveyors & CAD planning specialists',
+      'Infrastructure & landscaping execution partners',
+    ],
+    verifiedBenefitsNote:
+      'Current vendor empanelment and team openings are reviewed against upcoming site development phases.',
+  },
+];
+
+export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
+  home: {
+    heroLocationLabel: 'Visakhapatnam, Andhra Pradesh',
+    heroHeadlineTe: 'మీకు Land కావాలా? మీ ఆశలకు సరైన స్థలం ఇక్కడే!',
+    heroHeadlineEn: 'Looking for Land? Here is the right place for your dreams!',
+    heroSupportingText:
+      'Discover thoughtfully planned plots and residential layouts in Visakhapatnam. Find the right space for your future with Grace SRK Builders & Developers.',
+    heroBgImage: DEFAULT_HOME_HERO_BG,
+    heroScrollLabel: 'Scroll to Explore',
+    heroPrimaryCtaLabel: 'Explore Properties',
+    heroPrimaryCtaLink: '/properties',
+    heroSecondaryCtaLabel: 'Schedule a Site Visit',
+    heroSecondaryCtaLink: '/contact?intent=site-visit',
+    heroGallery: [],
+    featuredPropertyIds: [],
+    companyIntroEyebrow: 'Grace SRK Builders & Developers',
+    companyIntroHeading: 'Creating Better Spaces.',
+    companyIntroText:
+      'A Visakhapatnam land-development firm focused on organized residential plots, practical road geometry, and transparent documentation—built for lasting livability.',
+    showcaseEyebrow: 'Visakhapatnam Land Showcase',
+    showcaseHighlightSingular: 'Land Horizon',
+    showcaseHighlightPlural: 'Land Horizons',
+    showcaseSuffix: 'Across Vizag',
+    officeEyebrow: 'Visakhapatnam Presence',
+    officeHeading: 'Visakhapatnam Office Location',
+    officeBadgeLabel: 'Sample Vizag Pin',
+    footerDarkDescription: 'Geospatial 3D Real-Estate & Survey-Led Residential Layouts.',
+    footerLightDescription:
+      'Plotted developments, planned residential layouts, and disciplined land development focused on Visakhapatnam, Andhra Pradesh.',
+    footerComplianceNote:
+      'Visakhapatnam, Andhra Pradesh · Verified project details & approvals published only upon confirmation.',
+  },
+  about: {
+    eyebrow: 'About Grace SRK',
+    headline: 'Developing Land With Vision and Purpose.',
+    introParagraph:
+      'Grace SRK Builders & Developers is dedicated to plotted land developments and planned residential layouts across Visakhapatnam, Andhra Pradesh.',
+    secondaryParagraph:
+      'We focus on thoughtful site planning, practical infrastructure design, and straightforward communication with landowners, homebuilders, and plot buyers.',
+    heroImage: '/images/layout-entrance-portal.jpg',
+    heroImageCaption: 'Illustrative Visual · Architectural perimeter and gated entrance concept',
+    visionTitle: 'Trusted Plotted Foundations Across Visakhapatnam',
+    visionText:
+      'To establish Grace SRK as a dependable, design-conscious name in land development—where organized layouts, enduring infrastructure, and transparent practices give families and property buyers clarity for generations.',
+    missionTitle: 'Disciplined Site Planning & Honest Execution',
+    missionText:
+      'To identify promising residential corridors, execute well-structured layout planning with clear internal roads and open spaces, verify statutory documentation diligently, and support every enquiry with responsive, factual guidance.',
+    leadershipBgImage: '/images/about-leadership-bg.jpg',
+    leadershipPortraitImage: '/images/about-leadership-portrait.jpg',
+    leadershipFounderName: 'Founder Name',
+    leadershipRoleLabel: 'Founder & Managing Director',
+    leadershipBadge: 'Sample Profile',
+    leadershipEyebrow: 'Leadership & Perspective',
+    leadershipHeading: 'Founder & Managing Director',
+    leadershipOrganization: 'Grace SRK Builders & Developers · Visakhapatnam',
+    leadershipQuote:
+      'Real estate is never just about land parcels—it is about earning trust through careful planning, honest communication, and lasting value for every family.',
+    leadershipBioParagraph1:
+      "This is placeholder biography text prepared for previewing the leadership layout. Replace this paragraph with the founder's background, journey into real estate and plotted land development, and hands-on role guiding projects across Visakhapatnam.",
+    leadershipBioParagraph2:
+      'Dedicated to disciplined site evaluation, transparent documentation practices, and well-organized residential infrastructure, our leadership focuses on long-term relationships with landowners, homebuilders, and plot buyers—from initial corridor assessment through on-site walkthroughs and final handover.',
+    leadershipStats: DEFAULT_LEADERSHIP_STATS,
+    leadershipFootnote:
+      'Placeholder profile copy shown for design preview — update with the final name and verified biography when ready.',
+    focusEyebrow: 'Business Focus',
+    focusTitle: 'Focused Exclusively on Land & Planned Layouts.',
+    focusSubtitle:
+      'Every site decision is shaped around how residents will eventually build, move, and live within the layout.',
+    focusCards: DEFAULT_ABOUT_FOCUS_CARDS,
+    valuesEyebrow: 'Principles',
+    valuesTitle: 'Core Values & Customer Commitment',
+    valuesSubtitle:
+      'Why discerning plot buyers consider Grace SRK when evaluating land in Vizag.',
+    coreValues: DEFAULT_ABOUT_CORE_VALUES,
+    ctaHeadline: 'Looking for the Right Plot?',
+    ctaBody:
+      'Connect with Grace SRK to explore our developments and find out more about available plots in Visakhapatnam.',
+    albumEyebrow: 'Photo Albums',
+    albumTitle: 'Office & Development Album Collection',
+    albumSubtitle:
+      'Explore organized photo albums spanning our Visakhapatnam workspace, planned layout infrastructure, and regional corridors by main category and sub-category.',
+    albumCategories: DEFAULT_ALBUM_CATEGORIES,
+    albumPhotos: DEFAULT_ALBUM_PHOTOS,
+  },
+  contact: {
+    phone: null,
+    alternatePhone: null,
+    email: null,
+    officeAddress: null,
+    officeHours: 'By appointment — Visakhapatnam',
+    whatsappNumber: null,
+    whatsappDefaultMessage:
+      'Hello Grace SRK, I am interested in learning more about your plotted development projects in Vizag. Please share the details.',
+    googleMapsEmbedUrl: null,
+    googleMapsDirectionsUrl: null,
+    socialLinks: [
+      { platform: 'LinkedIn', url: null },
+      { platform: 'YouTube', url: null },
+      { platform: 'Facebook', url: null },
+      { platform: 'Instagram', url: null },
+    ],
+    pageEyebrow: 'Enquiries & Site Visits',
+    pageHeading: "Let's Find the Right Opportunity Together.",
+    pageSubtitle:
+      'Reach out for plot specifications, layout documentation updates, pricing requests, or to schedule a guided site visit across Visakhapatnam developments.',
+    formHeading: 'Send an Enquiry or Site Visit Request',
+    deskEyebrow: 'Office & Direct Desk',
+    deskHeading: 'Grace SRK Contact Information',
+  },
+  join: {
+    eyebrow: 'Collaborate & Connect',
+    headline: 'Grow With Grace SRK.',
+    supportingText:
+      'Connect with Grace SRK and explore opportunities to build meaningful relationships in land development across Visakhapatnam.',
+    isApplicationsOpen: true,
+    tracks: DEFAULT_JOIN_TRACKS,
+  },
+  brand: {
+    legalName: 'Grace SRK Builders & Developers',
+    shortName: 'GRACE SRK',
+    tagline: 'Building Better Tomorrow',
+    primaryMarket: 'Visakhapatnam (Vizag)',
+    state: 'Andhra Pradesh, India',
+    foundedYearNote: 'Visakhapatnam, Andhra Pradesh',
+  },
+  pages: {
+    propertiesEyebrow: 'Visakhapatnam Portfolio · Plots & Planned Layouts',
+    propertiesTitle: 'Land & Plotted Properties',
+    propertiesSubtitle:
+      'Explore residential plots, planned layouts, and upcoming land developments across Visakhapatnam growth corridors. Every project page houses layout specifications, plot availability, and approval status.',
+    landEyebrow: 'Land Development Practice',
+    landTitle: 'Building the Foundation for Better Communities.',
+    landSubtitle:
+      'A structured overview of how Grace SRK approaches land identification, layout planning, site development, and customer transparency across Visakhapatnam projects.',
+    landPillars: DEFAULT_LAND_PILLARS,
+    landCtaTitle: 'Inspect Verified Project Specifications Directly',
+    galleryEyebrow: 'Visual Archive',
+    galleryTitle: 'Land, Infrastructure & Location Gallery',
+    gallerySubtitle:
+      'Explore Visakhapatnam growth corridors, civil infrastructure progress, and planned residential layout views across our development practice.',
+  },
+};
+
+function nonEmptyArray<T>(val: unknown, fallback: T[]): T[] {
+  return Array.isArray(val) && val.length > 0 ? (val as T[]) : fallback.map((x) => ({ ...x }));
+}
+
+export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null): WebsiteSettingsShape {
+  const r = (raw || {}) as Partial<WebsiteSettingsShape>;
+  const rh: Partial<WebsiteSettingsShape['home']> = r.home || {};
+  const ra: Partial<WebsiteSettingsShape['about']> = r.about || {};
+  const rc: Partial<WebsiteSettingsShape['contact']> = r.contact || {};
+  const rj: Partial<WebsiteSettingsShape['join']> = r.join || {};
+  const rb: Partial<WebsiteSettingsShape['brand']> = r.brand || {};
+  const rp: Partial<WebsiteSettingsShape['pages']> = r.pages || {};
+
+  const socialPlatforms: Array<'LinkedIn' | 'Instagram' | 'Facebook' | 'YouTube'> = [
+    'LinkedIn',
+    'YouTube',
+    'Facebook',
+    'Instagram',
+  ];
+  const rawSocials = Array.isArray(rc.socialLinks) ? rc.socialLinks : [];
+
+  return {
+    home: {
+      ...DEFAULT_WEBSITE_SETTINGS.home,
+      ...rh,
+      heroBgImage: resolveHomeHeroBgImage(rh.heroBgImage),
+      heroScrollLabel: rh.heroScrollLabel || DEFAULT_WEBSITE_SETTINGS.home.heroScrollLabel,
+      showcaseEyebrow: rh.showcaseEyebrow || DEFAULT_WEBSITE_SETTINGS.home.showcaseEyebrow,
+      showcaseHighlightSingular:
+        rh.showcaseHighlightSingular || DEFAULT_WEBSITE_SETTINGS.home.showcaseHighlightSingular,
+      showcaseHighlightPlural:
+        rh.showcaseHighlightPlural || DEFAULT_WEBSITE_SETTINGS.home.showcaseHighlightPlural,
+      showcaseSuffix: rh.showcaseSuffix || DEFAULT_WEBSITE_SETTINGS.home.showcaseSuffix,
+      officeEyebrow: rh.officeEyebrow || DEFAULT_WEBSITE_SETTINGS.home.officeEyebrow,
+      officeHeading: rh.officeHeading || DEFAULT_WEBSITE_SETTINGS.home.officeHeading,
+      officeBadgeLabel: rh.officeBadgeLabel || DEFAULT_WEBSITE_SETTINGS.home.officeBadgeLabel,
+      footerDarkDescription:
+        rh.footerDarkDescription || DEFAULT_WEBSITE_SETTINGS.home.footerDarkDescription,
+      footerLightDescription:
+        rh.footerLightDescription || DEFAULT_WEBSITE_SETTINGS.home.footerLightDescription,
+      footerComplianceNote:
+        rh.footerComplianceNote || DEFAULT_WEBSITE_SETTINGS.home.footerComplianceNote,
+      featuredPropertyIds: Array.isArray(rh.featuredPropertyIds)
+        ? rh.featuredPropertyIds.map(String)
+        : [],
+    },
+    about: {
+      ...DEFAULT_WEBSITE_SETTINGS.about,
+      ...ra,
+      leadershipBgImage:
+        ra.leadershipBgImage || DEFAULT_WEBSITE_SETTINGS.about.leadershipBgImage,
+      leadershipPortraitImage:
+        ra.leadershipPortraitImage || DEFAULT_WEBSITE_SETTINGS.about.leadershipPortraitImage,
+      leadershipFounderName:
+        ra.leadershipFounderName || DEFAULT_WEBSITE_SETTINGS.about.leadershipFounderName,
+      leadershipRoleLabel:
+        ra.leadershipRoleLabel || DEFAULT_WEBSITE_SETTINGS.about.leadershipRoleLabel,
+      leadershipBadge: ra.leadershipBadge || DEFAULT_WEBSITE_SETTINGS.about.leadershipBadge,
+      leadershipEyebrow:
+        ra.leadershipEyebrow || DEFAULT_WEBSITE_SETTINGS.about.leadershipEyebrow,
+      leadershipHeading:
+        ra.leadershipHeading || DEFAULT_WEBSITE_SETTINGS.about.leadershipHeading,
+      leadershipOrganization:
+        ra.leadershipOrganization || DEFAULT_WEBSITE_SETTINGS.about.leadershipOrganization,
+      leadershipQuote: ra.leadershipQuote || DEFAULT_WEBSITE_SETTINGS.about.leadershipQuote,
+      leadershipBioParagraph1:
+        ra.leadershipBioParagraph1 || DEFAULT_WEBSITE_SETTINGS.about.leadershipBioParagraph1,
+      leadershipBioParagraph2:
+        ra.leadershipBioParagraph2 || DEFAULT_WEBSITE_SETTINGS.about.leadershipBioParagraph2,
+      leadershipStats: nonEmptyArray(ra.leadershipStats, DEFAULT_LEADERSHIP_STATS),
+      leadershipFootnote:
+        ra.leadershipFootnote ?? DEFAULT_WEBSITE_SETTINGS.about.leadershipFootnote,
+      focusEyebrow: ra.focusEyebrow || DEFAULT_WEBSITE_SETTINGS.about.focusEyebrow,
+      focusTitle: ra.focusTitle || DEFAULT_WEBSITE_SETTINGS.about.focusTitle,
+      focusSubtitle: ra.focusSubtitle || DEFAULT_WEBSITE_SETTINGS.about.focusSubtitle,
+      focusCards: nonEmptyArray(ra.focusCards, DEFAULT_ABOUT_FOCUS_CARDS),
+      valuesEyebrow: ra.valuesEyebrow || DEFAULT_WEBSITE_SETTINGS.about.valuesEyebrow,
+      valuesTitle: ra.valuesTitle || DEFAULT_WEBSITE_SETTINGS.about.valuesTitle,
+      valuesSubtitle: ra.valuesSubtitle || DEFAULT_WEBSITE_SETTINGS.about.valuesSubtitle,
+      coreValues: nonEmptyArray(ra.coreValues, DEFAULT_ABOUT_CORE_VALUES),
+      ctaHeadline: ra.ctaHeadline || DEFAULT_WEBSITE_SETTINGS.about.ctaHeadline,
+      ctaBody: ra.ctaBody || DEFAULT_WEBSITE_SETTINGS.about.ctaBody,
+      albumEyebrow: ra.albumEyebrow || DEFAULT_WEBSITE_SETTINGS.about.albumEyebrow,
+      albumTitle: ra.albumTitle || DEFAULT_WEBSITE_SETTINGS.about.albumTitle,
+      albumSubtitle: ra.albumSubtitle || DEFAULT_WEBSITE_SETTINGS.about.albumSubtitle,
+      albumCategories: nonEmptyArray(ra.albumCategories, DEFAULT_ALBUM_CATEGORIES).map((c) => ({
+        ...c,
+        subCategories: Array.isArray(c.subCategories) ? c.subCategories : [],
+      })),
+      albumPhotos: nonEmptyArray(ra.albumPhotos, DEFAULT_ALBUM_PHOTOS),
+    },
+    contact: {
+      ...DEFAULT_WEBSITE_SETTINGS.contact,
+      ...rc,
+      socialLinks: socialPlatforms.map((platform) => ({
+        platform,
+        url: rawSocials.find((s) => s.platform === platform)?.url ?? null,
+      })),
+      pageEyebrow: rc.pageEyebrow || DEFAULT_WEBSITE_SETTINGS.contact.pageEyebrow,
+      pageHeading: rc.pageHeading || DEFAULT_WEBSITE_SETTINGS.contact.pageHeading,
+      pageSubtitle: rc.pageSubtitle || DEFAULT_WEBSITE_SETTINGS.contact.pageSubtitle,
+      formHeading: rc.formHeading || DEFAULT_WEBSITE_SETTINGS.contact.formHeading,
+      deskEyebrow: rc.deskEyebrow || DEFAULT_WEBSITE_SETTINGS.contact.deskEyebrow,
+      deskHeading: rc.deskHeading || DEFAULT_WEBSITE_SETTINGS.contact.deskHeading,
+    },
+    join: {
+      ...DEFAULT_WEBSITE_SETTINGS.join,
+      ...rj,
+      eyebrow: rj.eyebrow || DEFAULT_WEBSITE_SETTINGS.join.eyebrow,
+      headline: rj.headline || DEFAULT_WEBSITE_SETTINGS.join.headline,
+      supportingText: rj.supportingText || DEFAULT_WEBSITE_SETTINGS.join.supportingText,
+      isApplicationsOpen:
+        typeof rj.isApplicationsOpen === 'boolean'
+          ? rj.isApplicationsOpen
+          : DEFAULT_WEBSITE_SETTINGS.join.isApplicationsOpen,
+      tracks: nonEmptyArray(rj.tracks, DEFAULT_JOIN_TRACKS),
+    },
+    brand: {
+      ...DEFAULT_WEBSITE_SETTINGS.brand,
+      ...rb,
+    },
+    pages: {
+      ...DEFAULT_WEBSITE_SETTINGS.pages,
+      ...rp,
+      landPillars: nonEmptyArray(rp.landPillars, DEFAULT_LAND_PILLARS),
+    },
+  };
+}

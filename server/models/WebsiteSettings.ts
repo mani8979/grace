@@ -1,72 +1,13 @@
 import mongoose, { Schema, Document, Types } from 'mongoose';
+import {
+  DEFAULT_WEBSITE_SETTINGS,
+  WebsiteSettingsShape,
+} from '../../lib/websiteContentDefaults.js';
 
-export interface IWebsiteSettings extends Document {
+export interface IWebsiteSettings extends Document, WebsiteSettingsShape {
   key: 'main';
-  home: {
-    heroLocationLabel: string;
-    heroHeadlineTe: string;
-    heroHeadlineEn: string;
-    heroSupportingText: string;
-    heroBgImage: string;
-    heroPrimaryCtaLabel: string;
-    heroPrimaryCtaLink: string;
-    heroSecondaryCtaLabel: string;
-    heroSecondaryCtaLink: string;
-    heroGallery: { url: string; alt: string; caption: string }[];
-    featuredPropertyIds: Types.ObjectId[];
-    companyIntroEyebrow: string;
-    companyIntroHeading: string;
-    companyIntroText: string;
-  };
-  about: {
-    eyebrow: string;
-    headline: string;
-    introParagraph: string;
-    secondaryParagraph: string;
-    heroImage: string;
-    heroImageCaption: string;
-    visionTitle: string;
-    visionText: string;
-    missionTitle: string;
-    missionText: string;
-  };
-  contact: {
-    phone: string | null;
-    alternatePhone: string | null;
-    email: string | null;
-    officeAddress: string | null;
-    officeHours: string;
-    whatsappNumber: string | null;
-    whatsappDefaultMessage: string;
-    googleMapsEmbedUrl: string | null;
-    googleMapsDirectionsUrl: string | null;
-    socialLinks: {
-      platform: 'LinkedIn' | 'Instagram' | 'Facebook' | 'YouTube';
-      url: string | null;
-    }[];
-  };
-  join: {
-    eyebrow: string;
-    headline: string;
-    supportingText: string;
-    isApplicationsOpen: boolean;
-    tracks: {
-      id: string;
-      code: string;
-      title: string;
-      status: 'Configurable — Confirm Directly' | 'Active';
-      summary: string;
-      suitableFor: string[];
-      verifiedBenefitsNote: string;
-    }[];
-  };
-  brand: {
-    legalName: string;
-    shortName: string;
-    tagline: string;
-    primaryMarket: string;
-    state: string;
-    foundedYearNote: string;
+  home: WebsiteSettingsShape['home'] & {
+    featuredPropertyIds: any[];
   };
   updatedBy: Types.ObjectId | null;
   createdAt: Date;
@@ -94,7 +35,8 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
         default:
           'Discover thoughtfully planned plots and residential layouts in Visakhapatnam. Find the right space for your future with Grace SRK Builders & Developers.',
       },
-      heroBgImage: { type: String, trim: true, default: '/assets/hero-coastal-valley.png' },
+      heroBgImage: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.home.heroBgImage },
+      heroScrollLabel: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.home.heroScrollLabel },
       heroPrimaryCtaLabel: { type: String, trim: true, default: 'Explore Properties' },
       heroPrimaryCtaLink: { type: String, trim: true, default: '/properties' },
       heroSecondaryCtaLabel: { type: String, trim: true, default: 'Schedule a Site Visit' },
@@ -122,6 +64,56 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
         trim: true,
         default:
           'A Visakhapatnam land-development firm focused on organized residential plots, practical road geometry, and transparent documentation—built for lasting livability.',
+      },
+      showcaseEyebrow: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.showcaseEyebrow,
+      },
+      showcaseHighlightSingular: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.showcaseHighlightSingular,
+      },
+      showcaseHighlightPlural: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.showcaseHighlightPlural,
+      },
+      showcaseSuffix: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.showcaseSuffix,
+      },
+      officeEyebrow: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.officeEyebrow,
+      },
+      officeHeading: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.officeHeading,
+      },
+      officeBadgeLabel: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.officeBadgeLabel,
+      },
+      footerDarkDescription: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.footerDarkDescription,
+      },
+      footerLightDescription: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.footerLightDescription,
+      },
+      footerComplianceNote: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.footerComplianceNote,
       },
     },
     about: {
@@ -171,6 +163,116 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
         default:
           'To identify promising residential corridors, execute well-structured layout planning with clear internal roads and open spaces, verify statutory documentation diligently, and support every enquiry with responsive, factual guidance.',
       },
+      leadershipBgImage: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipBgImage,
+      },
+      leadershipPortraitImage: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipPortraitImage,
+      },
+      leadershipFounderName: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipFounderName,
+      },
+      leadershipRoleLabel: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipRoleLabel,
+      },
+      leadershipBadge: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipBadge,
+      },
+      leadershipEyebrow: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipEyebrow,
+      },
+      leadershipHeading: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipHeading,
+      },
+      leadershipOrganization: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipOrganization,
+      },
+      leadershipQuote: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipQuote,
+      },
+      leadershipBioParagraph1: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipBioParagraph1,
+      },
+      leadershipBioParagraph2: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipBioParagraph2,
+      },
+      leadershipStats: [
+        {
+          label: { type: String, trim: true, default: '' },
+          value: { type: String, trim: true, default: '' },
+        },
+      ],
+      leadershipFootnote: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.leadershipFootnote,
+      },
+      focusEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.focusEyebrow },
+      focusTitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.focusTitle },
+      focusSubtitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.focusSubtitle },
+      focusCards: [
+        {
+          iconKey: { type: String, enum: ['compass', 'layers', 'shield', 'users'], default: 'compass' },
+          title: { type: String, trim: true, default: '' },
+          text: { type: String, trim: true, default: '' },
+        },
+      ],
+      valuesEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.valuesEyebrow },
+      valuesTitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.valuesTitle },
+      valuesSubtitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.valuesSubtitle },
+      coreValues: [
+        {
+          code: { type: String, trim: true, default: '01' },
+          title: { type: String, trim: true, default: '' },
+          description: { type: String, trim: true, default: '' },
+        },
+      ],
+      ctaHeadline: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.ctaHeadline },
+      ctaBody: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.ctaBody },
+      albumEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.albumEyebrow },
+      albumTitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.albumTitle },
+      albumSubtitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.albumSubtitle },
+      albumCategories: [
+        {
+          id: { type: String, required: true, trim: true },
+          label: { type: String, required: true, trim: true },
+          subtitle: { type: String, trim: true, default: '' },
+          iconKey: { type: String, enum: ['building', 'layers', 'compass', 'map'], default: 'building' },
+          subCategories: { type: [String], default: [] },
+        },
+      ],
+      albumPhotos: [
+        {
+          id: { type: String, required: true, trim: true },
+          src: { type: String, required: true, trim: true },
+          title: { type: String, required: true, trim: true },
+          caption: { type: String, trim: true, default: '' },
+          mainCategoryId: { type: String, required: true, trim: true },
+          subCategory: { type: String, trim: true, default: null },
+        },
+      ],
     },
     contact: {
       phone: { type: String, trim: true, default: null },
@@ -201,6 +303,12 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
           url: { type: String, trim: true, default: null },
         },
       ],
+      pageEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.contact.pageEyebrow },
+      pageHeading: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.contact.pageHeading },
+      pageSubtitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.contact.pageSubtitle },
+      formHeading: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.contact.formHeading },
+      deskEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.contact.deskEyebrow },
+      deskHeading: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.contact.deskHeading },
     },
     join: {
       eyebrow: { type: String, trim: true, default: 'Collaborate & Connect' },
@@ -239,6 +347,27 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
         trim: true,
         default: 'Editable through Admin Website Content CMS once confirmed by Grace SRK.',
       },
+    },
+    pages: {
+      propertiesEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.propertiesEyebrow },
+      propertiesTitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.propertiesTitle },
+      propertiesSubtitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.propertiesSubtitle },
+      landEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.landEyebrow },
+      landTitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.landTitle },
+      landSubtitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.landSubtitle },
+      landPillars: [
+        {
+          code: { type: String, trim: true, default: '01' },
+          title: { type: String, trim: true, default: '' },
+          description: { type: String, trim: true, default: '' },
+          image: { type: String, trim: true, default: '' },
+          caption: { type: String, trim: true, default: '' },
+        },
+      ],
+      landCtaTitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.landCtaTitle },
+      galleryEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.galleryEyebrow },
+      galleryTitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.galleryTitle },
+      gallerySubtitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.pages.gallerySubtitle },
     },
     updatedBy: { type: Schema.Types.ObjectId, ref: 'AdminUser', default: null },
   },

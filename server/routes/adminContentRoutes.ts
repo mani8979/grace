@@ -12,6 +12,23 @@ import {
   validateObjectId,
 } from '../middleware/auth.js';
 import { recordActivity } from '../utils/activityLogger.js';
+import {
+  DEFAULT_HOME_HERO_BG,
+  mergeWebsiteSettings,
+  resolveHomeHeroBgImage,
+  WebsiteSettingsShape,
+} from '../../lib/websiteContentDefaults.js';
+import {
+  normalizeIndianPhoneE164,
+  normalizeWhatsAppDigits,
+} from '../../lib/phoneUtils.js';
+
+function cleanAssetUrl(raw: unknown, fallback: string): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return fallback;
+  if (s.startsWith('/') || /^https?:\/\//i.test(s)) return s;
+  return fallback;
+}
 
 const router = Router();
 router.use(requireAuth);
@@ -147,7 +164,7 @@ router.get(
     if (!settings) {
       settings = (await WebsiteSettings.create({ key: 'main' })).toObject();
     }
-    res.json({ settings });
+    res.json({ settings: mergeWebsiteSettings(settings as unknown as Partial<WebsiteSettingsShape>) });
   })
 );
 
@@ -160,65 +177,110 @@ router.put(
     }
 
     const body = (req.body || {}) as Record<string, unknown>;
+    const current = mergeWebsiteSettings(
+      settings.toObject() as unknown as Partial<WebsiteSettingsShape>
+    );
 
     if (body.home && typeof body.home === 'object') {
       const h = body.home as Record<string, unknown>;
       settings.home = {
-        ...settings.home,
+        ...current.home,
         heroLocationLabel:
           h.heroLocationLabel !== undefined
             ? String(h.heroLocationLabel).trim()
-            : settings.home.heroLocationLabel,
+            : current.home.heroLocationLabel,
         heroHeadlineTe:
           h.heroHeadlineTe !== undefined
             ? String(h.heroHeadlineTe).trim()
-            : settings.home.heroHeadlineTe,
+            : current.home.heroHeadlineTe,
         heroHeadlineEn:
           h.heroHeadlineEn !== undefined
             ? String(h.heroHeadlineEn).trim()
-            : settings.home.heroHeadlineEn,
+            : current.home.heroHeadlineEn,
         heroSupportingText:
           h.heroSupportingText !== undefined
             ? String(h.heroSupportingText).trim()
-            : settings.home.heroSupportingText,
+            : current.home.heroSupportingText,
         heroBgImage:
           h.heroBgImage !== undefined
-            ? String(h.heroBgImage).trim() || '/assets/hero-coastal-valley.png'
-            : settings.home.heroBgImage,
+            ? resolveHomeHeroBgImage(cleanAssetUrl(h.heroBgImage, DEFAULT_HOME_HERO_BG))
+            : resolveHomeHeroBgImage(current.home.heroBgImage),
+        heroScrollLabel:
+          h.heroScrollLabel !== undefined
+            ? String(h.heroScrollLabel).trim() || 'Scroll to Explore'
+            : current.home.heroScrollLabel,
         heroPrimaryCtaLabel:
           h.heroPrimaryCtaLabel !== undefined
             ? String(h.heroPrimaryCtaLabel).trim()
-            : settings.home.heroPrimaryCtaLabel,
+            : current.home.heroPrimaryCtaLabel,
         heroPrimaryCtaLink:
           h.heroPrimaryCtaLink !== undefined
             ? String(h.heroPrimaryCtaLink).trim()
-            : settings.home.heroPrimaryCtaLink,
+            : current.home.heroPrimaryCtaLink,
         heroSecondaryCtaLabel:
           h.heroSecondaryCtaLabel !== undefined
             ? String(h.heroSecondaryCtaLabel).trim()
-            : settings.home.heroSecondaryCtaLabel,
+            : current.home.heroSecondaryCtaLabel,
         heroSecondaryCtaLink:
           h.heroSecondaryCtaLink !== undefined
             ? String(h.heroSecondaryCtaLink).trim()
-            : settings.home.heroSecondaryCtaLink,
-        heroGallery: Array.isArray(h.heroGallery)
-          ? h.heroGallery
-          : settings.home.heroGallery,
+            : current.home.heroSecondaryCtaLink,
+        heroGallery: Array.isArray(h.heroGallery) ? h.heroGallery : current.home.heroGallery,
         featuredPropertyIds: Array.isArray(h.featuredPropertyIds)
           ? h.featuredPropertyIds
-          : settings.home.featuredPropertyIds,
+          : current.home.featuredPropertyIds,
         companyIntroEyebrow:
           h.companyIntroEyebrow !== undefined
             ? String(h.companyIntroEyebrow).trim()
-            : settings.home.companyIntroEyebrow,
+            : current.home.companyIntroEyebrow,
         companyIntroHeading:
           h.companyIntroHeading !== undefined
             ? String(h.companyIntroHeading).trim()
-            : settings.home.companyIntroHeading,
+            : current.home.companyIntroHeading,
         companyIntroText:
           h.companyIntroText !== undefined
             ? String(h.companyIntroText).trim()
-            : settings.home.companyIntroText,
+            : current.home.companyIntroText,
+        showcaseEyebrow:
+          h.showcaseEyebrow !== undefined
+            ? String(h.showcaseEyebrow).trim()
+            : current.home.showcaseEyebrow,
+        showcaseHighlightSingular:
+          h.showcaseHighlightSingular !== undefined
+            ? String(h.showcaseHighlightSingular).trim()
+            : current.home.showcaseHighlightSingular,
+        showcaseHighlightPlural:
+          h.showcaseHighlightPlural !== undefined
+            ? String(h.showcaseHighlightPlural).trim()
+            : current.home.showcaseHighlightPlural,
+        showcaseSuffix:
+          h.showcaseSuffix !== undefined
+            ? String(h.showcaseSuffix).trim()
+            : current.home.showcaseSuffix,
+        officeEyebrow:
+          h.officeEyebrow !== undefined
+            ? String(h.officeEyebrow).trim()
+            : current.home.officeEyebrow,
+        officeHeading:
+          h.officeHeading !== undefined
+            ? String(h.officeHeading).trim()
+            : current.home.officeHeading,
+        officeBadgeLabel:
+          h.officeBadgeLabel !== undefined
+            ? String(h.officeBadgeLabel).trim()
+            : current.home.officeBadgeLabel,
+        footerDarkDescription:
+          h.footerDarkDescription !== undefined
+            ? String(h.footerDarkDescription).trim()
+            : current.home.footerDarkDescription,
+        footerLightDescription:
+          h.footerLightDescription !== undefined
+            ? String(h.footerLightDescription).trim()
+            : current.home.footerLightDescription,
+        footerComplianceNote:
+          h.footerComplianceNote !== undefined
+            ? String(h.footerComplianceNote).trim()
+            : current.home.footerComplianceNote,
       };
 
       // Sync Property.featured flags cleanly if featuredPropertyIds updated
@@ -236,36 +298,183 @@ router.put(
 
     if (body.about && typeof body.about === 'object') {
       const a = body.about as Record<string, unknown>;
+      const validFocusIcons = new Set(['compass', 'layers', 'shield', 'users']);
+      const validAlbumIcons = new Set(['building', 'layers', 'compass', 'map']);
+
       settings.about = {
-        ...settings.about,
-        eyebrow: a.eyebrow !== undefined ? String(a.eyebrow).trim() : settings.about.eyebrow,
-        headline: a.headline !== undefined ? String(a.headline).trim() : settings.about.headline,
+        ...current.about,
+        eyebrow: a.eyebrow !== undefined ? String(a.eyebrow).trim() : current.about.eyebrow,
+        headline: a.headline !== undefined ? String(a.headline).trim() : current.about.headline,
         introParagraph:
           a.introParagraph !== undefined
             ? String(a.introParagraph).trim()
-            : settings.about.introParagraph,
+            : current.about.introParagraph,
         secondaryParagraph:
           a.secondaryParagraph !== undefined
             ? String(a.secondaryParagraph).trim()
-            : settings.about.secondaryParagraph,
+            : current.about.secondaryParagraph,
         heroImage:
           a.heroImage !== undefined
-            ? String(a.heroImage).trim() || '/images/layout-entrance-portal.jpg'
-            : settings.about.heroImage,
+            ? cleanAssetUrl(a.heroImage, '/images/layout-entrance-portal.jpg')
+            : current.about.heroImage,
         heroImageCaption:
           a.heroImageCaption !== undefined
             ? String(a.heroImageCaption).trim()
-            : settings.about.heroImageCaption,
+            : current.about.heroImageCaption,
         visionTitle:
-          a.visionTitle !== undefined ? String(a.visionTitle).trim() : settings.about.visionTitle,
+          a.visionTitle !== undefined ? String(a.visionTitle).trim() : current.about.visionTitle,
         visionText:
-          a.visionText !== undefined ? String(a.visionText).trim() : settings.about.visionText,
+          a.visionText !== undefined ? String(a.visionText).trim() : current.about.visionText,
         missionTitle:
-          a.missionTitle !== undefined
-            ? String(a.missionTitle).trim()
-            : settings.about.missionTitle,
+          a.missionTitle !== undefined ? String(a.missionTitle).trim() : current.about.missionTitle,
         missionText:
-          a.missionText !== undefined ? String(a.missionText).trim() : settings.about.missionText,
+          a.missionText !== undefined ? String(a.missionText).trim() : current.about.missionText,
+        leadershipBgImage:
+          a.leadershipBgImage !== undefined
+            ? cleanAssetUrl(a.leadershipBgImage, '/images/about-leadership-bg.jpg')
+            : current.about.leadershipBgImage,
+        leadershipPortraitImage:
+          a.leadershipPortraitImage !== undefined
+            ? cleanAssetUrl(a.leadershipPortraitImage, '/images/about-leadership-portrait.jpg')
+            : current.about.leadershipPortraitImage,
+        leadershipFounderName:
+          a.leadershipFounderName !== undefined
+            ? String(a.leadershipFounderName).trim()
+            : current.about.leadershipFounderName,
+        leadershipRoleLabel:
+          a.leadershipRoleLabel !== undefined
+            ? String(a.leadershipRoleLabel).trim()
+            : current.about.leadershipRoleLabel,
+        leadershipBadge:
+          a.leadershipBadge !== undefined
+            ? String(a.leadershipBadge).trim()
+            : current.about.leadershipBadge,
+        leadershipEyebrow:
+          a.leadershipEyebrow !== undefined
+            ? String(a.leadershipEyebrow).trim()
+            : current.about.leadershipEyebrow,
+        leadershipHeading:
+          a.leadershipHeading !== undefined
+            ? String(a.leadershipHeading).trim()
+            : current.about.leadershipHeading,
+        leadershipOrganization:
+          a.leadershipOrganization !== undefined
+            ? String(a.leadershipOrganization).trim()
+            : current.about.leadershipOrganization,
+        leadershipQuote:
+          a.leadershipQuote !== undefined
+            ? String(a.leadershipQuote).trim()
+            : current.about.leadershipQuote,
+        leadershipBioParagraph1:
+          a.leadershipBioParagraph1 !== undefined
+            ? String(a.leadershipBioParagraph1).trim()
+            : current.about.leadershipBioParagraph1,
+        leadershipBioParagraph2:
+          a.leadershipBioParagraph2 !== undefined
+            ? String(a.leadershipBioParagraph2).trim()
+            : current.about.leadershipBioParagraph2,
+        leadershipStats: Array.isArray(a.leadershipStats)
+          ? (a.leadershipStats as Record<string, unknown>[])
+              .map((st) => ({
+                label: String(st?.label || '').trim(),
+                value: String(st?.value || '').trim(),
+              }))
+              .filter((st) => st.label && st.value)
+          : current.about.leadershipStats,
+        leadershipFootnote:
+          a.leadershipFootnote !== undefined
+            ? String(a.leadershipFootnote).trim()
+            : current.about.leadershipFootnote,
+        focusEyebrow:
+          a.focusEyebrow !== undefined ? String(a.focusEyebrow).trim() : current.about.focusEyebrow,
+        focusTitle:
+          a.focusTitle !== undefined ? String(a.focusTitle).trim() : current.about.focusTitle,
+        focusSubtitle:
+          a.focusSubtitle !== undefined
+            ? String(a.focusSubtitle).trim()
+            : current.about.focusSubtitle,
+        focusCards: Array.isArray(a.focusCards)
+          ? (a.focusCards as Record<string, unknown>[])
+              .map((fc) => {
+                const iconCandidate = String(fc?.iconKey || 'compass').trim();
+                const iconKey = (
+                  validFocusIcons.has(iconCandidate) ? iconCandidate : 'compass'
+                ) as 'compass' | 'layers' | 'shield' | 'users';
+                return {
+                  iconKey,
+                  title: String(fc?.title || '').trim(),
+                  text: String(fc?.text || '').trim(),
+                };
+              })
+              .filter((fc) => fc.title)
+          : current.about.focusCards,
+        valuesEyebrow:
+          a.valuesEyebrow !== undefined
+            ? String(a.valuesEyebrow).trim()
+            : current.about.valuesEyebrow,
+        valuesTitle:
+          a.valuesTitle !== undefined ? String(a.valuesTitle).trim() : current.about.valuesTitle,
+        valuesSubtitle:
+          a.valuesSubtitle !== undefined
+            ? String(a.valuesSubtitle).trim()
+            : current.about.valuesSubtitle,
+        coreValues: Array.isArray(a.coreValues)
+          ? (a.coreValues as Record<string, unknown>[])
+              .map((cv, idx) => ({
+                code: String(cv?.code || String(idx + 1).padStart(2, '0')).trim(),
+                title: String(cv?.title || '').trim(),
+                description: String(cv?.description || '').trim(),
+              }))
+              .filter((cv) => cv.title)
+          : current.about.coreValues,
+        ctaHeadline:
+          a.ctaHeadline !== undefined ? String(a.ctaHeadline).trim() : current.about.ctaHeadline,
+        ctaBody: a.ctaBody !== undefined ? String(a.ctaBody).trim() : current.about.ctaBody,
+        albumEyebrow:
+          a.albumEyebrow !== undefined ? String(a.albumEyebrow).trim() : current.about.albumEyebrow,
+        albumTitle:
+          a.albumTitle !== undefined ? String(a.albumTitle).trim() : current.about.albumTitle,
+        albumSubtitle:
+          a.albumSubtitle !== undefined
+            ? String(a.albumSubtitle).trim()
+            : current.about.albumSubtitle,
+        albumCategories: Array.isArray(a.albumCategories)
+          ? (a.albumCategories as Record<string, unknown>[])
+              .map((cat, idx) => {
+                const iconCandidate = String(cat?.iconKey || 'building').trim();
+                const iconKey = (
+                  validAlbumIcons.has(iconCandidate) ? iconCandidate : 'building'
+                ) as 'building' | 'layers' | 'compass' | 'map';
+                const subs = Array.isArray(cat?.subCategories)
+                  ? cat.subCategories.map((s) => String(s || '').trim()).filter(Boolean)
+                  : [];
+                return {
+                  id: String(cat?.id || `album-${idx + 1}`).trim(),
+                  label: String(cat?.label || '').trim(),
+                  subtitle: String(cat?.subtitle || '').trim(),
+                  iconKey,
+                  subCategories: subs,
+                };
+              })
+              .filter((cat) => cat.id && cat.label)
+          : current.about.albumCategories,
+        albumPhotos: Array.isArray(a.albumPhotos)
+          ? (a.albumPhotos as Record<string, unknown>[])
+              .map((ph, idx) => {
+                const src = cleanAssetUrl(ph?.src, '');
+                const mainCategoryId = String(ph?.mainCategoryId || '').trim();
+                const subRaw = ph?.subCategory ? String(ph.subCategory).trim() : '';
+                return {
+                  id: String(ph?.id || `album-photo-${Date.now()}-${idx}`).trim(),
+                  src,
+                  title: String(ph?.title || '').trim(),
+                  caption: String(ph?.caption || '').trim(),
+                  mainCategoryId,
+                  subCategory: subRaw || null,
+                };
+              })
+              .filter((ph) => ph.src && ph.title && ph.mainCategoryId)
+          : current.about.albumPhotos,
       };
     }
 
@@ -278,62 +487,159 @@ router.put(
       }
 
       settings.contact = {
-        ...settings.contact,
-        phone: c.phone ? String(c.phone).trim() : null,
-        alternatePhone: c.alternatePhone ? String(c.alternatePhone).trim() : null,
+        ...current.contact,
+        phone: normalizeIndianPhoneE164(c.phone ? String(c.phone).trim() : null),
+        alternatePhone: normalizeIndianPhoneE164(
+          c.alternatePhone ? String(c.alternatePhone).trim() : null
+        ),
         email: cleanEmail,
         officeAddress: c.officeAddress ? String(c.officeAddress).trim() : null,
         officeHours:
-          c.officeHours !== undefined ? String(c.officeHours).trim() : settings.contact.officeHours,
-        whatsappNumber: c.whatsappNumber ? String(c.whatsappNumber).replace(/\D/g, '') : null,
+          c.officeHours !== undefined ? String(c.officeHours).trim() : current.contact.officeHours,
+        whatsappNumber: normalizeWhatsAppDigits(
+          c.whatsappNumber ? String(c.whatsappNumber).trim() : null
+        ),
         whatsappDefaultMessage:
           c.whatsappDefaultMessage !== undefined
             ? String(c.whatsappDefaultMessage).trim()
-            : settings.contact.whatsappDefaultMessage,
+            : current.contact.whatsappDefaultMessage,
         googleMapsEmbedUrl: c.googleMapsEmbedUrl ? String(c.googleMapsEmbedUrl).trim() : null,
         googleMapsDirectionsUrl: c.googleMapsDirectionsUrl
           ? String(c.googleMapsDirectionsUrl).trim()
           : null,
-        socialLinks: Array.isArray(c.socialLinks) ? c.socialLinks : settings.contact.socialLinks,
+        socialLinks: Array.isArray(c.socialLinks) ? c.socialLinks : current.contact.socialLinks,
+        pageEyebrow:
+          c.pageEyebrow !== undefined ? String(c.pageEyebrow).trim() : current.contact.pageEyebrow,
+        pageHeading:
+          c.pageHeading !== undefined ? String(c.pageHeading).trim() : current.contact.pageHeading,
+        pageSubtitle:
+          c.pageSubtitle !== undefined
+            ? String(c.pageSubtitle).trim()
+            : current.contact.pageSubtitle,
+        formHeading:
+          c.formHeading !== undefined ? String(c.formHeading).trim() : current.contact.formHeading,
+        deskEyebrow:
+          c.deskEyebrow !== undefined ? String(c.deskEyebrow).trim() : current.contact.deskEyebrow,
+        deskHeading:
+          c.deskHeading !== undefined ? String(c.deskHeading).trim() : current.contact.deskHeading,
       };
     }
 
     if (body.join && typeof body.join === 'object') {
       const j = body.join as Record<string, unknown>;
       settings.join = {
-        ...settings.join,
-        eyebrow: j.eyebrow !== undefined ? String(j.eyebrow).trim() : settings.join.eyebrow,
-        headline: j.headline !== undefined ? String(j.headline).trim() : settings.join.headline,
+        ...current.join,
+        eyebrow: j.eyebrow !== undefined ? String(j.eyebrow).trim() : current.join.eyebrow,
+        headline: j.headline !== undefined ? String(j.headline).trim() : current.join.headline,
         supportingText:
           j.supportingText !== undefined
             ? String(j.supportingText).trim()
-            : settings.join.supportingText,
+            : current.join.supportingText,
         isApplicationsOpen:
           j.isApplicationsOpen !== undefined
             ? Boolean(j.isApplicationsOpen)
-            : settings.join.isApplicationsOpen,
-        tracks: Array.isArray(j.tracks) ? j.tracks : settings.join.tracks,
+            : current.join.isApplicationsOpen,
+        tracks: Array.isArray(j.tracks)
+          ? (j.tracks as Record<string, unknown>[])
+              .map((tr, idx) => ({
+                id: String(tr?.id || `track-${idx + 1}`).trim(),
+                code: String(tr?.code || String(idx + 1).padStart(2, '0')).trim(),
+                title: String(tr?.title || '').trim(),
+                status: (tr?.status === 'Active' ? 'Active' : 'Configurable — Confirm Directly') as
+                  | 'Configurable — Confirm Directly'
+                  | 'Active',
+                summary: String(tr?.summary || '').trim(),
+                suitableFor: Array.isArray(tr?.suitableFor)
+                  ? tr.suitableFor.map((s) => String(s || '').trim()).filter(Boolean)
+                  : [],
+                verifiedBenefitsNote: String(tr?.verifiedBenefitsNote || '').trim(),
+              }))
+              .filter((tr) => tr.title && tr.summary)
+          : current.join.tracks,
       };
     }
 
     if (body.brand && typeof body.brand === 'object') {
-      if (req.admin!.role !== 'Super Admin' && req.admin!.role !== 'Admin') {
+      const b = body.brand as Record<string, unknown>;
+      const brandChanged = (
+        ['legalName', 'shortName', 'tagline', 'primaryMarket', 'state', 'foundedYearNote'] as const
+      ).some(
+        (key) => b[key] !== undefined && String(b[key]).trim() !== String(current.brand[key] || '')
+      );
+      if (brandChanged && req.admin!.role !== 'Super Admin' && req.admin!.role !== 'Admin') {
         res.status(403).json({ error: 'Only Admin or Super Admin may modify brand settings.' });
         return;
       }
-      const b = body.brand as Record<string, unknown>;
       settings.brand = {
-        ...settings.brand,
-        legalName: b.legalName !== undefined ? String(b.legalName).trim() : settings.brand.legalName,
-        shortName: b.shortName !== undefined ? String(b.shortName).trim() : settings.brand.shortName,
-        tagline: b.tagline !== undefined ? String(b.tagline).trim() : settings.brand.tagline,
+        ...current.brand,
+        legalName: b.legalName !== undefined ? String(b.legalName).trim() : current.brand.legalName,
+        shortName: b.shortName !== undefined ? String(b.shortName).trim() : current.brand.shortName,
+        tagline: b.tagline !== undefined ? String(b.tagline).trim() : current.brand.tagline,
         primaryMarket:
-          b.primaryMarket !== undefined ? String(b.primaryMarket).trim() : settings.brand.primaryMarket,
-        state: b.state !== undefined ? String(b.state).trim() : settings.brand.state,
+          b.primaryMarket !== undefined
+            ? String(b.primaryMarket).trim()
+            : current.brand.primaryMarket,
+        state: b.state !== undefined ? String(b.state).trim() : current.brand.state,
         foundedYearNote:
           b.foundedYearNote !== undefined
             ? String(b.foundedYearNote).trim()
-            : settings.brand.foundedYearNote,
+            : current.brand.foundedYearNote,
+      };
+    }
+
+    if (body.pages && typeof body.pages === 'object') {
+      const pg = body.pages as Record<string, unknown>;
+      settings.pages = {
+        ...current.pages,
+        propertiesEyebrow:
+          pg.propertiesEyebrow !== undefined
+            ? String(pg.propertiesEyebrow).trim()
+            : current.pages.propertiesEyebrow,
+        propertiesTitle:
+          pg.propertiesTitle !== undefined
+            ? String(pg.propertiesTitle).trim()
+            : current.pages.propertiesTitle,
+        propertiesSubtitle:
+          pg.propertiesSubtitle !== undefined
+            ? String(pg.propertiesSubtitle).trim()
+            : current.pages.propertiesSubtitle,
+        landEyebrow:
+          pg.landEyebrow !== undefined
+            ? String(pg.landEyebrow).trim()
+            : current.pages.landEyebrow,
+        landTitle:
+          pg.landTitle !== undefined ? String(pg.landTitle).trim() : current.pages.landTitle,
+        landSubtitle:
+          pg.landSubtitle !== undefined
+            ? String(pg.landSubtitle).trim()
+            : current.pages.landSubtitle,
+        landPillars: Array.isArray(pg.landPillars)
+          ? (pg.landPillars as Record<string, unknown>[])
+              .map((lp, idx) => ({
+                code: String(lp?.code || String(idx + 1).padStart(2, '0')).trim(),
+                title: String(lp?.title || '').trim(),
+                description: String(lp?.description || '').trim(),
+                image: cleanAssetUrl(lp?.image, '/images/hero-plotted-layout.jpg'),
+                caption: String(lp?.caption || '').trim(),
+              }))
+              .filter((lp) => lp.title)
+          : current.pages.landPillars,
+        landCtaTitle:
+          pg.landCtaTitle !== undefined
+            ? String(pg.landCtaTitle).trim()
+            : current.pages.landCtaTitle,
+        galleryEyebrow:
+          pg.galleryEyebrow !== undefined
+            ? String(pg.galleryEyebrow).trim()
+            : current.pages.galleryEyebrow,
+        galleryTitle:
+          pg.galleryTitle !== undefined
+            ? String(pg.galleryTitle).trim()
+            : current.pages.galleryTitle,
+        gallerySubtitle:
+          pg.gallerySubtitle !== undefined
+            ? String(pg.gallerySubtitle).trim()
+            : current.pages.gallerySubtitle,
       };
     }
 
@@ -349,7 +655,12 @@ router.put(
       summary: `${req.admin!.name} updated Website CMS Settings`,
     });
 
-    res.json({ settings, message: 'Website content and settings updated.' });
+    res.json({
+      settings: mergeWebsiteSettings(
+        settings.toObject() as unknown as Partial<WebsiteSettingsShape>
+      ),
+      message: 'Website content and settings updated.',
+    });
   })
 );
 

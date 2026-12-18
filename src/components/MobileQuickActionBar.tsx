@@ -4,6 +4,7 @@ import { siteConfig } from '../config/siteConfig';
 import { useSiteData } from '../context/SiteDataContext';
 import { useWhatsApp } from './WhatsAppWidget';
 import { WhatsAppBrandIcon } from './SocialChannelButtons';
+import { buildTelHref, formatIndianPhoneDisplay } from '../../lib/phoneUtils';
 
 interface MobileQuickActionBarProps {
   /** Controls animated visibility (always visible on inner pages; scroll-gated past cloud/globe on Home). */
@@ -29,7 +30,8 @@ export function MobileQuickActionBar({
   const navigate = useNavigate();
 
   const contactPhone = settings?.contact?.phone || siteConfig.contact.phone;
-  const contactPhoneHref = contactPhone ? `tel:${contactPhone.replace(/[^+\d]/g, '')}` : null;
+  const contactPhoneHref = buildTelHref(contactPhone);
+  const contactPhoneDisplay = formatIndianPhoneDisplay(contactPhone);
   const whatsappDefault =
     settings?.contact?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
 
@@ -84,6 +86,7 @@ export function MobileQuickActionBar({
           <a
             href={contactPhoneHref}
             tabIndex={visible ? 0 : -1}
+            aria-label={contactPhoneDisplay ? `Call ${contactPhoneDisplay}` : 'Call Grace SRK (+91)'}
             className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[#1264A0]/30 bg-[#F7F9FB] px-2.5 py-2 font-sans text-[12.5px] font-semibold text-[#164B78] transition-colors active:scale-[0.98]"
           >
             <Phone className="h-4 w-4 shrink-0 text-[#1264A0]" />

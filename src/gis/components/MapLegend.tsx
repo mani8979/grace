@@ -60,6 +60,10 @@ export function MapLegend({
 
           <div className="pt-1.5 border-t border-slate-100 flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-medium text-slate-500">
             <span className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-xs border-2 border-amber-500 bg-amber-100 inline-block" />
+              ★ Offer Plot
+            </span>
+            <span className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block" />
               Park / Open Space
             </span>

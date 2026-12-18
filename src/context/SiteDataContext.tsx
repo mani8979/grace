@@ -1,8 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { PropertyProject } from '../data/projects';
-import { JoinTrack } from '../data/joinOpportunities';
 import { resolveApiUrl } from '../utils/apiBase';
+import {
+  mergeWebsiteSettings,
+  WebsiteSettingsShape,
+} from '../../lib/websiteContentDefaults';
 
 export interface PublicTestimonial {
   id: string;
@@ -13,66 +16,7 @@ export interface PublicTestimonial {
   imageUrl: string | null;
 }
 
-export interface WebsiteSettingsData {
-  home: {
-    heroLocationLabel: string;
-    heroHeadlineTe: string;
-    heroHeadlineEn: string;
-    heroSupportingText: string;
-    heroBgImage: string;
-    heroPrimaryCtaLabel: string;
-    heroPrimaryCtaLink: string;
-    heroSecondaryCtaLabel: string;
-    heroSecondaryCtaLink: string;
-    heroGallery: { url: string; alt: string; caption: string }[];
-    featuredPropertyIds: string[];
-    companyIntroEyebrow: string;
-    companyIntroHeading: string;
-    companyIntroText: string;
-  };
-  about: {
-    eyebrow: string;
-    headline: string;
-    introParagraph: string;
-    secondaryParagraph: string;
-    heroImage: string;
-    heroImageCaption: string;
-    visionTitle: string;
-    visionText: string;
-    missionTitle: string;
-    missionText: string;
-  };
-  contact: {
-    phone: string | null;
-    alternatePhone: string | null;
-    email: string | null;
-    officeAddress: string | null;
-    officeHours: string;
-    whatsappNumber: string | null;
-    whatsappDefaultMessage: string;
-    googleMapsEmbedUrl: string | null;
-    googleMapsDirectionsUrl: string | null;
-    socialLinks: {
-      platform: 'LinkedIn' | 'Instagram' | 'Facebook' | 'YouTube';
-      url: string | null;
-    }[];
-  };
-  join: {
-    eyebrow: string;
-    headline: string;
-    supportingText: string;
-    isApplicationsOpen: boolean;
-    tracks: JoinTrack[];
-  };
-  brand: {
-    legalName: string;
-    shortName: string;
-    tagline: string;
-    primaryMarket: string;
-    state: string;
-    foundedYearNote: string;
-  };
-}
+export type WebsiteSettingsData = WebsiteSettingsShape;
 
 interface SiteDataContextValue {
   properties: PropertyProject[];
@@ -80,7 +24,7 @@ interface SiteDataContextValue {
   testimonials: PublicTestimonial[];
   loading: boolean;
   error: string | null;
-  refreshSiteData: () => Promise<void>;
+  refreshSiteData: (forceFresh?: unknown) => Promise<void>;
 }
 
 const SiteDataContext = createContext<SiteDataContextValue | null>(null);
@@ -103,17 +47,20 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const hasFetchedRef = useRef(false);
 
-  const refreshSiteData = useCallback(async () => {
+  const refreshSiteData = useCallback(async (forceFresh?: unknown) => {
     hasFetchedRef.current = true;
     try {
       setError(null);
-      const res = await fetch(resolveApiUrl('/api/public/bootstrap'), { credentials: 'include' });
+      const res = await fetch(resolveApiUrl('/api/public/bootstrap'), {
+        credentials: 'include',
+        cache: forceFresh === true ? 'no-store' : 'default',
+      });
       if (!res.ok) {
         throw new Error(`Unable to fetch site records (${res.status})`);
       }
       const data = await res.json();
       setProperties(Array.isArray(data.properties) ? data.properties : []);
-      setSettings(data.settings || null);
+      setSettings(mergeWebsiteSettings(data.settings || null));
       setTestimonials(Array.isArray(data.testimonials) ? data.testimonials : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load website data.');

@@ -8,12 +8,26 @@ import {
   Plus,
   ArrowRight,
   Clock,
-  AlertCircle,
-  Loader2,
   Activity,
+  Quote,
+  Image as ImageIcon,
+  CheckCircle2,
+  BarChart3,
+  Layers,
+  ExternalLink,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
+import { useAdminAuth } from '../../admin/AdminAuthContext';
 import { usePageMeta } from '../../utils/usePageMeta';
+import {
+  AdminBadge,
+  AdminErrorState,
+  AdminLoadingState,
+  AdminPageBanner,
+  AdminSectionCard,
+  AdminStatCard,
+  getStatusBadgeVariant,
+} from '../../admin/components/AdminUI';
 
 interface DashboardResponse {
   stats: {
@@ -26,8 +40,10 @@ interface DashboardResponse {
     soldProperties: number;
     totalPlots: number;
     availablePlots: number;
+    bookedPlots?: number;
     reservedPlots: number;
     soldPlots: number;
+    registeredPlots?: number;
     blockedPlots: number;
     totalEnquiries: number;
     newEnquiries: number;
@@ -51,6 +67,7 @@ interface DashboardResponse {
   recentlyUpdatedProperties: {
     _id: string;
     title: string;
+    slug?: string;
     location: string;
     developmentStatus: string;
     availabilityStatus: string;
@@ -67,6 +84,16 @@ interface DashboardResponse {
     enquiryType: string;
     status: string;
     enquiryDate: string;
+  }[];
+  latestSiteVisits?: {
+    _id: string;
+    customerName: string;
+    phone: string;
+    propertyTitle: string;
+    preferredVisitDate: string;
+    preferredTime: string;
+    status: string;
+    createdAt: string;
   }[];
   recentActivities: {
     _id: string;
@@ -85,6 +112,7 @@ export function AdminDashboardPage() {
     description: 'Operations overview for Grace SRK properties, plots, enquiries, and content.',
   });
 
+  const { user } = useAdminAuth();
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -107,342 +135,466 @@ export function AdminDashboardPage() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="py-20 flex items-center justify-center gap-3 text-[#55565A]">
-        <Loader2 className="w-5 h-5 animate-spin text-[#1264A0]" />
-        <span className="text-[14px]">Loading live MongoDB metrics...</span>
-      </div>
-    );
+    return <AdminLoadingState label="Loading live MongoDB portfolio telemetry..." />;
   }
 
   if (error || !data) {
     return (
-      <div className="bg-red-50 border border-red-200 p-6 flex items-center justify-between gap-4 text-red-800 text-[14px]">
-        <div className="flex items-center gap-2.5">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{error || 'Dashboard data unavailable.'}</span>
-        </div>
-        <button
-          type="button"
-          onClick={loadDashboard}
-          className="px-4 py-2 bg-white border border-red-300 text-red-900 font-semibold rounded-[2px] cursor-pointer"
-        >
-          Retry
-        </button>
-      </div>
+      <AdminErrorState
+        message={error || 'Dashboard data unavailable.'}
+        onRetry={loadDashboard}
+      />
     );
   }
 
   const { stats } = data;
+  const publishedRecentCount = data.recentlyUpdatedProperties.filter((p) => p.isPublished).length;
+  const bookedPlots = stats.bookedPlots || 0;
+  const registeredPlots = stats.registeredPlots || 0;
 
-  const statCards = [
-    {
-      label: 'Total Properties',
-      value: stats.totalProperties,
-      sub: `${stats.availableProperties} active · ${stats.archivedProperties} archived`,
-      icon: Building2,
-      accent: 'border-t-[#1264A0]',
-      to: '/admin/properties',
-    },
-    {
-      label: 'Upcoming Projects',
-      value: stats.upcomingProjects,
-      sub: `${stats.ongoingProjects} ongoing · ${stats.completedProjects} completed`,
-      icon: Clock,
-      accent: 'border-t-[#20B7D5]',
-      to: '/admin/properties',
-    },
-    {
-      label: 'Sold Out Properties',
-      value: stats.soldProperties,
-      sub: 'Properties marked completely sold',
-      icon: Building2,
-      accent: 'border-t-[#55565A]',
-      to: '/admin/properties',
-    },
-    {
-      label: 'Individual Plots',
-      value: stats.totalPlots,
-      sub: `${stats.availablePlots} available · ${stats.reservedPlots} reserved · ${stats.soldPlots} sold`,
-      icon: Grid3X3,
-      accent: 'border-t-[#A6CA45]',
-      to: '/admin/properties',
-    },
-    {
-      label: 'Customer Enquiries',
-      value: stats.totalEnquiries,
-      sub: `${stats.newEnquiries} new awaiting review`,
-      icon: MessageSquareText,
-      accent: 'border-t-[#1264A0]',
-      to: '/admin/enquiries',
-    },
-    {
-      label: 'Pending Site Visits',
-      value: stats.pendingSiteVisits,
-      sub: `${stats.totalSiteVisits} total visit requests`,
-      icon: CalendarClock,
-      accent: 'border-t-[#20B7D5]',
-      to: '/admin/site-visits',
-    },
+  const plotSegments = [
+    { label: 'Available', count: stats.availablePlots, color: 'bg-[#16A36A]', dot: '#16A36A' },
+    { label: 'Booked', count: bookedPlots, color: 'bg-[#1677C8]', dot: '#1677C8' },
+    { label: 'Reserved', count: stats.reservedPlots, color: 'bg-[#E6A23C]', dot: '#E6A23C' },
+    { label: 'Sold', count: stats.soldPlots, color: 'bg-[#DC4C4C]', dot: '#DC4C4C' },
+    { label: 'Registered', count: registeredPlots, color: 'bg-[#12345A]', dot: '#12345A' },
+    { label: 'Blocked', count: stats.blockedPlots, color: 'bg-[#708198]', dot: '#708198' },
   ];
 
+  const safePlotTotal = Math.max(1, stats.totalPlots);
+  const safePropTotal = Math.max(1, stats.totalProperties);
+
   return (
-    <div className="space-y-8">
-      {/* Quick Action Bar */}
-      <div className="bg-white border border-[#E2E8EF] p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-            Grace SRK Portfolio &amp; Lead Desk
-          </p>
-          <p className="text-[14px] text-[#55565A] mt-0.5">
-            Live database overview across properties, plot inventory, enquiries, and site visits.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2.5">
-          <Link
-            to="/admin/properties/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Add Property
-          </Link>
-          <Link
-            to="/admin/properties"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#F7F9FB] text-[13px] font-semibold rounded-[2px] transition-colors"
-          >
-            <Building2 className="w-4 h-4" />
-            Manage Properties &amp; Plots
-          </Link>
-          <Link
-            to="/admin/media"
-            className="admin-num inline-flex items-center gap-1.5 px-4 py-2.5 border border-[#E2E8EF] text-[#1C2733] hover:border-[#1264A0] text-[13px] font-semibold rounded-[2px] transition-colors"
-          >
-            Media Library ({stats.totalMedia})
-          </Link>
-        </div>
-      </div>
-
-      {/* Live DB Statistic Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {statCards.map((card) => {
-          const Icon = card.icon;
-          return (
+    <div className="space-y-6">
+      {/* Welcome Curved Enterprise Hero Banner */}
+      <AdminPageBanner
+        eyebrow="Grace SRK Executive Portfolio & Lead Desk"
+        title={`Welcome back, ${user?.name || 'Administrator'}`}
+        description="Real-time operational metrics across plotted developments, interactive 2D/3D inventory, customer enquiries, site visit appointments, and published website media."
+        meta={
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#8CD6FF]" />
+              {stats.availableProperties} Available Lands
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+              <Quote className="w-3.5 h-3.5 text-[#8CD6FF]" />
+              {stats.activeTestimonials} Live Testimonials
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+              <ImageIcon className="w-3.5 h-3.5 text-[#8CD6FF]" />
+              {stats.totalMedia} Media Assets
+            </span>
+          </>
+        }
+        actions={
+          <>
             <Link
-              key={card.label}
-              to={card.to}
-              className={`bg-white border border-[#E2E8EF] border-t-2 ${card.accent} p-5 hover:border-[#1264A0]/50 transition-colors flex flex-col justify-between gap-3`}
+              to="/admin/properties/new"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white text-[#0B2545] hover:bg-[#F4F7FB] text-[13px] font-semibold rounded-xl shadow-sm transition-colors"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#55565A]">
-                    {card.label}
-                  </p>
-                  <p className="admin-kpi-value text-[#1C2733] mt-2">
-                    {card.value}
-                  </p>
-                </div>
-                <Icon className="w-5 h-5 text-[#1264A0] shrink-0 mt-0.5" />
-              </div>
-              <p className="admin-num text-[12px] text-[#55565A] border-t border-[#F0F4F8] pt-2.5">
-                {card.sub}
-              </p>
+              <Plus className="w-4 h-4 text-[#1677C8]" />
+              <span>Add Property</span>
             </Link>
-          );
-        })}
-      </div>
-
-      {/* Property Status Summary & Recently Updated */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Recent Properties */}
-        <div className="lg:col-span-7 bg-white border border-[#E2E8EF] flex flex-col">
-          <div className="px-6 py-4 border-b border-[#E2E8EF] flex items-center justify-between">
-            <h2 className="admin-section-heading text-xl text-[#1C2733]">
-              Recent Properties &amp; Lands
-            </h2>
             <Link
               to="/admin/properties"
-              className="text-[12px] font-semibold text-[#1264A0] hover:underline inline-flex items-center gap-1"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[13px] font-semibold rounded-xl transition-colors"
             >
-              View All <ArrowRight className="w-3.5 h-3.5" />
+              <Building2 className="w-4 h-4" />
+              <span>Properties &amp; Plots</span>
             </Link>
-          </div>
-          <div className="divide-y divide-[#E2E8EF]">
-            {data.recentProperties.length === 0 ? (
-              <p className="p-6 text-[13px] text-[#55565A]">No properties created yet.</p>
-            ) : (
-              data.recentProperties.map((prop) => (
+            <Link
+              to="/admin/media"
+              className="admin-num inline-flex items-center gap-1.5 px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[13px] font-semibold rounded-xl transition-colors"
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span>Media ({stats.totalMedia})</span>
+            </Link>
+          </>
+        }
+      />
+
+      {/* Primary KPI Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <AdminStatCard
+          label="Total Properties"
+          value={stats.totalProperties}
+          sub={`${stats.availableProperties} active · ${stats.archivedProperties} archived`}
+          icon={Building2}
+          tone="navy"
+          to="/admin/properties"
+        />
+        <AdminStatCard
+          label="Upcoming / Ongoing"
+          value={stats.upcomingProjects + stats.ongoingProjects}
+          sub={`${stats.ongoingProjects} ongoing · ${stats.upcomingProjects} upcoming`}
+          icon={Clock}
+          tone="accent"
+          to="/admin/properties"
+        />
+        <AdminStatCard
+          label="Sold / Closed Lands"
+          value={stats.soldProperties}
+          sub={`${stats.completedProjects} completed projects`}
+          icon={Layers}
+          tone="danger"
+          to="/admin/properties"
+        />
+        <AdminStatCard
+          label="Individual Plots"
+          value={stats.totalPlots}
+          sub={`${stats.availablePlots} avail · ${stats.soldPlots} sold`}
+          icon={Grid3X3}
+          tone="success"
+          to="/admin/properties"
+        />
+        <AdminStatCard
+          label="Customer Enquiries"
+          value={stats.totalEnquiries}
+          sub={`${stats.newEnquiries} new awaiting review`}
+          icon={MessageSquareText}
+          tone="blue"
+          to="/admin/enquiries"
+        />
+        <AdminStatCard
+          label="Pending Site Visits"
+          value={stats.pendingSiteVisits}
+          sub={`${stats.totalSiteVisits} total visit requests`}
+          icon={CalendarClock}
+          tone="warning"
+          to="/admin/site-visits"
+        />
+      </div>
+
+      {/* Visual Analytics Row (100% live backend metrics) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <AdminSectionCard
+          className="lg:col-span-7"
+          icon={BarChart3}
+          title="Plot Inventory Distribution"
+          subtitle={`Live breakdown across ${stats.totalPlots} managed plots`}
+          headerRight={
+            <Link
+              to="/admin/properties"
+              className="text-[12px] font-semibold text-[#1677C8] hover:underline inline-flex items-center gap-1"
+            >
+              Open Lands <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          }
+        >
+          <div className="space-y-5">
+            <div className="h-4 w-full overflow-hidden rounded-full bg-[#F4F7FB] border border-[#E4EAF1] flex">
+              {plotSegments.map((seg) =>
+                seg.count > 0 ? (
+                  <div
+                    key={seg.label}
+                    style={{ width: `${(seg.count / safePlotTotal) * 100}%` }}
+                    title={`${seg.label}: ${seg.count}`}
+                    className={`${seg.color} h-full transition-all`}
+                  />
+                ) : null
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {plotSegments.map((seg) => (
                 <div
-                  key={prop._id}
-                  className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-[#F7F9FB]/60"
+                  key={seg.label}
+                  className="rounded-xl border border-[#E4EAF1] bg-[#F4F7FB]/70 px-3.5 py-2.5 flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={prop.heroImage}
-                      alt={prop.title}
-                      className="w-14 h-10 object-cover border border-[#E2E8EF] shrink-0"
+                  <span className="inline-flex items-center gap-2 text-[12px] font-medium text-[#708198]">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: seg.dot }}
                     />
-                    <div className="min-w-0">
-                      <Link
-                        to={`/admin/properties/${prop._id}/edit`}
-                        className="text-[14px] font-semibold text-[#1C2733] hover:text-[#1264A0] truncate block"
-                      >
-                        {prop.title}
-                      </Link>
-                      <p className="text-[12px] text-[#55565A] truncate">
-                        {prop.location} · {prop.category}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-2.5 py-0.5 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
-                      {prop.developmentStatus}
-                    </span>
-                    <span className="px-2.5 py-0.5 bg-[#1264A0]/10 text-[11px] font-semibold text-[#164B78]">
-                      {prop.availabilityStatus}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Portfolio Breakdown & Recently Updated */}
-        <div className="lg:col-span-5 bg-white border border-[#E2E8EF] p-6 space-y-5">
-          <h2 className="admin-section-heading text-xl text-[#1C2733]">
-            Property Status Summary
-          </h2>
-          <div className="grid grid-cols-2 gap-3 text-[13px]">
-            <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-3.5">
-              <span className="text-[#55565A] block text-[11px] font-semibold uppercase tracking-[0.06em]">
-                Ongoing
-              </span>
-              <span className="admin-summary-value block mt-1 text-[#1264A0]">
-                {stats.ongoingProjects}
-              </span>
-            </div>
-            <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-3.5">
-              <span className="text-[#55565A] block text-[11px] font-semibold uppercase tracking-[0.06em]">
-                Upcoming
-              </span>
-              <span className="admin-summary-value block mt-1 text-[#164B78]">
-                {stats.upcomingProjects}
-              </span>
-            </div>
-            <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-3.5">
-              <span className="text-[#55565A] block text-[11px] font-semibold uppercase tracking-[0.06em]">
-                Completed
-              </span>
-              <span className="admin-summary-value block mt-1 text-[#1C2733]">
-                {stats.completedProjects}
-              </span>
-            </div>
-            <div className="bg-[#F7F9FB] border border-[#E2E8EF] p-3.5">
-              <span className="text-[#55565A] block text-[11px] font-semibold uppercase tracking-[0.06em]">
-                Sold Out
-              </span>
-              <span className="admin-summary-value block mt-1 text-[#55565A]">
-                {stats.soldProperties}
-              </span>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-[#E2E8EF] space-y-2.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
-              Recently Updated Projects
-            </p>
-            <div className="divide-y divide-[#F0F4F8]">
-              {data.recentlyUpdatedProperties.map((p) => (
-                <div key={p._id} className="py-2 flex items-center justify-between gap-2 text-[13px]">
-                  <Link
-                    to={`/admin/properties/${p._id}/edit`}
-                    className="font-medium text-[#1C2733] hover:text-[#1264A0] truncate"
-                  >
-                    {p.title}
-                  </Link>
-                  <span className="text-[11px] text-[#55565A] shrink-0">
-                    {new Date(p.updatedAt).toLocaleDateString('en-IN')}
+                    {seg.label}
+                  </span>
+                  <span className="admin-num text-[14px] font-bold text-[#172B42]">
+                    {seg.count}
                   </span>
                 </div>
               ))}
             </div>
           </div>
-        </div>
+        </AdminSectionCard>
+
+        <AdminSectionCard
+          className="lg:col-span-5"
+          icon={Building2}
+          title="Portfolio Stage & Publishing"
+          subtitle={`${publishedRecentCount} recent project(s) live on website`}
+          headerRight={
+            <Link
+              to="/admin/content"
+              className="text-[12px] font-semibold text-[#1677C8] hover:underline inline-flex items-center gap-1"
+            >
+              Website CMS <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          }
+        >
+          <div className="space-y-3.5">
+            {[
+              {
+                label: 'Ongoing Developments',
+                count: stats.ongoingProjects,
+                bar: 'bg-[#1677C8]',
+              },
+              {
+                label: 'Upcoming Developments',
+                count: stats.upcomingProjects,
+                bar: 'bg-[#32A5E8]',
+              },
+              {
+                label: 'Completed Projects',
+                count: stats.completedProjects,
+                bar: 'bg-[#16A36A]',
+              },
+              {
+                label: 'Active Testimonials',
+                count: stats.activeTestimonials,
+                bar: 'bg-[#12345A]',
+              },
+            ].map((row) => {
+              const pct =
+                row.label === 'Active Testimonials'
+                  ? Math.min(100, row.count * 20)
+                  : Math.round((row.count / safePropTotal) * 100);
+              return (
+                <div key={row.label} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[12.5px]">
+                    <span className="font-medium text-[#172B42]">{row.label}</span>
+                    <span className="admin-num font-bold text-[#12345A]">{row.count}</span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-[#F4F7FB] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${row.bar} transition-all`}
+                      style={{ width: `${row.count > 0 ? Math.max(8, pct) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </AdminSectionCard>
       </div>
 
-      {/* Latest Enquiries & Recent Activities */}
+      {/* Recent Properties & Recently Updated */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 bg-white border border-[#E2E8EF]">
-          <div className="px-6 py-4 border-b border-[#E2E8EF] flex items-center justify-between">
-            <h2 className="admin-section-heading text-xl text-[#1C2733]">
-              Latest Customer Enquiries
-            </h2>
+        <AdminSectionCard
+          className="lg:col-span-7"
+          bodyClassName="p-0"
+          icon={Building2}
+          title="Recent Properties & Lands"
+          subtitle="Click a project to edit details, upload media, or configure 2D/3D plots"
+          headerRight={
             <Link
-              to="/admin/enquiries"
-              className="text-[12px] font-semibold text-[#1264A0] hover:underline inline-flex items-center gap-1"
+              to="/admin/properties"
+              className="text-[12px] font-semibold text-[#1677C8] hover:underline inline-flex items-center gap-1"
             >
-              Manage <ArrowRight className="w-3.5 h-3.5" />
+              View All <ArrowRight className="w-3.5 h-3.5" />
             </Link>
-          </div>
-          <div className="divide-y divide-[#E2E8EF]">
-            {data.latestEnquiries.length === 0 ? (
-              <p className="p-6 text-[13px] text-[#55565A]">
-                No customer enquiries received yet. Submissions from Contact, Property, and Join forms will appear here.
-              </p>
+          }
+        >
+          <div className="divide-y divide-[#E4EAF1]">
+            {data.recentProperties.length === 0 ? (
+              <p className="p-6 text-[13px] text-[#708198]">No properties created yet.</p>
             ) : (
-              data.latestEnquiries.map((enq) => (
-                <div key={enq._id} className="px-6 py-3.5 flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-semibold text-[#1C2733] truncate">
-                      {enq.customerName}
-                    </p>
-                    <p className="text-[12px] text-[#55565A] truncate">
-                      {enq.phone} · {enq.interestedPropertyTitle}
-                    </p>
+              data.recentProperties.map((prop) => (
+                <div
+                  key={prop._id}
+                  className="px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 hover:bg-[#F4F7FB]/65 transition-colors"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <img
+                      src={prop.heroImage}
+                      alt={prop.title}
+                      className="w-16 h-11 rounded-xl object-cover border border-[#E4EAF1] shrink-0 bg-[#F4F7FB]"
+                    />
+                    <div className="min-w-0">
+                      <Link
+                        to={`/admin/properties/${prop._id}/edit`}
+                        className="text-[14px] font-semibold text-[#172B42] hover:text-[#1677C8] truncate block"
+                      >
+                        {prop.title}
+                      </Link>
+                      <p className="text-[12px] text-[#708198] truncate">
+                        {prop.location} · {prop.category}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <span className="inline-block px-2 py-0.5 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
-                      {enq.status}
-                    </span>
-                    <p className="text-[11px] text-[#55565A] mt-1">
-                      {new Date(enq.enquiryDate).toLocaleDateString('en-IN')}
-                    </p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <AdminBadge variant={getStatusBadgeVariant(prop.developmentStatus)}>
+                      {prop.developmentStatus}
+                    </AdminBadge>
+                    <AdminBadge variant={getStatusBadgeVariant(prop.availabilityStatus)}>
+                      {prop.availabilityStatus}
+                    </AdminBadge>
+                    <Link
+                      to={`/admin/properties/${prop._id}/plots`}
+                      title="Manage Plots"
+                      className="p-1.5 rounded-lg border border-[#E4EAF1] bg-white hover:border-[#1677C8] text-[#12345A]"
+                    >
+                      <Grid3X3 className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 </div>
               ))
             )}
           </div>
-        </div>
+        </AdminSectionCard>
 
-        <div className="lg:col-span-6 bg-white border border-[#E2E8EF]">
-          <div className="px-6 py-4 border-b border-[#E2E8EF] flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#1264A0]" />
-              <h2 className="admin-section-heading text-xl text-[#1C2733]">
-                Recent Admin Activity
-              </h2>
-            </div>
+        <AdminSectionCard
+          className="lg:col-span-5"
+          bodyClassName="p-0"
+          icon={Clock}
+          title="Recently Updated Projects"
+          subtitle="Latest database edits & website publication state"
+          headerRight={
+            <Link
+              to="/admin/properties/new"
+              className="text-[12px] font-semibold text-[#1677C8] hover:underline inline-flex items-center gap-1"
+            >
+              + New <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          }
+        >
+          <div className="divide-y divide-[#E4EAF1]">
+            {data.recentlyUpdatedProperties.length === 0 ? (
+              <p className="p-6 text-[13px] text-[#708198]">No updates recorded yet.</p>
+            ) : (
+              data.recentlyUpdatedProperties.map((p) => (
+                <div
+                  key={p._id}
+                  className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F4F7FB]/65 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <Link
+                      to={`/admin/properties/${p._id}/edit`}
+                      className="text-[13.5px] font-semibold text-[#172B42] hover:text-[#1677C8] truncate block"
+                    >
+                      {p.title}
+                    </Link>
+                    <div className="flex items-center gap-2 mt-1">
+                      <AdminBadge variant={p.isPublished ? 'success' : 'neutral'}>
+                        {p.isPublished ? 'Published' : 'Draft'}
+                      </AdminBadge>
+                      {p.featured && <AdminBadge variant="accent">Featured</AdminBadge>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="admin-num text-[11.5px] text-[#708198]">
+                      {new Date(p.updatedAt).toLocaleDateString('en-IN')}
+                    </span>
+                    {p.isPublished && p.slug && (
+                      <Link
+                        to={`/properties/${p.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Open Live Property"
+                        className="p-1.5 rounded-lg border border-[#E4EAF1] text-[#1677C8] hover:bg-[#F4F7FB]"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </AdminSectionCard>
+      </div>
+
+      {/* Latest Enquiries & Recent Admin Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <AdminSectionCard
+          className="lg:col-span-6"
+          bodyClassName="p-0"
+          icon={MessageSquareText}
+          title="Latest Customer Enquiries"
+          subtitle="Live submissions from Contact, Property, and Join forms"
+          headerRight={
+            <Link
+              to="/admin/enquiries"
+              className="text-[12px] font-semibold text-[#1677C8] hover:underline inline-flex items-center gap-1"
+            >
+              Manage <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          }
+        >
+          <div className="overflow-x-auto">
+            {data.latestEnquiries.length === 0 ? (
+              <p className="p-6 text-[13px] text-[#708198]">
+                No customer enquiries received yet. Submissions from Contact, Property, and Join forms will appear here.
+              </p>
+            ) : (
+              <table className="w-full text-left border-collapse text-[13px]">
+                <thead>
+                  <tr className="bg-[#F4F7FB]/85 border-b border-[#E4EAF1] text-[11px] uppercase tracking-wider text-[#708198]">
+                    <th className="py-2.5 px-5 font-semibold">Customer</th>
+                    <th className="py-2.5 px-3 font-semibold">Property Interest</th>
+                    <th className="py-2.5 px-5 font-semibold text-right">Status &amp; Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4EAF1]">
+                  {data.latestEnquiries.map((enq) => (
+                    <tr key={enq._id} className="hover:bg-[#F4F7FB]/60">
+                      <td className="py-3 px-5">
+                        <p className="font-semibold text-[#172B42]">{enq.customerName}</p>
+                        <p className="text-[11.5px] text-[#708198]">{enq.phone}</p>
+                      </td>
+                      <td className="py-3 px-3 text-[#708198] max-w-[200px] truncate">
+                        {enq.interestedPropertyTitle}
+                      </td>
+                      <td className="py-3 px-5 text-right shrink-0">
+                        <AdminBadge variant={getStatusBadgeVariant(enq.status)}>
+                          {enq.status}
+                        </AdminBadge>
+                        <p className="admin-num text-[11px] text-[#708198] mt-1">
+                          {new Date(enq.enquiryDate).toLocaleDateString('en-IN')}
+                        </p>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </AdminSectionCard>
+
+        <AdminSectionCard
+          className="lg:col-span-6"
+          bodyClassName="p-0"
+          icon={Activity}
+          title="Recent Admin Activity"
+          subtitle="Audited administrative changes across collections"
+          headerRight={
             <Link
               to="/admin/settings"
-              className="text-[12px] font-semibold text-[#1264A0] hover:underline"
+              className="text-[12px] font-semibold text-[#1677C8] hover:underline inline-flex items-center gap-1"
             >
-              Full Audit Log
+              Full Audit Log <ArrowRight className="w-3.5 h-3.5" />
             </Link>
-          </div>
-          <div className="divide-y divide-[#E2E8EF] max-h-[360px] overflow-y-auto">
+          }
+        >
+          <div className="divide-y divide-[#E4EAF1] max-h-[360px] overflow-y-auto">
             {data.recentActivities.length === 0 ? (
-              <p className="p-6 text-[13px] text-[#55565A]">No administrative actions logged yet.</p>
+              <p className="p-6 text-[13px] text-[#708198]">No administrative actions logged yet.</p>
             ) : (
               data.recentActivities.map((act) => (
-                <div key={act._id} className="px-6 py-3 text-[13px] flex items-start justify-between gap-3">
+                <div
+                  key={act._id}
+                  className="px-5 py-3 text-[13px] flex items-start justify-between gap-3 hover:bg-[#F4F7FB]/55"
+                >
                   <div className="min-w-0">
-                    <p className="text-[#1C2733]">{act.summary}</p>
-                    <p className="text-[11px] text-[#55565A] mt-0.5">
-                      {act.adminName} · {act.collectionName} ({act.action})
-                    </p>
+                    <p className="font-medium text-[#172B42]">{act.summary}</p>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-[#708198]">
+                      <span className="font-semibold text-[#12345A]">{act.adminName}</span>
+                      <span>·</span>
+                      <AdminBadge variant="neutral">{act.collectionName}</AdminBadge>
+                      <span>{act.action}</span>
+                    </div>
                   </div>
-                  <span className="text-[11px] text-[#55565A] shrink-0">
+                  <span className="admin-num text-[11px] text-[#708198] shrink-0">
                     {new Date(act.createdAt).toLocaleTimeString('en-IN', {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -452,7 +604,7 @@ export function AdminDashboardPage() {
               ))
             )}
           </div>
-        </div>
+        </AdminSectionCard>
       </div>
     </div>
   );

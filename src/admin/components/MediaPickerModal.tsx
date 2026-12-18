@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { X, Upload, Check, Loader2, Image as ImageIcon } from 'lucide-react';
+import { Upload, Check, Loader2, Image as ImageIcon } from 'lucide-react';
 import { apiRequest } from '../adminApi';
+import {
+  AdminModal,
+  AdminSearchBar,
+  AdminBadge,
+  adminBtnPrimaryCls,
+} from './AdminUI';
 
 export interface MediaRecord {
   _id: string;
@@ -93,114 +99,96 @@ export function MediaPickerModal({
     }
   };
 
-  if (!open) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C2733]/70 p-4"
+    <AdminModal
+      open={open}
+      onClose={onClose}
+      eyebrow="Grace SRK Media Library"
+      title={title}
+      maxWidthClass="max-w-4xl"
     >
-      <div className="bg-white border border-[#E2E8EF] w-full max-w-4xl max-h-[86vh] flex flex-col shadow-2xl">
-        <div className="px-6 py-4 border-b border-[#E2E8EF] flex items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-              Grace SRK Media Library
-            </p>
-            <h3 className="admin-section-heading text-xl text-[#1C2733]">{title}</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 text-[#55565A] hover:text-[#1C2733] cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+      <div className="px-6 py-3.5 bg-[#F4F7FB] border-b border-[#E4EAF1] flex flex-wrap items-center justify-between gap-3">
+        <AdminSearchBar
+          value={search}
+          onChange={setSearch}
+          onSearch={loadMedia}
+          placeholder="Search image filename or alt text..."
+          buttonLabel="Filter"
+          className="flex-1 min-w-[220px] max-w-md"
+        />
+
+        <label className={adminBtnPrimaryCls}>
+          {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+          <span>{uploading ? 'Uploading...' : multiple ? 'Upload Image(s)' : 'Upload New Image'}</span>
+          <input
+            type="file"
+            multiple={multiple}
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            onChange={handleUpload}
+            disabled={uploading}
+            className="hidden"
+          />
+        </label>
+      </div>
+
+      {error && (
+        <div className="mx-6 mt-4 rounded-xl px-4 py-3 bg-[#DC4C4C]/8 border border-[#DC4C4C]/30 text-[13px] text-[#992222]">
+          {error}
         </div>
+      )}
 
-        <div className="px-6 py-3 bg-[#F7F9FB] border-b border-[#E2E8EF] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && loadMedia()}
-              placeholder="Search image filename or alt text..."
-              className="w-full max-w-xs px-3 py-2 bg-white border border-[#D4DDE7] text-[13px] rounded-[2px]"
-            />
-            <button
-              type="button"
-              onClick={loadMedia}
-              className="px-3 py-2 bg-white border border-[#D4DDE7] text-[13px] font-medium text-[#1C2733] rounded-[2px] cursor-pointer"
-            >
-              Filter
-            </button>
+      <div className="p-6">
+        {loading ? (
+          <div className="py-16 flex flex-col items-center gap-3 text-[#708198] text-[13px]">
+            <Loader2 className="w-6 h-6 animate-spin text-[#1677C8]" />
+            <span>Loading media library...</span>
           </div>
-
-          <label className="inline-flex items-center gap-2 px-4 py-2 bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold rounded-[2px] cursor-pointer">
-            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            <span>{uploading ? 'Uploading...' : multiple ? 'Upload Image(s)' : 'Upload New Image'}</span>
-            <input
-              type="file"
-              multiple={multiple}
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              onChange={handleUpload}
-              disabled={uploading}
-              className="hidden"
-            />
-          </label>
-        </div>
-
-        {error && (
-          <div className="mx-6 mt-4 p-3 bg-red-50 border border-red-200 text-[13px] text-red-800">
-            {error}
+        ) : items.length === 0 ? (
+          <div className="py-16 text-center space-y-2.5 text-[#708198]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F4F7FB] border border-[#E4EAF1]">
+              <ImageIcon className="w-5 h-5 text-[#1677C8]" />
+            </div>
+            <p className="text-[14px] font-medium text-[#172B42]">No images match your filter</p>
+            <p className="text-[12.5px]">Upload a new image above or clear your search query.</p>
           </div>
-        )}
-
-        <div className="p-6 overflow-y-auto flex-1">
-          {loading ? (
-            <div className="py-16 text-center text-[#55565A] text-[14px]">
-              Loading media library...
-            </div>
-          ) : items.length === 0 ? (
-            <div className="py-16 text-center space-y-2 text-[#55565A]">
-              <ImageIcon className="w-8 h-8 mx-auto text-[#1264A0]/60" />
-              <p className="text-[14px]">No images found. Upload one above.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-              {items.map((item) => (
-                <button
-                  key={item._id}
-                  type="button"
-                  onClick={() => {
-                    onSelect(item);
-                    onClose();
-                  }}
-                  className="group text-left border border-[#E2E8EF] hover:border-[#1264A0] bg-white overflow-hidden transition-colors cursor-pointer"
-                >
-                  <div className="relative aspect-[16/10] bg-[#F7F9FB] overflow-hidden">
-                    <img
-                      src={item.url}
-                      alt={item.altText || item.originalName}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <span className="absolute top-2 right-2 w-6 h-6 bg-[#1264A0] text-white hidden group-hover:flex items-center justify-center">
-                      <Check className="w-3.5 h-3.5" />
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {items.map((item) => (
+              <button
+                key={item._id}
+                type="button"
+                onClick={() => {
+                  onSelect(item);
+                  onClose();
+                }}
+                className="group text-left rounded-2xl border border-[#E4EAF1] hover:border-[#1677C8] bg-white overflow-hidden shadow-xs hover:shadow-[0_12px_26px_-14px_rgba(22,119,200,0.35)] transition-all cursor-pointer"
+              >
+                <div className="relative aspect-[16/10] bg-[#F4F7FB] overflow-hidden">
+                  <img
+                    src={item.url}
+                    alt={item.altText || item.originalName}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#1677C8] text-white hidden group-hover:flex items-center justify-center shadow-md">
+                    <Check className="w-4 h-4" />
+                  </span>
+                </div>
+                <div className="p-3 space-y-1">
+                  <p className="text-[12px] font-semibold text-[#172B42] truncate">
+                    {item.originalName}
+                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <AdminBadge variant="neutral">{item.category}</AdminBadge>
+                    <span className="admin-num text-[10.5px] text-[#708198]">
+                      {Math.round(item.sizeBytes / 1024)} KB
                     </span>
                   </div>
-                  <div className="p-2.5">
-                    <p className="text-[12px] font-medium text-[#1C2733] truncate">
-                      {item.originalName}
-                    </p>
-                    <p className="text-[11px] text-[#55565A] truncate">{item.category}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-    </div>
+    </AdminModal>
   );
 }

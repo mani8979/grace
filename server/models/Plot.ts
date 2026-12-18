@@ -37,6 +37,8 @@ export interface IPlot extends Document {
   anchorCentroid: number[] | null;
   render3D?: Record<string, unknown>;
   imageUrl?: string | null;
+  offerTag: string;
+  offerDetails: string;
   description: string;
   notes: string;
   isArchived: boolean;
@@ -122,6 +124,8 @@ const PlotSchema = new Schema<IPlot>(
     anchorCentroid: { type: [Number], default: null },
     render3D: { type: Schema.Types.Mixed, default: undefined },
     imageUrl: { type: String, trim: true, default: null },
+    offerTag: { type: String, trim: true, maxlength: 60, default: '' },
+    offerDetails: { type: String, trim: true, maxlength: 600, default: '' },
     description: { type: String, trim: true, default: '' },
     notes: { type: String, trim: true, default: '' },
     isArchived: { type: Boolean, default: false, index: true },

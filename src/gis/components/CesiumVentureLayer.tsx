@@ -74,6 +74,20 @@ function createOrientedQuaternion(
   return Transforms.headingPitchRollQuaternion(positionCartesian, hpr);
 }
 
+function resolvePlotOfferLabel(plot: GisPlot, isSelected: boolean) {
+  const offerTag = String(plot.offerTag || '').trim();
+  const offerDetails = String(plot.offerDetails || '').trim();
+  const hasOffer = Boolean(offerTag || offerDetails);
+  const rawBadge = offerTag || 'Offer';
+  const compactBadge = rawBadge.length > 16 ? `${rawBadge.slice(0, 15)}…` : rawBadge;
+  const text = isSelected
+    ? `${plot.plotNumber}${hasOffer ? ` ★ ${compactBadge}` : ''}\n${plot.areaSqYards} Sq.Yds`
+    : hasOffer
+    ? `${plot.plotNumber}\n★ ${compactBadge}`
+    : plot.plotNumber;
+  return { hasOffer, text };
+}
+
 function resolvePlotVisualColors(
   plot: GisPlot,
   { isSelected, isHovered, isMatched }: { isSelected: boolean; isHovered: boolean; isMatched: boolean }
@@ -81,19 +95,21 @@ function resolvePlotVisualColors(
   const baseHex = isSelected
     ? PLOT_STATUS_COLORS.selected
     : PLOT_STATUS_COLORS[plot.status] || PLOT_STATUS_COLORS.available;
+  const hasOffer = Boolean((plot.offerTag && plot.offerTag.trim()) || (plot.offerDetails && plot.offerDetails.trim()));
 
   let fillColor = Color.fromCssColorString(baseHex);
   if (isHovered && !isSelected) {
     fillColor = fillColor.brighten(0.18, new Color());
   }
   const fillAlpha = !isMatched ? 0.28 : isSelected ? 0.98 : isHovered ? 0.96 : 0.94;
-  const wallHex = isSelected ? '#2563eb' : isHovered ? '#ffffff' : '#ece7dc';
+  const wallHex = isSelected ? '#2563eb' : isHovered ? '#ffffff' : hasOffer ? '#f59e0b' : '#ece7dc';
   const wallColor = Color.fromCssColorString(wallHex).withAlpha(!isMatched ? 0.45 : 1.0);
   const wallOutlineColor = Color.fromCssColorString(
-    isSelected ? '#93c5fd' : isHovered ? '#0f172a' : '#64748b'
+    isSelected ? '#93c5fd' : isHovered ? '#0f172a' : hasOffer ? '#b45309' : '#64748b'
   );
 
   return {
+    hasOffer,
     washColor: fillColor.withAlpha(fillAlpha),
     soilAlpha: !isMatched ? 0.42 : 1.0,
     wallColor,
@@ -509,19 +525,22 @@ export default function CesiumVentureLayer({
       });
 
       const [cx, cz] = plot.centroid || [0, 0];
+      const lblInfo = resolvePlotOfferLabel(plot, false);
       const lblEnt = viewer.entities.add({
         id: `cesium-plot-lbl-${plot.plotNumber}`,
         properties: { plotNumber: plot.plotNumber },
         position: localXZToWGS84Cartesian(cx, cz, groundBaseElev + labelH + 0.55, enu, bearingDeg),
         label: {
-          text: plot.plotNumber,
+          text: lblInfo.text,
           font: '700 11px Inter, sans-serif',
-          fillColor: Color.WHITE,
-          outlineColor: Color.fromCssColorString('#0f172a'),
+          fillColor: lblInfo.hasOffer ? Color.fromCssColorString('#fef3c7') : Color.WHITE,
+          outlineColor: Color.fromCssColorString(lblInfo.hasOffer ? '#78350f' : '#0f172a'),
           outlineWidth: 3.5,
           style: LabelStyle.FILL_AND_OUTLINE,
           showBackground: true,
-          backgroundColor: Color.fromCssColorString('#0f172a').withAlpha(0.75),
+          backgroundColor: Color.fromCssColorString(
+            lblInfo.hasOffer ? '#92400e' : '#0f172a'
+          ).withAlpha(lblInfo.hasOffer ? 0.9 : 0.75),
           backgroundPadding: new Cartesian2(6, 3),
           verticalOrigin: VerticalOrigin.BOTTOM,
           eyeOffset: new Cartesian3(0, 0.25, -1.2),
@@ -595,16 +614,21 @@ export default function CesiumVentureLayer({
       item.wallEnt.polygon.material.color.setValue(vis.wallColor);
       item.wallEnt.polygon.outlineColor.setValue(vis.wallOutlineColor);
 
-      item.lblEnt.label.text.setValue(
-        isSelected ? `${plot.plotNumber}\n${plot.areaSqYards} Sq.Yds` : plot.plotNumber
-      );
+      const lblInfo = resolvePlotOfferLabel(plot, isSelected);
+      item.lblEnt.label.text.setValue(lblInfo.text);
       item.lblEnt.label.font.setValue(
         isSelected ? '800 13px Inter, sans-serif' : '700 11px Inter, sans-serif'
       );
+      item.lblEnt.label.fillColor.setValue(
+        lblInfo.hasOffer && !isSelected ? Color.fromCssColorString('#fef3c7') : Color.WHITE
+      );
+      item.lblEnt.label.outlineColor.setValue(
+        Color.fromCssColorString(lblInfo.hasOffer && !isSelected ? '#78350f' : '#0f172a')
+      );
       item.lblEnt.label.backgroundColor.setValue(
-        Color.fromCssColorString(isSelected ? '#1264A0' : '#0f172a').withAlpha(
-          isSelected ? 0.94 : 0.74
-        )
+        Color.fromCssColorString(
+          isSelected ? '#1264A0' : lblInfo.hasOffer ? '#92400e' : '#0f172a'
+        ).withAlpha(isSelected ? 0.94 : lblInfo.hasOffer ? 0.9 : 0.74)
       );
     }
 
