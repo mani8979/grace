@@ -390,6 +390,36 @@
   border-radius: 9999px;
 }
 
+@media (min-width: 1024px) {
+  .offer-plots-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(18, 100, 160, 0.45) #e6f2fc;
+  }
+  .offer-plots-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .offer-plots-scroll::-webkit-scrollbar-track {
+    background: #e6f2fc;
+    border-radius: 9999px;
+  }
+  .offer-plots-scroll::-webkit-scrollbar-thumb {
+    background: rgba(18, 100, 160, 0.45);
+    border-radius: 9999px;
+  }
+  .offer-plots-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(18, 100, 160, 0.75);
+  }
+}
+@media (max-width: 1023px) {
+  .offer-plots-scroll {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .offer-plots-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* =========================================================
    CESIUM 3D GLOBE FULL-VIEWPORT SIZING & UI POLISH
    ========================================================= */
@@ -530,6 +560,20 @@ html.lenis body {
   will-change: transform;
 }
 
+@keyframes offerCloudFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.offer-cloud-float {
+  animation: offerCloudFloat 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-sunrise-scale,
   .hero-brand-reveal,
@@ -537,6 +581,7 @@ html.lenis body {
   .hero-ambient-sky-drift,
   .hero-ambient-mist-a,
   .hero-ambient-mist-b,
+  .offer-cloud-float,
   .gallery-deck-card,
   .gallery-deck-photo {
     animation: none !important;

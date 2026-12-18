@@ -162,28 +162,138 @@ export function AboutPage() {
 
   return (
     <div>
-      {/* Leadership / Founder Profile with Full-Width Coastal Background */}
-      <section className="relative overflow-hidden border-b border-[#E2E8EF] bg-[#0E243B] py-14 sm:py-18 lg:py-22">
-        <img
-          src={about?.leadershipBgImage || aboutDefaults.leadershipBgImage}
-          alt=""
-          aria-hidden="true"
-          width={1280}
-          height={720}
-          fetchPriority="high"
-          decoding="async"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[58%_center] sm:object-center"
-        />
+      {/* 1. Opening About Grace SRK Intro & Company Matter (above Leadership) */}
+      <section className="relative border-b border-[#E2E8EF] bg-white py-14 sm:py-18 lg:py-20">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B1F3A]/15 via-transparent to-[#0B1F3A]/25"
+          className="pointer-events-none absolute top-0 right-0 h-72 w-72 rounded-full bg-[#EAF4FD]/70 blur-3xl"
         />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="lg:col-span-7 space-y-5">
+              <ScrollReveal>
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                      {about?.eyebrow || aboutDefaults.eyebrow || 'About Grace SRK'}
+                    </p>
+                  </div>
+
+                  <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
+                    {about?.headline ||
+                      aboutDefaults.headline ||
+                      'Developing Land With Vision and Purpose.'}
+                  </h1>
+
+                  <div className="brand-rule-pair w-20" aria-hidden="true">
+                    <span />
+                    <span />
+                  </div>
+
+                  <div className="space-y-4 text-[15.5px] leading-[1.78] text-[#2D3748]">
+                    <p>{about?.introParagraph || aboutDefaults.introParagraph}</p>
+                    <p>{about?.secondaryParagraph || aboutDefaults.secondaryParagraph}</p>
+                    <p>
+                      From corridor assessment and survey boundary demarcation to paved internal
+                      avenues, open spaces, and guided site walkthroughs, Grace SRK Builders &amp;
+                      Developers builds residential layouts across Visakhapatnam designed for
+                      lasting clarity and everyday livability.
+                    </p>
+                  </div>
+                </div>
+              </ScrollReveal>
+            </div>
+
+            <div className="lg:col-span-5">
+              <ScrollReveal delay={0.08}>
+                <div className="space-y-5">
+                  {/* Official Brand Logo Showcase at Top-Right */}
+                  <div className="rounded-2xl border border-[#E2E8EF] bg-white px-6 py-6 flex items-center justify-center shadow-xs">
+                    <ResponsivePicture
+                      src="/brand/logo-stacked.png"
+                      alt="Grace SRK Builders & Developers Official Logo"
+                      sizes="(max-width: 640px) 220px, 260px"
+                      width={1394}
+                      height={1211}
+                      loading="eager"
+                      fetchPriority="high"
+                      className="h-32 sm:h-36 w-auto object-contain"
+                    />
+                  </div>
+
+                  <div className="rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] p-6 sm:p-7 shadow-xs space-y-4">
+                    <div className="border-b border-[#E2E8EF] pb-3.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                        Grace SRK Pillars
+                      </p>
+                      <h2 className="mt-1 font-heading text-xl font-bold text-[#1C2733]">
+                        Built Around Survey Discipline &amp; Buyer Clarity
+                      </h2>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#1264A0]/15 bg-white text-[#1264A0]">
+                          <MapPin className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="font-heading text-[14px] font-semibold text-[#1C2733]">
+                            Visakhapatnam Corridor Focus
+                          </p>
+                          <p className="mt-0.5 text-[13px] leading-relaxed text-[#55565A]">
+                            Thoughtfully chosen residential parcels across coastal and suburban Vizag
+                            growth belts.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#1264A0]/15 bg-white text-[#1264A0]">
+                          <Compass className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="font-heading text-[14px] font-semibold text-[#1C2733]">
+                            Site-First Layout Engineering
+                          </p>
+                          <p className="mt-0.5 text-[13px] leading-relaxed text-[#55565A]">
+                            Clear internal road widths, survey-verified dimensions, drainage grading,
+                            and organized block planning.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#1264A0]/15 bg-white text-[#1264A0]">
+                          <ShieldCheck className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="font-heading text-[14px] font-semibold text-[#1C2733]">
+                            Factual Documentation &amp; Support
+                          </p>
+                          <p className="mt-0.5 text-[13px] leading-relaxed text-[#55565A]">
+                            Transparent plot availability, accurate dimensions, and direct personal
+                            site visits with our Visakhapatnam team.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ScrollReveal>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Leadership / Founder Profile (Clean Light Surface, No Background Image) */}
+      <section className="relative border-b border-[#E2E8EF] bg-[#F7F9FB] py-14 sm:py-18 lg:py-20">
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left: Portrait Card */}
             <div className="lg:col-span-5">
               <ScrollReveal clipImage>
-                <figure className="mx-auto max-w-md lg:max-w-none overflow-hidden rounded-2xl border border-white/85 bg-white shadow-[0_24px_60px_-16px_rgba(11,31,58,0.42)]">
+                <figure className="mx-auto max-w-md lg:max-w-none overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-[0_18px_45px_-16px_rgba(11,31,58,0.16)]">
                   <div className="aspect-[3/4] overflow-hidden bg-[#EEF2F6]">
                     <img
                       src={about?.leadershipPortraitImage || aboutDefaults.leadershipPortraitImage}
@@ -217,7 +327,7 @@ export function AboutPage() {
             {/* Right: Editorial Biography & Message */}
             <div className="lg:col-span-7">
               <ScrollReveal delay={0.08}>
-                <div className="rounded-2xl border border-white/80 bg-white/86 backdrop-blur-md p-6 sm:p-8 lg:p-9 shadow-[0_24px_60px_-18px_rgba(11,31,58,0.34)] space-y-5">
+                <div className="rounded-2xl border border-[#E2E8EF] bg-white p-6 sm:p-8 lg:p-9 shadow-[0_18px_45px_-18px_rgba(11,31,58,0.14)] space-y-5">
                   <div className="flex items-center gap-3">
                     <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
                     <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
@@ -226,9 +336,9 @@ export function AboutPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.15]">
+                    <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.15]">
                       {about?.leadershipHeading || aboutDefaults.leadershipHeading}
-                    </h1>
+                    </h2>
                     <p className="text-[14px] font-medium text-[#1264A0]">
                       {about?.leadershipOrganization || aboutDefaults.leadershipOrganization}
                     </p>

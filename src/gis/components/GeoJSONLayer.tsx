@@ -164,18 +164,37 @@ export default function GeoJSONLayer({
 
   const onSelectPlotRef = useRef(onSelectPlot);
   const onHoverPlotRef = useRef(onHoverPlot);
+  const latestDataRef = useRef({
+    plots,
+    anchoredLayoutGeoJSON,
+    selectedPlotNumber,
+    hoveredPlotNumber,
+    matchingPlotSet,
+    isFilterActive,
+    dragPreviewDelta,
+  });
   onSelectPlotRef.current = onSelectPlot;
   onHoverPlotRef.current = onHoverPlot;
+  latestDataRef.current = {
+    plots,
+    anchoredLayoutGeoJSON,
+    selectedPlotNumber,
+    hoveredPlotNumber,
+    matchingPlotSet,
+    isFilterActive,
+    dragPreviewDelta,
+  };
 
   useEffect(() => {
     if (!map || styleVersion === 0) return;
 
     const safeAdd = () => {
       try {
+        const latest = latestDataRef.current;
         if (!map.getSource('venture-layout-src')) {
           map.addSource('venture-layout-src', {
             type: 'geojson',
-            data: anchoredLayoutGeoJSON || { type: 'FeatureCollection', features: [] },
+            data: latest.anchoredLayoutGeoJSON || { type: 'FeatureCollection', features: [] },
           });
         }
 
@@ -269,12 +288,14 @@ export default function GeoJSONLayer({
           });
         }
 
+        const latestPlots = latestDataRef.current;
         const { polygonsFC, labelsFC } = buildPlotsFeatureCollections(
-          plots,
-          selectedPlotNumber,
-          hoveredPlotNumber,
-          matchingPlotSet,
-          isFilterActive
+          latestPlots.plots,
+          latestPlots.selectedPlotNumber,
+          latestPlots.hoveredPlotNumber,
+          latestPlots.matchingPlotSet,
+          latestPlots.isFilterActive,
+          latestPlots.dragPreviewDelta
         );
 
         if (!map.getSource('venture-plots-src')) {

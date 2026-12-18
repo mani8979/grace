@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Tag } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from './ResponsivePicture';
+import { CloudOfferTag } from './CloudOfferTag';
 
 interface LandShowcaseItem {
   id: string;
@@ -47,10 +48,19 @@ export function LandMarqueeShowcase() {
         const locationLabel = property.location || property.corridorFilter || 'Visakhapatnam, AP';
         const subtitle = [locationLabel, property.category].filter(Boolean).join(' · ');
         const tag = property.developmentStatus || property.status || 'Planned Layout';
-        const fallbackImg = property.gallery?.find((g) => g.src)?.src || '/images/hero-plotted-layout.jpg';
-        const offerTag =
-          (property.offerTag || '').trim() ||
-          (property.offerDetails?.trim() ? 'Special Offer' : '');
+        const fallbackImg =
+          property.gallery?.find((g) => g.src)?.src || '/images/hero-plotted-layout.jpg';
+        const hasLandOffer = Boolean(
+          (property.offerTag || '').trim() || (property.offerDetails || '').trim()
+        );
+        const plotOfferCount = (property.plots || []).filter((pl) =>
+          Boolean((pl.offerTag || '').trim() || (pl.offerDetails || '').trim())
+        ).length;
+        const offerTag = hasLandOffer
+          ? (property.offerTag || '').trim() || 'Offer'
+          : plotOfferCount > 0
+            ? `${plotOfferCount} Plot ${plotOfferCount === 1 ? 'Offer' : 'Offers'}`
+            : '';
         return {
           id: property.id || property.slug || `land-${idx}`,
           code: String(idx + 1).padStart(2, '0'),
@@ -183,7 +193,7 @@ export function LandMarqueeShowcase() {
       className="relative bg-white pt-14 pb-40 sm:pt-20 sm:pb-44 lg:pt-20 lg:pb-36"
     >
       <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10">
-        {/* Side Headings Column (always visible; never disappears or traps scroll) */}
+        {/* Side Headings Column (clean layout preserved without clutter on top) */}
         <div className="flex w-full shrink-0 flex-col justify-center gap-3.5 lg:w-[34%] lg:pr-4 xl:w-[32%]">
           <div className="flex items-center gap-3">
             <span className="h-[2px] w-6 bg-[#20B7D5]" aria-hidden="true" />
@@ -226,7 +236,7 @@ export function LandMarqueeShowcase() {
                       key={item.id}
                       type="button"
                       onClick={() => scrollToIndex(idx)}
-                      className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold tracking-wide transition ${
+                      className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold tracking-wide transition cursor-pointer ${
                         isActive
                           ? 'border-[#1264A0] bg-[#1264A0] text-white shadow-sm'
                           : 'border-[#E2E8EF] bg-[#F7F9FB] text-[#55565A] hover:border-[#1264A0]/40 hover:text-[#1264A0]'
@@ -324,10 +334,7 @@ export function LandMarqueeShowcase() {
                       {item.code} · {item.tag}
                     </span>
                     {item.offerTag && (
-                      <span className="inline-flex max-w-[52%] items-center gap-1 rounded-full border border-amber-300 bg-amber-50/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-amber-900 shadow-sm sm:px-3 sm:text-[11px]">
-                        <Tag className="h-3 w-3 shrink-0 text-amber-700" />
-                        <span className="truncate">{item.offerTag}</span>
-                      </span>
+                      <CloudOfferTag label={item.offerTag} size="sm" className="max-w-[54%]" />
                     )}
                   </div>
 

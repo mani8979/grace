@@ -46,6 +46,7 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(!isAdminRoute);
   const [error, setError] = useState<string | null>(null);
   const hasFetchedRef = useRef(false);
+  const prevWasAdminRef = useRef(isAdminRoute);
 
   const refreshSiteData = useCallback(async (forceFresh?: unknown) => {
     hasFetchedRef.current = true;
@@ -70,8 +71,11 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isAdminRoute && !hasFetchedRef.current) {
-      void refreshSiteData();
+    const cameFromAdmin = prevWasAdminRef.current && !isAdminRoute;
+    prevWasAdminRef.current = isAdminRoute;
+
+    if (!isAdminRoute && (!hasFetchedRef.current || cameFromAdmin)) {
+      void refreshSiteData(cameFromAdmin);
     } else if (isAdminRoute && loading) {
       setLoading(false);
     }

@@ -115,7 +115,9 @@ export default defineConfig(({ command }) => {
             (dep) =>
               !dep.includes('gis-cesium') &&
               !dep.includes('gis-maplibre') &&
+              !dep.includes('gis-turf') &&
               !dep.includes('CesiumGlobe') &&
+              !dep.includes('MapLibreMap') &&
               !dep.includes('HomeEarthViewport') &&
               !dep.includes('VenturePlotExplorer') &&
               !dep.includes('maplibre-gl-worker')
@@ -129,8 +131,12 @@ export default defineConfig(({ command }) => {
               return 'react-vendor';
             }
             if (normalized.includes('/node_modules/cesium/')) return 'gis-cesium';
-            if (normalized.includes('/node_modules/maplibre-gl/') || normalized.includes('/node_modules/@turf/')) {
-              return 'gis-maplibre';
+            if (normalized.includes('/node_modules/maplibre-gl/')) return 'gis-maplibre';
+            if (
+              normalized.includes('/node_modules/@turf/') ||
+              normalized.includes('/node_modules/jsts/')
+            ) {
+              return 'gis-turf';
             }
             if (normalized.includes('/node_modules/gsap/') || normalized.includes('/node_modules/lenis/')) {
               return 'gsap-vendor';

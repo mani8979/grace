@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, Compass, MapPin, Tag } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Compass, MapPin } from 'lucide-react';
 import type { PropertyProject } from '../../data/projects';
 import { ResponsivePicture } from '../ResponsivePicture';
+import { CloudOfferTag } from '../CloudOfferTag';
 
 interface PropertyPortfolioGalleryProps {
   properties: PropertyProject[];
@@ -652,10 +653,9 @@ export function PropertyPortfolioGallery({
                     {prop.status}
                   </span>
                   {offerBadge && (
-                    <span className="absolute top-3 right-3 inline-flex max-w-[56%] items-center gap-1 rounded-full border border-amber-300 bg-amber-50/95 px-2.5 py-0.5 font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-amber-900 shadow-sm">
-                      <Tag className="h-3 w-3 shrink-0 text-amber-700" />
-                      <span className="truncate">{offerBadge}</span>
-                    </span>
+                    <div className="absolute top-2.5 right-2.5 z-20 max-w-[58%]">
+                      <CloudOfferTag label={offerBadge} size="sm" />
+                    </div>
                   )}
 
                   <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
@@ -849,10 +849,9 @@ export function PropertyPortfolioGallery({
                     {prop.status}
                   </span>
                   {offerBadge && (
-                    <span className="absolute top-3 right-3 inline-flex max-w-[58%] items-center gap-1 rounded-full border border-amber-300 bg-amber-50/95 px-2.5 py-0.5 font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-amber-900 shadow-sm">
-                      <Tag className="h-3 w-3 shrink-0 text-amber-700" />
-                      <span className="truncate">{offerBadge}</span>
-                    </span>
+                    <div className="absolute top-2.5 right-2.5 z-20 max-w-[58%]">
+                      <CloudOfferTag label={offerBadge} size="sm" />
+                    </div>
                   )}
                 </div>
 

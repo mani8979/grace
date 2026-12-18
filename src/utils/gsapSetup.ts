@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger, SplitText } from 'gsap/all';
+export { prefersReducedMotion } from './motionPrefs';
 
 let registered = false;
 
@@ -9,9 +10,4 @@ export function ensureGsapPlugins() {
     ScrollTrigger.config({ ignoreMobileResize: true });
     registered = true;
   }
-}
-
-export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

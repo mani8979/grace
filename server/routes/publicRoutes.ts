@@ -78,11 +78,7 @@ router.get(
       })
     );
 
-    setPublicCacheHeaders(res, 0, 30, 120);
-    res.setHeader(
-      'Cache-Control',
-      'public, max-age=0, must-revalidate, s-maxage=30, stale-while-revalidate=120'
-    );
+    setPublicCacheHeaders(res, 0, 5, 15);
     res.json({
       properties: serializedProperties,
       settings: mergeWebsiteSettings(settings as Record<string, unknown> | null),
@@ -154,7 +150,7 @@ router.get(
       byProp.get(pid)!.push(pl);
     }
 
-    setPublicCacheHeaders(res, 0, 60, 180);
+    setPublicCacheHeaders(res, 0, 5, 15);
     res.json({
       properties: props.map((p) =>
         serializePublicProperty(p, byProp.get(String(p._id)) || [], {
@@ -189,7 +185,7 @@ router.get(
       .sort({ plotNumber: 1 })
       .lean();
 
-    setPublicCacheHeaders(res, 0, 60, 180);
+    setPublicCacheHeaders(res, 0, 5, 15);
     res.json({
       property: serializePublicProperty(prop, plots, { includeGisGeometry: false }),
     });
@@ -246,7 +242,26 @@ router.get(
       return;
     }
 
-    const upstream = await fetch(prop.brochureUrl);
+    let parsedBrochureUrl: URL;
+    try {
+      parsedBrochureUrl = new URL(prop.brochureUrl);
+    } catch {
+      res.status(400).json({ error: 'Invalid brochure URL.' });
+      return;
+    }
+    const host = parsedBrochureUrl.hostname.toLowerCase();
+    const isPrivateOrLocal =
+      host === 'localhost' ||
+      host === '0.0.0.0' ||
+      host.endsWith('.local') ||
+      host === '[::1]' ||
+      /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+    if (isPrivateOrLocal) {
+      res.status(400).json({ error: 'Invalid remote brochure host.' });
+      return;
+    }
+
+    const upstream = await fetch(parsedBrochureUrl.toString());
     if (!upstream.ok) {
       res.status(502).json({ error: 'Unable to retrieve brochure file.' });
       return;
@@ -278,7 +293,7 @@ router.get(
 
     const serialized = serializePublicProperty(prop, plots, { includeGisGeometry: true });
 
-    setPublicCacheHeaders(res, 0, 120, 300);
+    setPublicCacheHeaders(res, 0, 5, 15);
     res.json({
       gis: {
         propertyId: serialized.id,

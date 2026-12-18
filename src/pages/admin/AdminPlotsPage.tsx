@@ -23,13 +23,17 @@ import {
   GeoAnchor,
   GisPlot,
   LocalBounds,
+  ParsedVentureLayout,
   PlotStatusKey,
   VentureAmenity,
   VenturePark,
   VentureRoad,
 } from '../../gis/types';
 import { getStatusMeta } from '../../gis/utils/formatters';
-import { parseVentureGeoJSON } from '../../gis/utils/geojsonNormalizer';
+import {
+  parseCoordinatePairInput,
+  parseSingleCoordinate,
+} from '../../gis/utils/coordinateParser';
 import { usePageMeta } from '../../utils/usePageMeta';
 import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import {
@@ -51,32 +55,7 @@ import {
   adminSubCardCls,
 } from '../../admin/components/AdminUI';
 
-function parseCoordinatePairInput(
-  rawValue: string,
-  fallbackOther: string,
-  isLatField: boolean
-): { lat: string; lng: string; didSplit: boolean } {
-  const cleaned = rawValue.trim();
-  const multiMatch = cleaned.match(
-    /^\s*([-+]?\d+(?:\.\d+)?)\s*[°]?\s*[NSns]?\s*[,;\s]+\s*([-+]?\d+(?:\.\d+)?)\s*[°]?\s*[EWew]?\s*$/
-  );
-  if (multiMatch) {
-    return {
-      lat: multiMatch[1],
-      lng: multiMatch[2],
-      didSplit: true,
-    };
-  }
-  return isLatField
-    ? { lat: rawValue, lng: fallbackOther, didSplit: false }
-    : { lat: fallbackOther, lng: rawValue, didSplit: false };
-}
-
-function parseSingleCoordinate(raw: string): number {
-  const match = raw.trim().match(/[-+]?\d+(?:\.\d+)?/);
-  return match ? Number(match[0]) : NaN;
-}
-
+// Coordinate parsing lives in ../../gis/utils/coordinateParser.ts
 function formatCoord6(val: unknown, fallback: number): string {
   const num = Number(val);
   return Number.isFinite(num) ? num.toFixed(6) : fallback.toFixed(6);
@@ -184,14 +163,16 @@ export function AdminPlotsPage() {
   const [saving, setSaving] = useState(false);
   const [importingLayout, setImportingLayout] = useState(false);
   const [pendingLayoutImport, setPendingLayoutImport] = useState<{
-    parsed: ReturnType<typeof parseVentureGeoJSON>;
+    parsed: ParsedVentureLayout;
     sourceLabel: string;
   } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [anchorLat, setAnchorLat] = useState(VIZAG_DEFAULT_ANCHOR.lat.toFixed(6));
   const [anchorLng, setAnchorLng] = useState(VIZAG_DEFAULT_ANCHOR.lng.toFixed(6));
+  const [savingAnchor, setSavingAnchor] = useState(false);
   const [anchorFocusSeq, setAnchorFocusSeq] = useState(0);
+  const anchorSaveSeqRef = useRef(0);
   const geoFileRef = useRef<HTMLInputElement | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -347,22 +328,28 @@ export function AdminPlotsPage() {
     options: { focusMap?: boolean; refreshPlots?: boolean } = {}
   ) => {
     const { focusMap = false, refreshPlots = false } = options;
+    const reqSeq = ++anchorSaveSeqRef.current;
+    setSavingAnchor(true);
+    setFeedback(null);
     try {
       const res = await apiRequest<{ property: ParentPropertyInfo; message: string }>(
         `/api/admin/properties/${propertyId}/venture-anchor`,
         {
           method: 'PUT',
           body: JSON.stringify({
-            lat: next.lat,
-            lng: next.lng,
+            lat: Number(next.lat.toFixed(6)),
+            lng: Number(next.lng.toFixed(6)),
             bearingDeg: 0,
             label: parentProperty?.title || currentAnchor.label,
           }),
         }
       );
+      if (reqSeq !== anchorSaveSeqRef.current) return;
+      const savedLat = Number(res.property?.ventureGeo?.anchor?.lat ?? next.lat);
+      const savedLng = Number(res.property?.ventureGeo?.anchor?.lng ?? next.lng);
       setParentProperty(res.property);
-      setAnchorLat(formatCoord6(next.lat, VIZAG_DEFAULT_ANCHOR.lat));
-      setAnchorLng(formatCoord6(next.lng, VIZAG_DEFAULT_ANCHOR.lng));
+      setAnchorLat(formatCoord6(savedLat, VIZAG_DEFAULT_ANCHOR.lat));
+      setAnchorLng(formatCoord6(savedLng, VIZAG_DEFAULT_ANCHOR.lng));
       if (focusMap) {
         setShowGisExplorer(true);
         setAnchorFocusSeq((n) => n + 1);
@@ -370,19 +357,29 @@ export function AdminPlotsPage() {
       if (refreshPlots) {
         await loadData();
       }
-      setFeedback({ type: 'ok', text: res.message });
+      if (reqSeq === anchorSaveSeqRef.current) {
+        setFeedback({ type: 'ok', text: res.message });
+      }
     } catch (err) {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Unable to save GIS anchor coordinates.',
-      });
+      if (reqSeq === anchorSaveSeqRef.current) {
+        setFeedback({
+          type: 'err',
+          text: err instanceof Error ? err.message : 'Unable to save GIS anchor coordinates.',
+        });
+      }
+    } finally {
+      if (reqSeq === anchorSaveSeqRef.current) {
+        setSavingAnchor(false);
+      }
     }
   };
 
   const handleApplyAnchorForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    const lat = parseSingleCoordinate(anchorLat);
-    const lng = parseSingleCoordinate(anchorLng);
+    if (savingAnchor) return;
+    setFeedback(null);
+    const lat = parseSingleCoordinate(anchorLat, 'lat');
+    const lng = parseSingleCoordinate(anchorLng, 'lng');
     if (
       !Number.isFinite(lat) ||
       !Number.isFinite(lng) ||
@@ -391,16 +388,28 @@ export function AdminPlotsPage() {
       lng < -180 ||
       lng > 180
     ) {
-      setFeedback({ type: 'err', text: 'Enter valid latitude (-85..85) and longitude (-180..180).' });
+      setFeedback({
+        type: 'err',
+        text: 'Enter valid Latitude (-85 to 85) and Longitude (-180 to 180), DMS, or a Google Maps link.',
+      });
       return;
     }
-    await persistAnchorToDb({ lat, lng }, { focusMap: true, refreshPlots: true });
+    const cleanLat = Number(lat.toFixed(6));
+    const cleanLng = Number(lng.toFixed(6));
+    setAnchorLat(cleanLat.toFixed(6));
+    setAnchorLng(cleanLng.toFixed(6));
+    await persistAnchorToDb({ lat: cleanLat, lng: cleanLng }, { focusMap: true, refreshPlots: true });
   };
 
   const handleNudgeAnchor = async (deltaEastM: number, deltaNorthM: number) => {
-    const latRad = (currentAnchor.lat * Math.PI) / 180;
-    const nextLat = currentAnchor.lat + deltaNorthM / 110574.2727;
-    const nextLng = currentAnchor.lng + deltaEastM / (111319.49079 * Math.cos(latRad));
+    if (savingAnchor) return;
+    const baseLat = parseSingleCoordinate(anchorLat, 'lat');
+    const baseLng = parseSingleCoordinate(anchorLng, 'lng');
+    const refLat = Number.isFinite(baseLat) && Math.abs(baseLat) <= 85 ? baseLat : currentAnchor.lat;
+    const refLng = Number.isFinite(baseLng) && Math.abs(baseLng) <= 180 ? baseLng : currentAnchor.lng;
+    const latRad = (refLat * Math.PI) / 180;
+    const nextLat = refLat + deltaNorthM / 110574.2727;
+    const nextLng = refLng + deltaEastM / (111319.49079 * Math.cos(latRad));
     await persistAnchorToDb(
       {
         lat: Number(nextLat.toFixed(6)),
@@ -411,7 +420,7 @@ export function AdminPlotsPage() {
   };
 
   const commitParsedGeoJsonLayout = async (
-    parsed: ReturnType<typeof parseVentureGeoJSON>,
+    parsed: ParsedVentureLayout,
     sourceLabel: string,
     replaceExisting: boolean
   ) => {
@@ -477,6 +486,7 @@ export function AdminPlotsPage() {
     setFeedback(null);
     setPendingLayoutImport(null);
     try {
+      const { parseVentureGeoJSON } = await import('../../gis/utils/geojsonNormalizer');
       const parsed = parseVentureGeoJSON(
         geojsonObj,
         currentAnchor,
@@ -1029,42 +1039,48 @@ export function AdminPlotsPage() {
           </label>
           <button
             type="submit"
+            disabled={savingAnchor || !parentProperty}
             className={`${adminBtnPrimaryCls} py-2 text-[12.5px]`}
           >
-            Apply Location
+            {savingAnchor && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{savingAnchor ? 'Applying...' : 'Apply Location'}</span>
           </button>
 
           <div className="inline-flex items-center gap-1 bg-[#F4F7FB] border border-[#E4EAF1] rounded-xl px-2.5 py-1.5 ml-auto">
             <span className="text-[11px] font-semibold text-[#708198] mr-1">Move Venture 10m:</span>
             <button
               type="button"
+              disabled={savingAnchor || !parentProperty}
               onClick={() => handleNudgeAnchor(-10, 0)}
               title="Move West 10m"
-              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors"
+              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors disabled:opacity-50"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#1677C8]" />
             </button>
             <button
               type="button"
+              disabled={savingAnchor || !parentProperty}
               onClick={() => handleNudgeAnchor(0, 10)}
               title="Move North 10m"
-              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors"
+              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors disabled:opacity-50"
             >
               <ArrowUp className="w-3.5 h-3.5 text-[#1677C8]" />
             </button>
             <button
               type="button"
+              disabled={savingAnchor || !parentProperty}
               onClick={() => handleNudgeAnchor(0, -10)}
               title="Move South 10m"
-              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors"
+              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors disabled:opacity-50"
             >
               <ArrowDown className="w-3.5 h-3.5 text-[#1677C8]" />
             </button>
             <button
               type="button"
+              disabled={savingAnchor || !parentProperty}
               onClick={() => handleNudgeAnchor(10, 0)}
               title="Move East 10m"
-              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors"
+              className="p-1.5 hover:bg-white rounded-lg cursor-pointer transition-colors disabled:opacity-50"
             >
               <ArrowRight className="w-3.5 h-3.5 text-[#1677C8]" />
             </button>

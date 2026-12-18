@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import gsap from 'gsap';
 import { galleryCategories, galleryItems, GalleryCategory } from '../data/gallery';
 import { LightboxModal, LightboxImage } from '../components/LightboxModal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
-import { ensureGsapPlugins, prefersReducedMotion } from '../utils/gsapSetup';
+import { prefersReducedMotion } from '../utils/motionPrefs';
 import { ResponsivePicture } from '../components/ResponsivePicture';
 import { useSiteData } from '../context/SiteDataContext';
 
@@ -27,26 +26,38 @@ export function GalleryPage() {
   }, [activeCategory]);
 
   useEffect(() => {
-    ensureGsapPlugins();
     const el = gridRef.current;
     if (!el || prefersReducedMotion()) return;
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el.children,
-        { opacity: 0, y: 16 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.45,
-          stagger: 0.05,
-          ease: 'power2.out',
-          clearProps: 'transform',
-        }
-      );
-    }, gridRef);
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
 
-    return () => ctx.revert();
+    void Promise.all([import('gsap'), import('../utils/gsapSetup')]).then(
+      ([{ default: gsap }, { ensureGsapPlugins }]) => {
+        if (cancelled) return;
+        ensureGsapPlugins();
+        const ctx = gsap.context(() => {
+          gsap.fromTo(
+            el.children,
+            { opacity: 0, y: 16 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.45,
+              stagger: 0.05,
+              ease: 'power2.out',
+              clearProps: 'transform',
+            }
+          );
+        }, gridRef);
+        cleanup = () => ctx.revert();
+      }
+    );
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
   }, [visibleItems]);
 
   const lightboxImages: LightboxImage[] = visibleItems.map((item) => ({

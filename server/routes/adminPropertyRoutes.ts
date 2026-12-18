@@ -873,7 +873,7 @@ router.put(
       anchor: {
         lat: Number(lat.toFixed(7)),
         lng: Number(lng.toFixed(7)),
-        bearingDeg: 0,
+        bearingDeg: Number.isFinite(bearingDeg) ? Number(bearingDeg.toFixed(2)) : 0,
         label,
       },
     };
@@ -1098,7 +1098,7 @@ router.post(
       anchor: {
         lat: Number.isFinite(lat) ? Number(lat.toFixed(7)) : 17.781,
         lng: Number.isFinite(lng) ? Number(lng.toFixed(7)) : 83.344,
-        bearingDeg: 0,
+        bearingDeg: Number.isFinite(bearingDeg) ? Number(bearingDeg.toFixed(2)) : 0,
         label: String(incomingAnchor.label || prop.title).trim(),
       },
       roads: Array.isArray(incomingGeo.roads) ? incomingGeo.roads : [],

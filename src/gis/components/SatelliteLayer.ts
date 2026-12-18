@@ -31,6 +31,7 @@ export async function applyCesiumSatelliteLayers(
     localBase.errorEvent.addEventListener(() => {});
     if (isStale()) return;
     viewer.imageryLayers.addImageryProvider(localBase);
+    viewer.scene?.requestRender?.();
   } catch {
     // Continue to external imagery provider
   }
@@ -63,12 +64,20 @@ export async function applyCesiumSatelliteLayers(
     let consecutiveErrorCount = 0;
     let hasShownWarning = false;
 
+    let lastRenderAt = 0;
     const markTileSuccess = () => {
       loadedTileCount += 1;
       consecutiveErrorCount = 0;
       if (hasShownWarning && !isStale()) {
         hasShownWarning = false;
         onStatusNotice?.(null);
+      }
+      if (!isStale()) {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (now - lastRenderAt >= 80) {
+          lastRenderAt = now;
+          viewer.scene?.requestRender?.();
+        }
       }
     };
 
@@ -245,6 +254,7 @@ export async function applyCesiumSatelliteLayers(
 
     if (!isStale()) {
       viewer.imageryLayers.addImageryProvider(primaryProvider);
+      viewer.scene?.requestRender?.();
     }
 
     if (includeLabels && TILE_PROVIDERS.satellite.labelsTiles?.[0] && !isStale()) {
@@ -254,6 +264,7 @@ export async function applyCesiumSatelliteLayers(
       });
       labelsProvider.errorEvent.addEventListener(() => {});
       viewer.imageryLayers.addImageryProvider(labelsProvider);
+      viewer.scene?.requestRender?.();
     }
 
     if (!isStale()) onStatusNotice?.(null);

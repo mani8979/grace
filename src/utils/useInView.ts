@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { prefersReducedMotion } from './gsapSetup';
+import { prefersReducedMotion } from './motionPrefs';
 
 interface UseInViewOptions {
   threshold?: number;

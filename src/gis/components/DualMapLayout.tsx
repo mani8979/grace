@@ -2,8 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSharedMapState } from '../context/SharedMapState';
 import { GisPlot, LocalBounds, VenturePark, VentureRoad } from '../types';
 import { isMobileScreenWidth } from '../utils/mobilePerf';
-import MapLibreMap from './MapLibreMap';
-
+const MapLibreMap = lazy(() => import('./MapLibreMap'));
 const CesiumGlobe = lazy(() => import('./CesiumGlobe'));
 
 interface DualMapLayoutProps {
@@ -92,20 +91,28 @@ export default function DualMapLayout({
         className={`relative h-full min-h-0 overflow-hidden ${leftSectionClass}`}
       >
         {hasMounted2D && (
-          <MapLibreMap
-            plots={plots}
-            anchoredLayoutGeoJSON={anchoredLayoutGeoJSON}
-            selectedPlotNumber={selectedPlotNumber}
-            hoveredPlotNumber={hoveredPlotNumber}
-            matchingPlotSet={matchingPlotSet}
-            isFilterActive={isFilterActive}
-            measureMode={measureMode}
-            measurePoints={measurePointsGeo}
-            onAddMeasurePoint={onAddMeasureGeoPoint}
-            onSelectPlot={onSelectPlot}
-            onHoverPlot={onHoverPlot}
-            isVisible={isLeftVisible}
-          />
+          <Suspense
+            fallback={
+              <div className="w-full h-full flex items-center justify-center bg-slate-950 text-white text-xs">
+                Loading 2D Satellite Map...
+              </div>
+            }
+          >
+            <MapLibreMap
+              plots={plots}
+              anchoredLayoutGeoJSON={anchoredLayoutGeoJSON}
+              selectedPlotNumber={selectedPlotNumber}
+              hoveredPlotNumber={hoveredPlotNumber}
+              matchingPlotSet={matchingPlotSet}
+              isFilterActive={isFilterActive}
+              measureMode={measureMode}
+              measurePoints={measurePointsGeo}
+              onAddMeasurePoint={onAddMeasureGeoPoint}
+              onSelectPlot={onSelectPlot}
+              onHoverPlot={onHoverPlot}
+              isVisible={isLeftVisible}
+            />
+          </Suspense>
         )}
       </section>
 

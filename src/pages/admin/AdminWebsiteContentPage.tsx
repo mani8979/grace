@@ -780,15 +780,15 @@ export function AdminWebsiteContentPage() {
       {/* ==================== TAB 2: ABOUT, LEADERSHIP & ALBUMS ==================== */}
       {tab === 'about' && (
         <div className="space-y-6">
-          {/* 1. Leadership Profile Hero */}
+          {/* 0. Opening About Grace SRK Intro Section */}
           <div className={cardCls}>
             <div className="border-b border-[#E2E8EF] pb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="admin-section-heading text-xl text-[#1C2733]">
-                  1. Leadership &amp; Coastal Background Hero
+                  1. About Grace SRK — Opening Intro &amp; Company Matter
                 </h2>
                 <p className="text-[12px] text-[#55565A]">
-                  Controls the full-width top background, portrait card on the left, and founder biography panel on the right.
+                  Displayed at the top of the About page directly above the Leadership &amp; Perspective section.
                 </p>
               </div>
               <Link
@@ -802,174 +802,192 @@ export function AdminWebsiteContentPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Background Photo */}
-              <div className={subCardCls}>
-                <label className="block text-[12px] font-semibold">Section Background Photo</label>
-                <div className="aspect-[16/9] overflow-hidden rounded border border-[#E2E8EF] bg-[#0E243B]">
-                  <img
-                    src={settings.about.leadershipBgImage}
-                    alt="About Leadership Background Preview"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    type="text"
-                    value={settings.about.leadershipBgImage}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        about: { ...settings.about, leadershipBgImage: e.target.value },
-                      })
-                    }
-                    className={`${inputCls} flex-1 min-w-[180px]`}
-                  />
-                  <label className={btnSecondaryCls}>
-                    {uploadingKey === 'aboutBg' ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="w-3.5 h-3.5" />
-                    )}
-                    <span>Upload</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(e) => {
-                        void handleSingleImageUpload('aboutBg', e.target.files, (url) =>
-                          setSettings((prev) =>
-                            prev
-                              ? { ...prev, about: { ...prev.about, leadershipBgImage: url } }
-                              : prev
-                          )
-                        );
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setPickerTarget({ type: 'aboutLeadershipBg' })}
-                    className={btnSecondaryCls}
-                  >
-                    <ImageIcon className="w-3.5 h-3.5" />
-                    <span>Pick</span>
-                  </button>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">Eyebrow Label</label>
+                <input
+                  type="text"
+                  value={settings.about.eyebrow}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      about: { ...settings.about, eyebrow: e.target.value },
+                    })
+                  }
+                  className={inputCls}
+                />
               </div>
-
-              {/* Portrait Photo */}
-              <div className={subCardCls}>
-                <label className="block text-[12px] font-semibold">
-                  Left Card Portrait Photo (3:4 Aspect)
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">Main Heading</label>
+                <input
+                  type="text"
+                  value={settings.about.headline}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      about: { ...settings.about, headline: e.target.value },
+                    })
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
+                  Primary Company Matter (Paragraph 1)
                 </label>
-                <div className="flex items-start gap-4">
-                  <div className="w-24 aspect-[3/4] shrink-0 overflow-hidden rounded border border-[#E2E8EF] bg-[#EEF2F6]">
-                    <img
-                      src={settings.about.leadershipPortraitImage}
-                      alt="Leadership Portrait Preview"
-                      className="w-full h-full object-cover object-top"
+                <textarea
+                  rows={3}
+                  value={settings.about.introParagraph}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      about: { ...settings.about, introParagraph: e.target.value },
+                    })
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
+                  Supporting Company Matter (Paragraph 2)
+                </label>
+                <textarea
+                  rows={3}
+                  value={settings.about.secondaryParagraph}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      about: { ...settings.about, secondaryParagraph: e.target.value },
+                    })
+                  }
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Leadership Profile Section */}
+          <div className={cardCls}>
+            <div className="border-b border-[#E2E8EF] pb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="admin-section-heading text-xl text-[#1C2733]">
+                  2. Leadership &amp; Perspective Section
+                </h2>
+                <p className="text-[12px] text-[#55565A]">
+                  Controls the founder portrait card on the left and biography panel on the right (clean architectural surface without background photo).
+                </p>
+              </div>
+            </div>
+
+            <div className={subCardCls}>
+              <label className="block text-[12px] font-semibold">
+                Left Card Portrait Photo (3:4 Aspect)
+              </label>
+              <div className="flex items-start gap-4">
+                <div className="w-24 aspect-[3/4] shrink-0 overflow-hidden rounded border border-[#E2E8EF] bg-[#EEF2F6]">
+                  <img
+                    src={settings.about.leadershipPortraitImage}
+                    alt="Leadership Portrait Preview"
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+                <div className="flex-1 space-y-2.5">
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      value={settings.about.leadershipPortraitImage}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          about: { ...settings.about, leadershipPortraitImage: e.target.value },
+                        })
+                      }
+                      className={`${inputCls} flex-1 min-w-[160px]`}
                     />
-                  </div>
-                  <div className="flex-1 space-y-2.5">
-                    <div className="flex flex-wrap gap-2">
+                    <label className={btnSecondaryCls}>
+                      {uploadingKey === 'aboutPortrait' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>Upload</span>
                       <input
-                        type="text"
-                        value={settings.about.leadershipPortraitImage}
-                        onChange={(e) =>
-                          setSettings({
-                            ...settings,
-                            about: { ...settings.about, leadershipPortraitImage: e.target.value },
-                          })
-                        }
-                        className={`${inputCls} flex-1 min-w-[160px]`}
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          void handleSingleImageUpload('aboutPortrait', e.target.files, (url) =>
+                            setSettings((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    about: { ...prev.about, leadershipPortraitImage: url },
+                                  }
+                                : prev
+                            )
+                          );
+                          e.target.value = '';
+                        }}
                       />
-                      <label className={btnSecondaryCls}>
-                        {uploadingKey === 'aboutPortrait' ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Upload className="w-3.5 h-3.5" />
-                        )}
-                        <span>Upload</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="sr-only"
-                          onChange={(e) => {
-                            void handleSingleImageUpload('aboutPortrait', e.target.files, (url) =>
-                              setSettings((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      about: { ...prev.about, leadershipPortraitImage: url },
-                                    }
-                                  : prev
-                              )
-                            );
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setPickerTarget({ type: 'aboutLeadershipPortrait' })}
-                        className={btnSecondaryCls}
-                      >
-                        <ImageIcon className="w-3.5 h-3.5" />
-                        <span>Pick</span>
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[11px] font-semibold mb-1">
-                          Card Name Caption
-                        </label>
-                        <input
-                          type="text"
-                          value={settings.about.leadershipFounderName}
-                          onChange={(e) =>
-                            setSettings({
-                              ...settings,
-                              about: { ...settings.about, leadershipFounderName: e.target.value },
-                            })
-                          }
-                          className={inputCls}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold mb-1">
-                          Card Role Subtitle
-                        </label>
-                        <input
-                          type="text"
-                          value={settings.about.leadershipRoleLabel}
-                          onChange={(e) =>
-                            setSettings({
-                              ...settings,
-                              about: { ...settings.about, leadershipRoleLabel: e.target.value },
-                            })
-                          }
-                          className={inputCls}
-                        />
-                      </div>
-                    </div>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setPickerTarget({ type: 'aboutLeadershipPortrait' })}
+                      className={btnSecondaryCls}
+                    >
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      <span>Pick</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <label className="block text-[11px] font-semibold mb-1">
-                        Portrait Pill Badge (leave blank to hide)
+                        Card Name Caption
                       </label>
                       <input
                         type="text"
-                        value={settings.about.leadershipBadge}
+                        value={settings.about.leadershipFounderName}
                         onChange={(e) =>
                           setSettings({
                             ...settings,
-                            about: { ...settings.about, leadershipBadge: e.target.value },
+                            about: { ...settings.about, leadershipFounderName: e.target.value },
                           })
                         }
                         className={inputCls}
                       />
                     </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Card Role Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.about.leadershipRoleLabel}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            about: { ...settings.about, leadershipRoleLabel: e.target.value },
+                          })
+                        }
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">
+                      Portrait Pill Badge (leave blank to hide)
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.about.leadershipBadge}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          about: { ...settings.about, leadershipBadge: e.target.value },
+                        })
+                      }
+                      className={inputCls}
+                    />
                   </div>
                 </div>
               </div>

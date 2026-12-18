@@ -971,7 +971,7 @@ export default function CesiumGlobe({
         viewState.rangeMeters || viewState.altitudeMeters
       );
 
-      if (viewState.instant) {
+      if (viewState.instant || !isVisibleRef.current) {
         markProgrammatic(260);
         viewer.camera.cancelFlight?.();
         viewer.camera.lookAt(targetCartesian, hpr);
@@ -991,7 +991,7 @@ export default function CesiumGlobe({
           },
         });
       }
-    } else if (viewState.instant) {
+    } else if (viewState.instant || !isVisibleRef.current) {
       markProgrammatic(260);
       viewer.camera.cancelFlight?.();
       viewer.camera.setView({

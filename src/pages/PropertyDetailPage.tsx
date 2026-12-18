@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
+import { CloudOfferTag } from '../components/CloudOfferTag';
 import { resolveAmenityIconComponent } from '../utils/amenityIcons';
 import {
   fetchPropertyGisLayout,
@@ -249,9 +250,11 @@ export function PropertyDetailPage() {
   const { openWhatsApp, getDirectWhatsAppHref } = useWhatsApp();
 
   const mapParam = searchParams.get('map');
+  const plotParam = (searchParams.get('plot') || '').trim();
   const requestedMapMode: '2d' | 'split' | '3d' | undefined =
     mapParam === '3d' || mapParam === '2d' || mapParam === 'split' ? mapParam : undefined;
-  const shouldAutoScrollToGis = Boolean(requestedMapMode) || location.hash === '#explore-layout';
+  const shouldAutoScrollToGis =
+    Boolean(requestedMapMode) || Boolean(plotParam) || location.hash === '#explore-layout';
 
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [lightboxCustomImages, setLightboxCustomImages] = useState<LightboxImage[] | null>(null);
@@ -260,7 +263,7 @@ export function PropertyDetailPage() {
   const [brochurePendingNotice, setBrochurePendingNotice] = useState(false);
   const [toolbarNotice, setToolbarNotice] = useState<'brochure' | 'video' | null>(null);
   const [landSharedFeedback, setLandSharedFeedback] = useState<'copied' | 'shared' | null>(null);
-  const [selectedPlotNo, setSelectedPlotNo] = useState<string>('');
+  const [selectedPlotNo, setSelectedPlotNo] = useState<string>(plotParam);
   const [plotFilter, setPlotFilter] = useState<string>('All');
   const [plotDisplayLimit, setPlotDisplayLimit] = useState<number>(PLOT_REGISTER_BATCH);
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
@@ -278,7 +281,7 @@ export function PropertyDetailPage() {
     setGisPayload(null);
     setGisError(null);
     setGisLoading(false);
-    setSelectedPlotNo('');
+    setSelectedPlotNo(plotParam);
     setPlotFilter('All');
     setPlotDisplayLimit(PLOT_REGISTER_BATCH);
     setBrochurePendingNotice(false);
@@ -756,10 +759,10 @@ export function PropertyDetailPage() {
                 {project.category}
               </span>
               {(project.offerTag || project.offerDetails) && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1 font-heading text-[12px] font-bold text-amber-900">
-                  <Tag className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                  <span>{project.offerTag || 'Special Offer'}</span>
-                </span>
+                <CloudOfferTag
+                  label={(project.offerTag || '').trim() || 'Special Offer'}
+                  size="sm"
+                />
               )}
             </div>
           </div>

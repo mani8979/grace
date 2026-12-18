@@ -363,30 +363,6 @@ export default function MapLibreMap({
     const propMarker = new Marker({ element: propEl, anchor: 'bottom', draggable: false })
       .setLngLat([activeAnchor.lng, activeAnchor.lat])
       .addTo(map);
-    propMarker.on('drag', () => {
-      if (adminMoveModeRef.current !== 'venture') return;
-      const ll = propMarker.getLngLat();
-      setDragPreviewDeltaRef.current?.({
-        dLng: ll.lng - activeAnchorRef.current.lng,
-        dLat: ll.lat - activeAnchorRef.current.lat,
-        targetPlotNumber: null,
-      });
-    });
-    propMarker.on('dragend', () => {
-      setDragPreviewDeltaRef.current?.(null);
-      if (adminMoveModeRef.current !== 'venture') {
-        propMarker.setLngLat([activeAnchorRef.current.lng, activeAnchorRef.current.lat]);
-        return;
-      }
-      const ll = propMarker.getLngLat();
-      updatePropertyAnchorRef.current?.({
-        lng: ll.lng,
-        lat: ll.lat,
-        bearingDeg: 0,
-        flyTo: false,
-        keepMoveMode: true,
-      });
-    });
     propertyMarkerRef.current = propMarker;
 
     const selEl = createPinElement('selected', 'Selected');
@@ -501,7 +477,7 @@ export default function MapLibreMap({
     if (!map) return;
     map.dragPan.enable();
     if (propertyMarkerRef.current) {
-      propertyMarkerRef.current.setDraggable(adminMoveMode === 'venture');
+      propertyMarkerRef.current.setDraggable(false);
     }
   }, [adminMoveMode]);
 
