@@ -53,6 +53,11 @@ export interface JoinTrackItem {
   verifiedBenefitsNote: string;
 }
 
+export interface EarthPinLabelItem {
+  propertyId: string;
+  label: string;
+}
+
 export interface WebsiteSettingsShape {
   home: {
     heroLocationLabel: string;
@@ -74,6 +79,14 @@ export interface WebsiteSettingsShape {
     showcaseHighlightSingular: string;
     showcaseHighlightPlural: string;
     showcaseSuffix: string;
+    earthBadgeLabel: string;
+    earthLocationsLabel: string;
+    earthHintText: string;
+    earthLoadButtonPrefix: string;
+    earthBackButtonLabel: string;
+    earthDetailsButtonLabel: string;
+    earthExploreBelowLabel: string;
+    earthPinLabels: EarthPinLabelItem[];
     officeEyebrow: string;
     officeHeading: string;
     officeBadgeLabel: string;
@@ -534,6 +547,14 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
     showcaseHighlightSingular: 'Land Horizon',
     showcaseHighlightPlural: 'Land Horizons',
     showcaseSuffix: 'Across Vizag',
+    earthBadgeLabel: 'Live 3D Earth · Cesium Satellite',
+    earthLocationsLabel: 'Visakhapatnam Locations',
+    earthHintText: 'Drag to orbit · Scroll down to continue · Click pins',
+    earthLoadButtonPrefix: 'Load',
+    earthBackButtonLabel: 'Back to Sky',
+    earthDetailsButtonLabel: 'Details',
+    earthExploreBelowLabel: 'Explore GRACE SRK Below',
+    earthPinLabels: [],
     officeEyebrow: 'Visakhapatnam Presence',
     officeHeading: 'Visakhapatnam Office Location',
     officeBadgeLabel: 'Sample Vizag Pin',
@@ -687,6 +708,26 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
       showcaseHighlightPlural:
         rh.showcaseHighlightPlural || DEFAULT_WEBSITE_SETTINGS.home.showcaseHighlightPlural,
       showcaseSuffix: rh.showcaseSuffix || DEFAULT_WEBSITE_SETTINGS.home.showcaseSuffix,
+      earthBadgeLabel: rh.earthBadgeLabel || DEFAULT_WEBSITE_SETTINGS.home.earthBadgeLabel,
+      earthLocationsLabel:
+        rh.earthLocationsLabel || DEFAULT_WEBSITE_SETTINGS.home.earthLocationsLabel,
+      earthHintText: rh.earthHintText || DEFAULT_WEBSITE_SETTINGS.home.earthHintText,
+      earthLoadButtonPrefix:
+        rh.earthLoadButtonPrefix || DEFAULT_WEBSITE_SETTINGS.home.earthLoadButtonPrefix,
+      earthBackButtonLabel:
+        rh.earthBackButtonLabel || DEFAULT_WEBSITE_SETTINGS.home.earthBackButtonLabel,
+      earthDetailsButtonLabel:
+        rh.earthDetailsButtonLabel || DEFAULT_WEBSITE_SETTINGS.home.earthDetailsButtonLabel,
+      earthExploreBelowLabel:
+        rh.earthExploreBelowLabel || DEFAULT_WEBSITE_SETTINGS.home.earthExploreBelowLabel,
+      earthPinLabels: Array.isArray(rh.earthPinLabels)
+        ? rh.earthPinLabels
+            .filter((item) => item && item.propertyId)
+            .map((item) => ({
+              propertyId: String(item.propertyId).trim(),
+              label: String(item.label ?? '').trim(),
+            }))
+        : [],
       officeEyebrow: rh.officeEyebrow || DEFAULT_WEBSITE_SETTINGS.home.officeEyebrow,
       officeHeading: rh.officeHeading || DEFAULT_WEBSITE_SETTINGS.home.officeHeading,
       officeBadgeLabel: rh.officeBadgeLabel || DEFAULT_WEBSITE_SETTINGS.home.officeBadgeLabel,

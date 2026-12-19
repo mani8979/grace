@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Map as MapIcon,
   Globe2,
@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Layers,
+  Loader2,
   RotateCw,
   RotateCcw,
 } from 'lucide-react';
@@ -105,6 +106,7 @@ function VentureExplorerInner({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const {
     propertyAnchor,
+    hasLiveAnchorTransform,
     adminMoveMode,
     setAdminMoveMode,
     updatePropertyAnchor,
@@ -141,57 +143,122 @@ function VentureExplorerInner({
   };
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [rotateOpen, setRotateOpen] = useState(false);
+  const [savingRotation, setSavingRotation] = useState(false);
+  const [rotateError, setRotateError] = useState<string | null>(null);
   const rotateStartBearingRef = useRef<number>(0);
+  const latestAnchorRef = useRef(propertyAnchor);
+  latestAnchorRef.current = propertyAnchor;
   const latestBearingRef = useRef<number>(Number(propertyAnchor.bearingDeg || 0));
   latestBearingRef.current = Number(propertyAnchor.bearingDeg || 0);
+  const [bearingInput, setBearingInput] = useState<string>(() =>
+    String(Number(Number(propertyAnchor.bearingDeg || 0).toFixed(1)))
+  );
+
+  useEffect(() => {
+    const val = Number(Number(propertyAnchor.bearingDeg || 0).toFixed(1));
+    setBearingInput(String(val === 0 ? 0 : val));
+  }, [propertyAnchor.bearingDeg]);
 
   const normalizeBearing = (deg: number) => {
-    const wrapped = ((deg + 180) % 360 + 360) % 360 - 180;
-    return Number(wrapped.toFixed(1));
+    if (!Number.isFinite(deg)) return 0;
+    let wrapped = ((deg + 180) % 360 + 360) % 360 - 180;
+    if (wrapped === -180 && deg > 0) wrapped = 180;
+    const rounded = Number(wrapped.toFixed(1));
+    return rounded === 0 ? 0 : rounded;
   };
 
-  const applyBearing = (nextBearing: number, commit: boolean) => {
+  const applyBearing = async (nextBearing: number, commit: boolean): Promise<boolean> => {
     const clean = normalizeBearing(nextBearing);
     latestBearingRef.current = clean;
-    updatePropertyAnchor({
-      lng: propertyAnchor.lng,
-      lat: propertyAnchor.lat,
+    setBearingInput(String(clean));
+    const anchorNow = latestAnchorRef.current;
+    latestAnchorRef.current = {
+      ...anchorNow,
       bearingDeg: clean,
-      scaleFactor: propertyAnchor.scaleFactor,
+    };
+    return updatePropertyAnchor({
+      lng: anchorNow.lng,
+      lat: anchorNow.lat,
+      bearingDeg: clean,
+      scaleFactor: anchorNow.scaleFactor,
       keepMoveMode: true,
       commit,
     });
   };
 
   const stepBearingBy = (delta: number, commit = false) => {
-    applyBearing(latestBearingRef.current + delta, commit);
+    void applyBearing(latestBearingRef.current + delta, commit);
   };
+
+  const handleSaveRotation = async (closeAfter = true): Promise<boolean> => {
+    if (savingRotation) return false;
+    setSavingRotation(true);
+    setRotateError(null);
+    const trimmedInput = bearingInput.trim();
+    const parsedTyped =
+      trimmedInput !== '' && trimmedInput !== '-' ? Number(trimmedInput) : NaN;
+    const targetBearing = Number.isFinite(parsedTyped)
+      ? normalizeBearing(parsedTyped)
+      : latestBearingRef.current;
+    try {
+      const ok = await applyBearing(targetBearing, true);
+      if (!ok) {
+        setRotateError('Unable to save rotation. Please verify coordinates and try again.');
+        return false;
+      }
+      rotateStartBearingRef.current = latestBearingRef.current;
+      if (closeAfter) setRotateOpen(false);
+      return true;
+    } catch {
+      setRotateError('Unable to save rotation. Please verify coordinates and try again.');
+      return false;
+    } finally {
+      setSavingRotation(false);
+    }
+  };
+
+  const forceLocalReanchor = hasLiveAnchorTransform || rotateOpen || adminMoveMode === 'venture';
 
   const roads = useMemo(
     () =>
       (rawRoads || []).map((r) => ({
         ...r,
+        ...(forceLocalReanchor && r.isRealGeoCRS ? { isRealGeoCRS: false } : {}),
         bounds:
           r.bounds ||
           computeLocalBounds((r.polygons || []).map((poly: any) => poly?.[0]).filter(Boolean)),
       })),
-    [rawRoads]
+    [rawRoads, forceLocalReanchor]
   );
 
   const parks = useMemo(
     () =>
       (rawParks || []).map((p) => ({
         ...p,
+        ...(forceLocalReanchor && p.isRealGeoCRS ? { isRealGeoCRS: false } : {}),
         bounds:
           p.bounds ||
           computeLocalBounds((p.polygons || []).map((poly: any) => poly?.[0]).filter(Boolean)),
       })),
-    [rawParks]
+    [rawParks, forceLocalReanchor]
+  );
+
+  const effectiveAmenities = useMemo(
+    () =>
+      forceLocalReanchor
+        ? (amenities || []).map((a) => (a.isRealGeoCRS ? { ...a, isRealGeoCRS: false } : a))
+        : amenities,
+    [amenities, forceLocalReanchor]
   );
 
   const plots = useMemo(() => {
-    return rawPlots.map((p) => reanchorPlotGeometry(p, propertyAnchor));
-  }, [rawPlots, propertyAnchor]);
+    return rawPlots.map((p) =>
+      reanchorPlotGeometry(
+        forceLocalReanchor && p.isRealGeoCRS ? { ...p, isRealGeoCRS: false } : p,
+        propertyAnchor
+      )
+    );
+  }, [rawPlots, propertyAnchor, forceLocalReanchor]);
 
   const anchoredLayoutGeoJSON = useMemo(
     () =>
@@ -200,7 +267,7 @@ function VentureExplorerInner({
           plots,
           roads,
           parks,
-          amenities,
+          amenities: effectiveAmenities,
           boundaryPolygon,
           referencePoints,
           calibration,
@@ -209,7 +276,7 @@ function VentureExplorerInner({
         },
         propertyAnchor
       ),
-    [plots, roads, parks, amenities, boundaryPolygon, referencePoints, calibration, ventureBounds, ventureName, propertyAnchor]
+    [plots, roads, parks, effectiveAmenities, boundaryPolygon, referencePoints, calibration, ventureBounds, ventureName, propertyAnchor]
   );
 
   const layoutObjects = useMemo(
@@ -350,22 +417,35 @@ function VentureExplorerInner({
     }
   };
 
-  const handleToggleMoveVenture = () => {
-    setRotateOpen(false);
+  const handleToggleMoveVenture = async () => {
+    if (rotateOpen) {
+      if (Math.abs(latestBearingRef.current - rotateStartBearingRef.current) > 0.01) {
+        const ok = await handleSaveRotation(true);
+        if (!ok) return;
+      } else {
+        setRotateOpen(false);
+      }
+    }
     setAdminMoveMode((prev) => (prev === 'venture' ? null : 'venture'));
     if (!isNearPropertyScale) {
       focusProperty('oblique', null, null, { instant: true });
     }
   };
 
-  const handleToggleRotateVenture = () => {
+  const handleToggleRotateVenture = async () => {
     setAdminMoveMode(null);
-    setRotateOpen((prev) => {
-      if (!prev) {
-        rotateStartBearingRef.current = Number(propertyAnchor.bearingDeg || 0);
+    if (rotateOpen) {
+      if (Math.abs(latestBearingRef.current - rotateStartBearingRef.current) > 0.01) {
+        await handleSaveRotation(true);
+      } else {
+        setRotateError(null);
+        setRotateOpen(false);
       }
-      return !prev;
-    });
+      return;
+    }
+    rotateStartBearingRef.current = normalizeBearing(Number(propertyAnchor.bearingDeg || 0));
+    setRotateError(null);
+    setRotateOpen(true);
     if (!isNearPropertyScale) {
       focusProperty('oblique', null, null, { instant: true });
     }
@@ -557,7 +637,11 @@ function VentureExplorerInner({
                 }`}
               >
                 <RotateCw className="w-3.5 h-3.5" />
-                <span>{rotateOpen ? `Rotate (${Number(propertyAnchor.bearingDeg || 0).toFixed(1)}°)` : 'Rotate Map'}</span>
+                <span>
+                  {rotateOpen || Math.abs(Number(propertyAnchor.bearingDeg || 0)) >= 0.05
+                    ? `Rotate (${Number(propertyAnchor.bearingDeg || 0).toFixed(1)}°)`
+                    : 'Rotate Map'}
+                </span>
               </button>
             )}
             {isAdmin && (
@@ -823,21 +907,42 @@ function VentureExplorerInner({
           <div
             data-testid="admin-rotate-venture-hud"
             onWheel={(e) => e.stopPropagation()}
-            className="absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-2xl bg-slate-950/95 text-white border border-[#38BDF8]/70 rounded-xl px-3.5 py-2.5 shadow-2xl space-y-2 text-xs pointer-events-auto"
+            className="absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-3xl bg-slate-950/95 text-white border border-[#38BDF8]/70 rounded-xl px-3.5 py-2.5 shadow-2xl space-y-2 text-xs pointer-events-auto"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1.5 text-[#38BDF8] font-bold">
                 <RotateCw className="w-4 h-4 shrink-0" />
                 <span>Rotate Plot Map</span>
-                <span
-                  data-testid="rotate-bearing-readout"
-                  className="ml-1 px-2 py-0.5 rounded bg-slate-800 border border-white/15 font-mono text-[11px] text-amber-200"
-                >
-                  {Number(propertyAnchor.bearingDeg || 0).toFixed(1)}°
-                </span>
+                <label className="inline-flex items-center gap-1 ml-1 px-2 py-0.5 rounded bg-slate-800 border border-white/15 font-mono text-[11px] text-amber-200">
+                  <input
+                    type="number"
+                    data-testid="rotate-bearing-input"
+                    aria-label="Rotation angle in degrees"
+                    min={-180}
+                    max={180}
+                    step={0.5}
+                    value={bearingInput}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setBearingInput(raw);
+                      const num = Number(raw);
+                      if (raw.trim() !== '' && raw !== '-' && Number.isFinite(num)) {
+                        void applyBearing(num, false);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleSaveRotation(true);
+                      }
+                    }}
+                    className="w-16 bg-transparent text-amber-200 font-mono text-[11px] text-right focus:outline-none"
+                  />
+                  <span>°</span>
+                </label>
               </div>
               <div className="flex flex-wrap items-center gap-1">
-                {[-45, -15, -5, -1, 1, 5, 15, 45].map((delta) => (
+                {[-45, -15, -5, -1, 1, 5, 15, 45, 180].map((delta) => (
                   <button
                     key={delta}
                     type="button"
@@ -850,7 +955,7 @@ function VentureExplorerInner({
                 ))}
                 <button
                   type="button"
-                  onClick={() => applyBearing(0, false)}
+                  onClick={() => void applyBearing(0, false)}
                   title="Reset rotation to 0°"
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/15 text-[10.5px] font-semibold text-slate-200 cursor-pointer"
                 >
@@ -868,33 +973,39 @@ function VentureExplorerInner({
                 max={180}
                 step={0.5}
                 value={Number(propertyAnchor.bearingDeg || 0)}
-                onChange={(e) => applyBearing(Number(e.target.value), false)}
+                onChange={(e) => void applyBearing(Number(e.target.value), false)}
                 className="flex-1 min-w-[140px] accent-[#38BDF8] cursor-pointer"
               />
               <span className="text-[10px] font-mono text-slate-400">+180°</span>
               <button
                 type="button"
                 data-testid="hud-rotate-cancel-btn"
+                disabled={savingRotation}
                 onClick={() => {
-                  applyBearing(rotateStartBearingRef.current, false);
+                  setRotateError(null);
+                  void applyBearing(rotateStartBearingRef.current, false);
                   setRotateOpen(false);
                 }}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 text-[11px] font-semibold cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-white/15 text-slate-200 text-[11px] font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 data-testid="hud-rotate-save-btn"
-                onClick={() => {
-                  applyBearing(Number(propertyAnchor.bearingDeg || 0), true);
-                  setRotateOpen(false);
-                }}
-                className="px-3 py-1 rounded-lg bg-[#1264A0] hover:bg-[#1677C8] text-white text-[11px] font-bold cursor-pointer"
+                disabled={savingRotation}
+                onClick={() => void handleSaveRotation(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#1264A0] hover:bg-[#1677C8] disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer"
               >
-                Save Rotation
+                {savingRotation && <Loader2 className="w-3 h-3 animate-spin" />}
+                <span>{savingRotation ? 'Saving...' : 'Save Rotation'}</span>
               </button>
             </div>
+            {rotateError && (
+              <div role="alert" className="text-[11px] text-rose-300 font-medium">
+                {rotateError}
+              </div>
+            )}
           </div>
         )}
 
@@ -1051,7 +1162,7 @@ function VentureExplorerInner({
 export interface VenturePlotExplorerProps extends ExplorerShellProps {
   initialAnchor?: GeoAnchor;
   anchorFocusSeq?: number;
-  onAnchorCommit?: (anchor: GeoAnchor) => void;
+  onAnchorCommit?: (anchor: GeoAnchor) => Promise<boolean | void> | boolean | void;
   defaultMode?: '2d' | 'split' | '3d';
 }
 

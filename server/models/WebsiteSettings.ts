@@ -85,6 +85,47 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
         trim: true,
         default: DEFAULT_WEBSITE_SETTINGS.home.showcaseSuffix,
       },
+      earthBadgeLabel: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.earthBadgeLabel,
+      },
+      earthLocationsLabel: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.earthLocationsLabel,
+      },
+      earthHintText: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.earthHintText,
+      },
+      earthLoadButtonPrefix: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.earthLoadButtonPrefix,
+      },
+      earthBackButtonLabel: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.earthBackButtonLabel,
+      },
+      earthDetailsButtonLabel: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.earthDetailsButtonLabel,
+      },
+      earthExploreBelowLabel: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.home.earthExploreBelowLabel,
+      },
+      earthPinLabels: [
+        {
+          propertyId: { type: String, trim: true, default: '' },
+          label: { type: String, trim: true, default: '' },
+        },
+      ],
       officeEyebrow: {
         type: String,
         trim: true,

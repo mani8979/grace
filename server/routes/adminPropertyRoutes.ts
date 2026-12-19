@@ -808,7 +808,8 @@ router.put(
         existing.ventureGeo.anchor = {
           lat: nextLat,
           lng: nextLng,
-          bearingDeg: 0,
+          bearingDeg: existing.ventureGeo.anchor?.bearingDeg ?? 0,
+          scaleFactor: existing.ventureGeo.anchor?.scaleFactor ?? 1.0,
           label: existing.title,
         };
         if (relocatedPlots) {
@@ -1061,7 +1062,13 @@ router.put(
       return;
     }
 
-    const currentVenture = prop.ventureGeo || {
+    const rawCurrentVenture = prop.ventureGeo
+      ? typeof (prop.ventureGeo as unknown as { toObject?: () => unknown }).toObject === 'function'
+        ? ((prop.ventureGeo as unknown as { toObject: () => Record<string, unknown> }).toObject())
+        : (JSON.parse(JSON.stringify(prop.ventureGeo)) as Record<string, unknown>)
+      : null;
+
+    const currentVenture = rawCurrentVenture || {
       enabled: true,
       anchor: { lat, lng, bearingDeg: 0, label: prop.title },
       roads: [],
@@ -1072,26 +1079,51 @@ router.put(
       sourceName: '',
     };
 
+    const normalizedLat = Number(lat.toFixed(7));
+    const normalizedLng = Number(lng.toFixed(7));
+    const normalizedBearing = Number.isFinite(bearingDeg) ? Number(bearingDeg.toFixed(2)) : 0;
+
+    const existingCalibration =
+      currentVenture.calibration && typeof currentVenture.calibration === 'object'
+        ? (currentVenture.calibration as Record<string, unknown>)
+        : null;
+
     const incomingCalibration =
       req.body?.calibration && typeof req.body.calibration === 'object'
         ? req.body.calibration
-        : prop.ventureGeo?.calibration || null;
+        : existingCalibration
+          ? {
+              ...existingCalibration,
+              anchorLat: normalizedLat,
+              anchorLng: normalizedLng,
+              bearingDeg: normalizedBearing,
+              scaleFactor,
+            }
+          : null;
 
     prop.ventureGeo = {
       ...currentVenture,
       enabled: true,
-      roads: (currentVenture.roads || []).map((r: any) => ({ ...r, isRealGeoCRS: false })),
-      parks: (currentVenture.parks || []).map((pk: any) => ({ ...pk, isRealGeoCRS: false })),
-      amenities: (currentVenture.amenities || []).map((a: any) => ({ ...a, isRealGeoCRS: false })),
+      roads: (Array.isArray(currentVenture.roads) ? currentVenture.roads : []).map((r: any) => ({
+        ...r,
+        isRealGeoCRS: false,
+      })),
+      parks: (Array.isArray(currentVenture.parks) ? currentVenture.parks : []).map((pk: any) => ({
+        ...pk,
+        isRealGeoCRS: false,
+      })),
+      amenities: (Array.isArray(currentVenture.amenities) ? currentVenture.amenities : []).map(
+        (a: any) => ({ ...a, isRealGeoCRS: false })
+      ),
       anchor: {
-        lat: Number(lat.toFixed(7)),
-        lng: Number(lng.toFixed(7)),
-        bearingDeg: Number.isFinite(bearingDeg) ? Number(bearingDeg.toFixed(2)) : 0,
+        lat: normalizedLat,
+        lng: normalizedLng,
+        bearingDeg: normalizedBearing,
         scaleFactor,
         label,
       },
       calibration: incomingCalibration,
-    };
+    } as typeof prop.ventureGeo;
     prop.markModified('ventureGeo');
 
     if (!prop.mapIntegration) {

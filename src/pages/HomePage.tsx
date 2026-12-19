@@ -43,7 +43,31 @@ export function HomePage() {
   const { properties, settings } = useSiteData();
   const { setHomeNav } = useNavbarBridge();
   const [searchParams, setSearchParams] = useSearchParams();
-  const locations = useMemo(() => buildHomeCorridorPins(properties), [properties]);
+  const earthPinLabelMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const item of settings?.home?.earthPinLabels || []) {
+      if (item?.propertyId && item?.label?.trim()) {
+        map[String(item.propertyId)] = item.label.trim();
+      }
+    }
+    return map;
+  }, [settings?.home?.earthPinLabels]);
+  const locations = useMemo(
+    () => buildHomeCorridorPins(properties, earthPinLabelMap),
+    [properties, earthPinLabelMap]
+  );
+  const earthCopy = useMemo(
+    () => ({
+      badgeLabel: settings?.home?.earthBadgeLabel,
+      locationsLabel: settings?.home?.earthLocationsLabel,
+      hintText: settings?.home?.earthHintText,
+      loadButtonPrefix: settings?.home?.earthLoadButtonPrefix,
+      backButtonLabel: settings?.home?.earthBackButtonLabel,
+      detailsButtonLabel: settings?.home?.earthDetailsButtonLabel,
+      exploreBelowLabel: settings?.home?.earthExploreBelowLabel,
+    }),
+    [settings?.home]
+  );
 
   const sectionParam = searchParams.get('section');
   const replayParam = searchParams.get('replayIntro');
@@ -533,6 +557,7 @@ export function HomePage() {
                 scrollProgress={scrollProgress}
                 telemetry={telemetry}
                 locations={locations}
+                earthCopy={earthCopy}
                 selectedLocation={selectedLocation}
                 highlightedLocationId={highlightedLocationId}
                 plots={plots}

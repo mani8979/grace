@@ -247,9 +247,13 @@ export function sampleHomeCameraJourney(
 /**
  * Converts live MongoDB Atlas PropertyProject records into interactive 3D corridor pins.
  */
-export function buildHomeCorridorPins(properties: PropertyProject[]): HomeCorridorPin[] {
+export function buildHomeCorridorPins(
+  properties: PropertyProject[],
+  pinLabelOverrides?: Record<string, string>
+): HomeCorridorPin[] {
   return properties.map((project, idx) => {
     const resolved = resolveProjectCorridorLocation(project, idx);
+    const customLabel = pinLabelOverrides?.[project.id]?.trim();
     const totalPlots = project.plotStats?.totalCount ?? project.totalPlots ?? project.plots?.length ?? 0;
     const availablePlots = project.plotStats?.availableCount ?? 0;
 
@@ -279,7 +283,7 @@ export function buildHomeCorridorPins(properties: PropertyProject[]): HomeCorrid
     return {
       id: project.id,
       code: String(idx + 1).padStart(2, '0'),
-      name: project.corridorFilter || project.locality || project.location,
+      name: customLabel || project.corridorFilter || project.locality || project.location,
       ventureTitle: project.title,
       subtitle: project.location,
       description:

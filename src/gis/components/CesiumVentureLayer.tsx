@@ -732,7 +732,7 @@ export default function CesiumVentureLayer({
       removeEntitiesById(detailAssetIdsRef);
       if (!viewer.isDestroyed()) viewer.scene?.requestRender?.();
     };
-  }, [viewer, enableDetailedAssets, layoutObjects, roads, groundBaseElev, anchor.lng, anchor.lat, bearingDeg]);
+  }, [viewer, enableDetailedAssets, layoutObjects, roads, parks, groundBaseElev, anchor.lng, anchor.lat, bearingDeg, scaleFactor]);
 
   return null;
 }

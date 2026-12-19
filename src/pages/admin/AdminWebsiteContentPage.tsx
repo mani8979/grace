@@ -21,6 +21,7 @@ import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import { usePageMeta } from '../../utils/usePageMeta';
 import {
   DEFAULT_HOME_HERO_BG,
+  DEFAULT_WEBSITE_SETTINGS,
   mergeWebsiteSettings,
   type AlbumIconKey,
   type FocusIconKey,
@@ -41,6 +42,10 @@ interface PropChoice {
   _id: string;
   title: string;
   featured: boolean;
+  isPublished?: boolean;
+  corridorFilter?: string;
+  locality?: string;
+  location?: string;
 }
 
 type CmsTabKey = 'home' | 'about' | 'contact' | 'join' | 'pages';
@@ -492,9 +497,243 @@ export function AdminWebsiteContentPage() {
           </div>
 
           <div className={cardCls}>
+            <div className="border-b border-[#E2E8EF] pb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="admin-section-heading text-xl text-[#1C2733]">
+                  2. Live 3D Earth Locations Screen &amp; Map Pin Labels
+                </h2>
+                <p className="text-[12px] text-[#55565A]">
+                  Edit the 01–03 corridor pin labels (e.g. &ldquo;Suburban Belt&rdquo;, &ldquo;Bhogapuram / NH-16 Corridor&rdquo;) and HUD buttons shown on the Home page 3D Earth satellite overview.
+                </p>
+              </div>
+              <Link
+                to="/?section=locations"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#1264A0] hover:underline"
+              >
+                <span>Open 3D Earth Screen</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {properties.filter((p) => p.isPublished !== false).length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="admin-ui-subheading text-[13px] text-[#1C2733]">
+                    3D Earth Map Pin Labels (Displayed on Floating Pins, Active Pill &amp; Load Button)
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {properties
+                    .filter((p) => p.isPublished !== false)
+                    .map((p, idx) => {
+                      const code = String(idx + 1).padStart(2, '0');
+                      const defaultPinText =
+                        p.corridorFilter || p.locality || p.location || p.title;
+                      const overrideEntry = (settings.home.earthPinLabels || []).find(
+                        (item) => String(item.propertyId) === String(p._id)
+                      );
+                      const hasCustom = Boolean(overrideEntry?.label);
+                      const currentPinVal = overrideEntry ? overrideEntry.label : defaultPinText;
+
+                      const updatePinLabel = (nextVal: string) => {
+                        setSettings((prev) => {
+                          if (!prev) return prev;
+                          const list = prev.home.earthPinLabels || [];
+                          const filtered = list.filter(
+                            (item) => String(item.propertyId) !== String(p._id)
+                          );
+                          const nextList =
+                            nextVal === defaultPinText && nextVal.trim() !== ''
+                              ? filtered
+                              : [...filtered, { propertyId: String(p._id), label: nextVal }];
+                          return {
+                            ...prev,
+                            home: { ...prev.home, earthPinLabels: nextList },
+                          };
+                        });
+                      };
+
+                      const resetPinLabel = () => {
+                        setSettings((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                home: {
+                                  ...prev.home,
+                                  earthPinLabels: (prev.home.earthPinLabels || []).filter(
+                                    (item) => String(item.propertyId) !== String(p._id)
+                                  ),
+                                },
+                              }
+                            : prev
+                        );
+                      };
+
+                      return (
+                        <div key={p._id} className={subCardCls}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#1264A0]">
+                              Pin {code} · {p.title}
+                            </span>
+                            {hasCustom && (
+                              <button
+                                type="button"
+                                onClick={resetPinLabel}
+                                className="text-[11px] font-semibold text-[#708198] hover:text-[#1677C8] cursor-pointer"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            value={currentPinVal}
+                            onChange={(e) => updatePinLabel(e.target.value)}
+                            onBlur={(e) => {
+                              if (!e.target.value.trim()) resetPinLabel();
+                            }}
+                            placeholder={defaultPinText}
+                            className={inputCls}
+                          />
+                          <p className="text-[11px] text-[#708198] truncate">
+                            Default corridor: {defaultPinText}
+                          </p>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-[#E2E8EF]">
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
+                  Top Globe Badge Label
+                </label>
+                <input
+                  type="text"
+                  value={settings.home.earthBadgeLabel}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      home: { ...settings.home, earthBadgeLabel: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.home.earthBadgeLabel}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
+                  Right Side Locations Heading
+                </label>
+                <input
+                  type="text"
+                  value={settings.home.earthLocationsLabel}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      home: { ...settings.home, earthLocationsLabel: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.home.earthLocationsLabel}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
+                  Load Button Prefix
+                </label>
+                <input
+                  type="text"
+                  value={settings.home.earthLoadButtonPrefix}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      home: { ...settings.home, earthLoadButtonPrefix: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.home.earthLoadButtonPrefix}
+                  className={inputCls}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[12px] font-semibold mb-1">
+                  Bottom Orbit &amp; Click Instruction (before 01–03)
+                </label>
+                <input
+                  type="text"
+                  value={settings.home.earthHintText}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      home: { ...settings.home, earthHintText: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.home.earthHintText}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
+                  Reset View Button Label
+                </label>
+                <input
+                  type="text"
+                  value={settings.home.earthBackButtonLabel}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      home: { ...settings.home, earthBackButtonLabel: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.home.earthBackButtonLabel}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
+                  Details Button Label
+                </label>
+                <input
+                  type="text"
+                  value={settings.home.earthDetailsButtonLabel}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      home: { ...settings.home, earthDetailsButtonLabel: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.home.earthDetailsButtonLabel}
+                  className={inputCls}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[12px] font-semibold mb-1">
+                  Bottom Explore Button (When Pin Loaded)
+                </label>
+                <input
+                  type="text"
+                  value={settings.home.earthExploreBelowLabel}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      home: { ...settings.home, earthExploreBelowLabel: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.home.earthExploreBelowLabel}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className={cardCls}>
             <div className="border-b border-[#E2E8EF] pb-3">
               <h2 className="admin-section-heading text-xl text-[#1C2733]">
-                2. Visakhapatnam Land Showcase Section
+                3. Visakhapatnam Land Showcase Section
               </h2>
               <p className="text-[12px] text-[#55565A]">
                 Property count and slide cards update automatically from your published Properties list. Customize section headings and listing priority order here.
@@ -609,7 +848,7 @@ export function AdminWebsiteContentPage() {
           <div className={cardCls}>
             <div className="border-b border-[#E2E8EF] pb-3">
               <h2 className="admin-section-heading text-xl text-[#1C2733]">
-                3. Home Office Location Map &amp; Site Footers
+                4. Home Office Location Map &amp; Site Footers
               </h2>
               <p className="text-[12px] text-[#55565A]">
                 Matches the Home page Office Location card and both the Home dark footer and inner pages footer.

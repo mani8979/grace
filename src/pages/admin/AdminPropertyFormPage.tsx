@@ -150,6 +150,7 @@ export function AdminPropertyFormPage() {
     description: '',
     location: '',
     locality: '',
+    corridorFilter: '',
     city: 'Visakhapatnam',
     state: 'Andhra Pradesh',
     pincode: '',
@@ -227,6 +228,7 @@ export function AdminPropertyFormPage() {
           ),
           location: String(p.location ?? ''),
           locality: String(p.locality ?? ''),
+          corridorFilter: String(p.corridorFilter ?? ''),
           city: String(p.city ?? 'Visakhapatnam'),
           state: String(p.state ?? 'Andhra Pradesh'),
           pincode: String(p.pincode ?? ''),
@@ -691,7 +693,7 @@ export function AdminPropertyFormPage() {
         city: trimStr(form.city),
         state: trimStr(form.state),
         pincode: trimStr(form.pincode),
-        corridorFilter: trimStr(form.locality) || trimStr(form.location),
+        corridorFilter: trimStr(form.corridorFilter) || trimStr(form.locality) || trimStr(form.location),
         mapIntegration: {
           latitude: parsedLat,
           longitude: parsedLng,
@@ -1115,7 +1117,7 @@ export function AdminPropertyFormPage() {
             Location, Area &amp; Plot Summary
           </h2>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Location Display *</label>
             <input
@@ -1132,6 +1134,18 @@ export function AdminPropertyFormPage() {
               type="text"
               value={form.locality}
               onChange={(e) => setForm((p) => ({ ...p, locality: e.target.value }))}
+              className={inputCls}
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">
+              3D Map Pin / Corridor Label
+            </label>
+            <input
+              type="text"
+              value={form.corridorFilter}
+              onChange={(e) => setForm((p) => ({ ...p, corridorFilter: e.target.value }))}
+              placeholder="e.g. Bhogapuram / NH-16 Corridor"
               className={inputCls}
             />
           </div>

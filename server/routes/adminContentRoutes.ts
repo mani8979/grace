@@ -257,6 +257,42 @@ router.put(
           h.showcaseSuffix !== undefined
             ? String(h.showcaseSuffix).trim()
             : current.home.showcaseSuffix,
+        earthBadgeLabel:
+          h.earthBadgeLabel !== undefined
+            ? String(h.earthBadgeLabel).trim() || current.home.earthBadgeLabel
+            : current.home.earthBadgeLabel,
+        earthLocationsLabel:
+          h.earthLocationsLabel !== undefined
+            ? String(h.earthLocationsLabel).trim() || current.home.earthLocationsLabel
+            : current.home.earthLocationsLabel,
+        earthHintText:
+          h.earthHintText !== undefined
+            ? String(h.earthHintText).trim() || current.home.earthHintText
+            : current.home.earthHintText,
+        earthLoadButtonPrefix:
+          h.earthLoadButtonPrefix !== undefined
+            ? String(h.earthLoadButtonPrefix).trim() || current.home.earthLoadButtonPrefix
+            : current.home.earthLoadButtonPrefix,
+        earthBackButtonLabel:
+          h.earthBackButtonLabel !== undefined
+            ? String(h.earthBackButtonLabel).trim() || current.home.earthBackButtonLabel
+            : current.home.earthBackButtonLabel,
+        earthDetailsButtonLabel:
+          h.earthDetailsButtonLabel !== undefined
+            ? String(h.earthDetailsButtonLabel).trim() || current.home.earthDetailsButtonLabel
+            : current.home.earthDetailsButtonLabel,
+        earthExploreBelowLabel:
+          h.earthExploreBelowLabel !== undefined
+            ? String(h.earthExploreBelowLabel).trim() || current.home.earthExploreBelowLabel
+            : current.home.earthExploreBelowLabel,
+        earthPinLabels: Array.isArray(h.earthPinLabels)
+          ? (h.earthPinLabels as Array<{ propertyId?: unknown; label?: unknown }>)
+              .map((item) => ({
+                propertyId: String(item?.propertyId || '').trim(),
+                label: String(item?.label || '').trim(),
+              }))
+              .filter((item) => Boolean(item.propertyId && item.label))
+          : current.home.earthPinLabels,
         officeEyebrow:
           h.officeEyebrow !== undefined
             ? String(h.officeEyebrow).trim()

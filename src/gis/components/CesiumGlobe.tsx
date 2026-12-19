@@ -514,7 +514,8 @@ export default function CesiumGlobe({
           updatePropertyAnchorRef.current?.({
             lng: anchorNow.lng + sess.lastDLng,
             lat: anchorNow.lat + sess.lastDLat,
-            bearingDeg: 0,
+            bearingDeg: anchorNow.bearingDeg,
+            scaleFactor: anchorNow.scaleFactor,
             flyTo: false,
             keepMoveMode: true,
           });
@@ -549,10 +550,19 @@ export default function CesiumGlobe({
         const eastM =
           (start.lng - anchorNow.lng) * 111319.49079 * Math.cos((anchorNow.lat * Math.PI) / 180);
         const northM = (start.lat - anchorNow.lat) * 110574.2727;
-        const zM = -northM;
+        const invScale =
+          Number.isFinite(anchorNow.scaleFactor) && Number(anchorNow.scaleFactor) > 0
+            ? 1 / Number(anchorNow.scaleFactor)
+            : 1;
+        const bRad = ((anchorNow.bearingDeg || 0) * Math.PI) / 180;
+        const cosB = Math.cos(bRad);
+        const sinB = Math.sin(bRad);
+        const localEast = (eastM * cosB - northM * sinB) * invScale;
+        const localNorth = (eastM * sinB + northM * cosB) * invScale;
+        const zM = -localNorth;
         const isInsideBounds =
-          eastM >= vb.minX - 12 &&
-          eastM <= vb.maxX + 12 &&
+          localEast >= vb.minX - 12 &&
+          localEast <= vb.maxX + 12 &&
           zM >= vb.minZ - 12 &&
           zM <= vb.maxZ + 12;
 
@@ -1073,6 +1083,8 @@ export default function CesiumGlobe({
       lat: activeAnchor.lat + dragPreviewDelta.dLat,
     };
     const enu = buildEnuFrame(terrainHeightRef.current || 0, previewAnchor);
+    const previewBearing = previewAnchor.bearingDeg || 0;
+    const previewScale = previewAnchor.scaleFactor || 1.0;
     const minX = vb.minX - 9;
     const maxX = vb.maxX + 9;
     const minZ = vb.minZ - 8;
@@ -1084,11 +1096,29 @@ export default function CesiumGlobe({
       [minX, maxZ],
       [minX, minZ],
     ];
-    const linePositions = corners.map(([x, z]) =>
-      localXZToWGS84Cartesian(x, z, (terrainHeightRef.current || 0) + 1.8, enu, 0)
+    const previewRing =
+      Array.isArray(boundaryPolygon) && boundaryPolygon[0]?.length >= 4
+        ? boundaryPolygon[0]
+        : corners;
+    const linePositions = previewRing.map(([x, z]) =>
+      localXZToWGS84Cartesian(
+        x,
+        z,
+        (terrainHeightRef.current || 0) + 1.8,
+        enu,
+        previewBearing,
+        previewScale
+      )
     );
-    const polyPositions = corners.slice(0, 4).map(([x, z]) =>
-      localXZToWGS84Cartesian(x, z, (terrainHeightRef.current || 0) + 0.6, enu, 0)
+    const polyPositions = previewRing.slice(0, -1).map(([x, z]) =>
+      localXZToWGS84Cartesian(
+        x,
+        z,
+        (terrainHeightRef.current || 0) + 0.6,
+        enu,
+        previewBearing,
+        previewScale
+      )
     );
 
     if (!dragPreviewEntityRef.current) {
@@ -1113,7 +1143,7 @@ export default function CesiumGlobe({
       dragPreviewEntityRef.current.polyline.positions = linePositions;
     }
     viewer.scene.requestRender();
-  }, [dragPreviewDelta, activeAnchor, ventureBounds]);
+  }, [dragPreviewDelta, activeAnchor, ventureBounds, boundaryPolygon]);
 
   useEffect(() => {
     const entity = selectedEntityRef.current;

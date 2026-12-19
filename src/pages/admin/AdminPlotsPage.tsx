@@ -194,6 +194,10 @@ export function AdminPlotsPage() {
   const [anchorLng, setAnchorLng] = useState(VIZAG_DEFAULT_ANCHOR.lng.toFixed(6));
   const [anchorBearing, setAnchorBearing] = useState(0);
   const [anchorScale, setAnchorScale] = useState(1.0);
+  const anchorBearingRef = useRef(0);
+  const anchorScaleRef = useRef(1.0);
+  anchorBearingRef.current = anchorBearing;
+  anchorScaleRef.current = anchorScale;
   const [calPanelOpen, setCalPanelOpen] = useState(false);
   const [debugOverlay, setDebugOverlay] = useState(false);
   const [calControlPoints, setCalControlPoints] = useState<CalibrationControlPoint[]>([]);
@@ -298,9 +302,15 @@ export function AdminPlotsPage() {
   useEffect(() => {
     const a = parentProperty?.ventureGeo?.anchor;
     if (a) {
-      if (Number.isFinite(Number(a.bearingDeg))) setAnchorBearing(Number(a.bearingDeg));
+      if (Number.isFinite(Number(a.bearingDeg))) {
+        const b = Number(a.bearingDeg);
+        anchorBearingRef.current = b;
+        setAnchorBearing(b);
+      }
       if (Number.isFinite(Number(a.scaleFactor)) && Number(a.scaleFactor) > 0) {
-        setAnchorScale(Number(a.scaleFactor));
+        const s = Number(a.scaleFactor);
+        anchorScaleRef.current = s;
+        setAnchorScale(s);
       }
     }
     const cal = parentProperty?.ventureGeo?.calibration;
@@ -385,17 +395,23 @@ export function AdminPlotsPage() {
   const persistAnchorToDb = async (
     next: { lat: number; lng: number; bearingDeg?: number; scaleFactor?: number; calibration?: VentureCalibration | null },
     options: { focusMap?: boolean; refreshPlots?: boolean } = {}
-  ) => {
+  ): Promise<boolean> => {
     const { focusMap = false, refreshPlots = false } = options;
     const reqSeq = ++anchorSaveSeqRef.current;
+    const prevSavedBearing = Number(parentProperty?.ventureGeo?.anchor?.bearingDeg ?? anchorBearingRef.current);
+    const prevSavedScale = Number(parentProperty?.ventureGeo?.anchor?.scaleFactor ?? anchorScaleRef.current);
     const nextBearing =
       next.bearingDeg !== undefined && Number.isFinite(next.bearingDeg)
         ? Number(next.bearingDeg.toFixed(2))
-        : Number(anchorBearing.toFixed(2));
+        : Number(anchorBearingRef.current.toFixed(2));
     const nextScale =
       next.scaleFactor !== undefined && Number.isFinite(next.scaleFactor)
         ? Number(Math.min(2.0, Math.max(0.5, next.scaleFactor)).toFixed(4))
-        : Number(Math.min(2.0, Math.max(0.5, anchorScale)).toFixed(4));
+        : Number(Math.min(2.0, Math.max(0.5, anchorScaleRef.current)).toFixed(4));
+    anchorBearingRef.current = nextBearing;
+    anchorScaleRef.current = nextScale;
+    setAnchorBearing(nextBearing);
+    setAnchorScale(nextScale);
     setSavingAnchor(true);
     setFeedback(null);
     try {
@@ -413,14 +429,23 @@ export function AdminPlotsPage() {
           }),
         }
       );
-      if (reqSeq !== anchorSaveSeqRef.current) return;
+      if (reqSeq !== anchorSaveSeqRef.current) return true;
       const savedLat = Number(res.property?.ventureGeo?.anchor?.lat ?? next.lat);
       const savedLng = Number(res.property?.ventureGeo?.anchor?.lng ?? next.lng);
+      const committedBearing = Number(res.property?.ventureGeo?.anchor?.bearingDeg ?? nextBearing);
+      const committedScale = Number(res.property?.ventureGeo?.anchor?.scaleFactor ?? nextScale);
+      anchorBearingRef.current = committedBearing;
+      anchorScaleRef.current = committedScale;
       setParentProperty(res.property);
       setAnchorLat(formatCoord6(savedLat, VIZAG_DEFAULT_ANCHOR.lat));
       setAnchorLng(formatCoord6(savedLng, VIZAG_DEFAULT_ANCHOR.lng));
-      setAnchorBearing(Number(res.property?.ventureGeo?.anchor?.bearingDeg ?? nextBearing));
-      setAnchorScale(Number(res.property?.ventureGeo?.anchor?.scaleFactor ?? nextScale));
+      setAnchorBearing(committedBearing);
+      setAnchorScale(committedScale);
+      setPlots((prev) =>
+        prev.some((pl) => pl.isRealGeoCRS)
+          ? prev.map((pl) => (pl.isRealGeoCRS ? { ...pl, isRealGeoCRS: false } : pl))
+          : prev
+      );
       if (focusMap) {
         setShowGisExplorer(true);
         setAnchorFocusSeq((n) => n + 1);
@@ -431,13 +456,19 @@ export function AdminPlotsPage() {
       if (reqSeq === anchorSaveSeqRef.current) {
         setFeedback({ type: 'ok', text: res.message });
       }
+      return true;
     } catch (err) {
       if (reqSeq === anchorSaveSeqRef.current) {
+        anchorBearingRef.current = prevSavedBearing;
+        anchorScaleRef.current = prevSavedScale;
+        setAnchorBearing(prevSavedBearing);
+        setAnchorScale(prevSavedScale);
         setFeedback({
           type: 'err',
           text: err instanceof Error ? err.message : 'Unable to save GIS anchor coordinates.',
         });
       }
+      return false;
     } finally {
       if (reqSeq === anchorSaveSeqRef.current) {
         setSavingAnchor(false);

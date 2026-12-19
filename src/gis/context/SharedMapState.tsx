@@ -48,6 +48,7 @@ export interface HudTelemetrySnapshot {
 interface SharedMapContextValue {
   isAdmin: boolean;
   propertyAnchor: GeoAnchor;
+  hasLiveAnchorTransform: boolean;
   adminMoveMode: AdminMoveMode;
   setAdminMoveMode: React.Dispatch<React.SetStateAction<AdminMoveMode>>;
   dragPreviewDelta: DragPreviewDelta | null;
@@ -60,7 +61,7 @@ interface SharedMapContextValue {
     flyTo?: boolean;
     keepMoveMode?: boolean;
     commit?: boolean;
-  }) => void;
+  }) => Promise<boolean>;
   nudgePropertyAnchor: (deltaEastMeters?: number, deltaNorthMeters?: number) => void;
   resetPropertyAnchor: (opts?: { flyTo?: boolean; keepMoveMode?: boolean }) => void;
   viewState: CameraViewState;
@@ -164,11 +165,12 @@ export function SharedMapStateProvider({
   anchorFocusSeq?: number;
   defaultMode?: MapViewMode;
   isAdmin?: boolean;
-  onAnchorCommit?: (anchor: GeoAnchor) => void;
+  onAnchorCommit?: (anchor: GeoAnchor) => Promise<boolean | void> | boolean | void;
   children: React.ReactNode;
 }) {
   const baseAnchorRef = useRef<GeoAnchor>(initialAnchor);
   const [propertyAnchor, setPropertyAnchor] = useState<GeoAnchor>(initialAnchor);
+  const [hasLiveAnchorTransform, setHasLiveAnchorTransform] = useState(false);
   const [adminMoveMode, setAdminMoveMode] = useState<AdminMoveMode>(null);
   const [dragPreviewDelta, setDragPreviewDelta] = useState<DragPreviewDelta | null>(null);
   const lastFocusSeqRef = useRef(anchorFocusSeq);
@@ -593,7 +595,9 @@ export function SharedMapStateProvider({
           : 1.0,
     };
     baseAnchorRef.current = normalized;
+    propertyAnchorRef.current = normalized;
     setPropertyAnchor(normalized);
+    setHasLiveAnchorTransform(false);
 
     const seqChanged = anchorFocusSeq !== lastFocusSeqRef.current;
     lastFocusSeqRef.current = anchorFocusSeq;
@@ -626,7 +630,7 @@ export function SharedMapStateProvider({
   ]);
 
   const updatePropertyAnchor = useCallback(
-    ({
+    async ({
       lng,
       lat,
       bearingDeg,
@@ -642,10 +646,10 @@ export function SharedMapStateProvider({
       flyTo?: boolean;
       keepMoveMode?: boolean;
       commit?: boolean;
-    }) => {
+    }): Promise<boolean> => {
       const nextLng = Number(Number(lng).toFixed(6));
       const nextLat = Number(Number(lat).toFixed(6));
-      if (!Number.isFinite(nextLng) || !Number.isFinite(nextLat)) return;
+      if (!Number.isFinite(nextLng) || !Number.isFinite(nextLat)) return false;
 
       const clampedLng = Math.min(180, Math.max(-180, nextLng));
       const clampedLat = Math.min(85, Math.max(-85, nextLat));
@@ -674,19 +678,23 @@ export function SharedMapStateProvider({
       };
       propertyAnchorRef.current = nextAnchor;
       setPropertyAnchor(nextAnchor);
+      setHasLiveAnchorTransform(true);
       setSelectedLocation((prev) =>
         prev.isAnchor
           ? { lng: clampedLng, lat: clampedLat, label: nextAnchor.label, isAnchor: true }
           : prev
       );
       if (!keepMoveMode) setAdminMoveMode(null);
-      if (commit) {
-        onAnchorCommitRef.current?.(nextAnchor);
-      }
 
       if (flyTo) {
         focusProperty('oblique', null, nextAnchor, { instant: true });
       }
+
+      if (commit && onAnchorCommitRef.current) {
+        const res = await onAnchorCommitRef.current(nextAnchor);
+        return res !== false;
+      }
+      return true;
     },
     [focusProperty]
   );
@@ -697,10 +705,11 @@ export function SharedMapStateProvider({
       const latRad = (cur.lat * Math.PI) / 180;
       const nextLat = cur.lat + Number(deltaNorthMeters) / 110574.2727;
       const nextLng = cur.lng + Number(deltaEastMeters) / (111319.49079 * Math.cos(latRad));
-      updatePropertyAnchor({
+      void updatePropertyAnchor({
         lng: nextLng,
         lat: nextLat,
         bearingDeg: cur.bearingDeg,
+        scaleFactor: cur.scaleFactor,
         flyTo: false,
         keepMoveMode: true,
       });
@@ -712,7 +721,9 @@ export function SharedMapStateProvider({
     (options: { flyTo?: boolean; keepMoveMode?: boolean } = {}) => {
       const { flyTo = true, keepMoveMode = false } = options;
       const base: GeoAnchor = { ...baseAnchorRef.current, isCustomAnchor: false };
+      propertyAnchorRef.current = base;
       setPropertyAnchor(base);
+      setHasLiveAnchorTransform(false);
       if (!keepMoveMode) setAdminMoveMode(null);
       onAnchorCommitRef.current?.(base);
       if (flyTo) {
@@ -760,6 +771,7 @@ export function SharedMapStateProvider({
     () => ({
       isAdmin,
       propertyAnchor,
+      hasLiveAnchorTransform,
       adminMoveMode,
       setAdminMoveMode,
       dragPreviewDelta,
@@ -802,6 +814,7 @@ export function SharedMapStateProvider({
     [
       isAdmin,
       propertyAnchor,
+      hasLiveAnchorTransform,
       adminMoveMode,
       dragPreviewDelta,
       updatePropertyAnchor,

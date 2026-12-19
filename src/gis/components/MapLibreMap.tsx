@@ -343,7 +343,8 @@ export default function MapLibreMap({
         updatePropertyAnchorRef.current?.({
           lng: anchorNow.lng + sess.lastDLng,
           lat: anchorNow.lat + sess.lastDLat,
-          bearingDeg: 0,
+          bearingDeg: anchorNow.bearingDeg,
+          scaleFactor: anchorNow.scaleFactor,
           flyTo: false,
           keepMoveMode: true,
         });
