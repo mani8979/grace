@@ -126,13 +126,13 @@ export function GalleryPage() {
                 className="text-left bg-white border border-[#E2E8EF] hover:border-[#1264A0]/50 group cursor-pointer flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <div className="aspect-[16/10] overflow-hidden bg-[#E2E8EF]">
+                  <div className="aspect-[16/10] overflow-hidden bg-[#F4F7FB]">
                     <ResponsivePicture
                       src={item.src}
                       alt={item.title}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
                       loading="lazy"
-                      className="w-full h-full object-cover editorial-image"
+                      className="w-full h-full object-contain editorial-image"
                     />
                   </div>
                   <div className="p-5 space-y-2">

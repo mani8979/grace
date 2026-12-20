@@ -184,9 +184,11 @@ export function HomePage() {
 
   useEffect(() => {
     let rafId = 0;
-    if (introActive) {
-      document.documentElement.style.overflow = 'hidden';
-      document.body.style.overflow = 'hidden';
+    if (introActive || touchOrbitActive) {
+      if (introActive) {
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+      }
       lenisRef.current?.stop();
     } else {
       document.documentElement.style.overflow = '';
@@ -201,7 +203,18 @@ export function HomePage() {
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     };
-  }, [introActive]);
+  }, [introActive, touchOrbitActive]);
+
+  useEffect(() => {
+    if (!touchOrbitActive) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setTouchOrbitActive(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [touchOrbitActive]);
 
   const measureScrollMetrics = useCallback((): boolean => {
     const track = journeyTrackRef.current;

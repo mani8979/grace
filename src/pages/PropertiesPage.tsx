@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, SlidersHorizontal, RotateCcw, X } from 'lucide-react';
 import {
-  projectCategories,
-  projectStatuses,
+  PropertyProject,
   plotSizeTiers,
 } from '../data/projects';
 import { useSiteData } from '../context/SiteDataContext';
@@ -11,6 +10,109 @@ import { PropertyPortfolioGallery } from '../components/home/PropertyPortfolioGa
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
+
+function normalizeSearchText(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[-–—_.,/\\()[\]{}:;'"]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeCategoryKey(cat: string): string {
+  const s = cat.trim().toLowerCase();
+  if (s === 'gated plotted layouts') return 'gated plotted layout';
+  return s;
+}
+
+function extractNumericSqYds(text: string): number[] {
+  const out: number[] = [];
+  const regex = /(\d+(?:\.\d+)?)\s*(?:sq\.?\s*(?:yds?|yards?)|sy\b)?/gi;
+  for (const m of text.matchAll(regex)) {
+    const num = Number(m[1]);
+    if (Number.isFinite(num) && num >= 40 && num <= 20000) {
+      out.push(num);
+    }
+  }
+  return out;
+}
+
+function projectMatchesPlotSizeTier(project: PropertyProject, tier: string): boolean {
+  if (tier === 'All') return true;
+  if (project.plotSizeTier === tier) return true;
+
+  const sizes: number[] = [];
+  if (Array.isArray(project.plots)) {
+    for (const pl of project.plots) {
+      const parsed = extractNumericSqYds(String(pl.areaSqYds || ''));
+      sizes.push(...parsed);
+    }
+  }
+  sizes.push(...extractNumericSqYds(project.availablePlotSizes || ''));
+  sizes.push(...extractNumericSqYds(project.plotDimensionsSummary || ''));
+
+  if (tier === 'Under 200 Sq. Yds.') {
+    return sizes.some((s) => s > 0 && s < 200);
+  }
+  if (tier === '200 – 300 Sq. Yds.') {
+    return sizes.some((s) => s >= 200 && s <= 300);
+  }
+  if (tier === '300+ Sq. Yds.') {
+    return sizes.some((s) => s > 300);
+  }
+  if (tier === 'Details Coming Soon') {
+    return sizes.length === 0 && project.plotSizeTier === 'Details Coming Soon';
+  }
+  return false;
+}
+
+function buildPropertySearchHaystack(project: PropertyProject): string {
+  const parts: Array<string | number | undefined | null> = [
+    project.title,
+    project.slug,
+    project.location,
+    project.locality,
+    project.city,
+    project.state,
+    project.pincode,
+    project.corridorFilter,
+    project.category,
+    project.status,
+    project.developmentStatus,
+    project.availabilityStatus,
+    project.shortIntro,
+    project.description,
+    project.offerTag,
+    project.offerDetails,
+    project.priceDisplay,
+    project.plotDimensionsSummary,
+    project.availablePlotSizes,
+    project.plotSizeTier,
+    project.totalExtentNote,
+    project.totalLandArea,
+    project.totalPlots ? String(project.totalPlots) : '',
+    project.plotInventoryNote,
+    project.mapIntegration?.regionSummary,
+    project.approvalDetails?.authority,
+    project.approvalDetails?.approvalNumber,
+    project.approvalDetails?.verificationStatus,
+    project.approvalDetails?.note,
+    ...(project.overview || []),
+    ...(project.amenities || []),
+    ...(project.amenityItems || []).map((a) => a.label),
+    ...(project.locationConnectivity || []).flatMap((c) => [c.label, c.detail]),
+    ...(project.infrastructureDetails || []).flatMap((i) => [i.title, i.specification]),
+    ...(project.plots || []).flatMap((pl) => [
+      pl.plotNo,
+      pl.dimensions,
+      pl.areaSqYds,
+      pl.facing,
+      pl.availability,
+    ]),
+  ];
+  const rawJoined = parts.filter(Boolean).join(' ');
+  return `${rawJoined.toLowerCase()} ${normalizeSearchText(rawJoined)}`;
+}
 
 export function PropertiesPage() {
   const navigate = useNavigate();
@@ -29,21 +131,92 @@ export function PropertiesPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedPlotSize, setSelectedPlotSize] = useState<string>('All');
 
-  const projectCorridors = useMemo(
-    () => Array.from(new Set(properties.map((p) => p.corridorFilter).filter(Boolean))),
-    [properties]
-  );
+  const projectCorridors = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of properties) {
+      const candidates = [p.corridorFilter, p.locality, p.city, p.location].filter(
+        Boolean
+      ) as string[];
+      for (const raw of candidates) {
+        const clean = raw.trim();
+        const key = clean.toLowerCase();
+        if (clean && !map.has(key)) map.set(key, clean);
+      }
+    }
+    return Array.from(map.values());
+  }, [properties]);
+
+  const availablePlotSizeTiers = useMemo(() => {
+    const matched = plotSizeTiers.filter((tier) =>
+      properties.some((p) => projectMatchesPlotSizeTier(p, tier))
+    );
+    return matched.length > 0 ? matched : [...plotSizeTiers];
+  }, [properties]);
+
+  const availableCategories = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of properties) {
+      const clean = (p.category || '').trim();
+      const key = normalizeCategoryKey(clean);
+      if (clean && !map.has(key)) map.set(key, clean);
+    }
+    return Array.from(map.values());
+  }, [properties]);
+
+  const availableStatuses = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of properties) {
+      if (p.status) set.add(p.status);
+      if (p.developmentStatus) set.add(p.developmentStatus);
+      if (p.availabilityStatus && p.availabilityStatus !== 'Available') {
+        set.add(p.availabilityStatus);
+      }
+    }
+    return Array.from(set);
+  }, [properties]);
 
   const filteredProjects = useMemo(() => {
+    const rawQuery = searchQuery.trim().toLowerCase();
+    const tokens = normalizeSearchText(searchQuery)
+      .split(' ')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
     return properties.filter((project) => {
-      if (selectedStatus !== 'All' && project.status !== selectedStatus) return false;
-      if (selectedCorridor !== 'All' && project.corridorFilter !== selectedCorridor) return false;
-      if (selectedCategory !== 'All' && project.category !== selectedCategory) return false;
-      if (selectedPlotSize !== 'All' && project.plotSizeTier !== selectedPlotSize) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const hay = `${project.title} ${project.location} ${project.corridorFilter} ${project.category} ${project.shortIntro}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+      if (selectedStatus !== 'All') {
+        const statusTarget = selectedStatus.toLowerCase();
+        const matchesStatus = [project.status, project.developmentStatus, project.availabilityStatus]
+          .filter(Boolean)
+          .some((s) => String(s).trim().toLowerCase() === statusTarget);
+        if (!matchesStatus) return false;
+      }
+      if (selectedCorridor !== 'All') {
+        const locTarget = selectedCorridor.trim().toLowerCase();
+        const locHay = [
+          project.corridorFilter,
+          project.locality,
+          project.city,
+          project.location,
+          project.state,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!locHay.includes(locTarget)) return false;
+      }
+      if (selectedCategory !== 'All') {
+        if (normalizeCategoryKey(project.category || '') !== normalizeCategoryKey(selectedCategory)) {
+          return false;
+        }
+      }
+      if (selectedPlotSize !== 'All' && !projectMatchesPlotSizeTier(project, selectedPlotSize)) {
+        return false;
+      }
+      if (rawQuery) {
+        const hay = buildPropertySearchHaystack(project);
+        const matchesDirect = hay.includes(rawQuery);
+        const matchesTokens = tokens.length > 0 && tokens.every((tok) => hay.includes(tok));
+        if (!matchesDirect && !matchesTokens) return false;
       }
       return true;
     });
@@ -165,7 +338,7 @@ export function PropertiesPage() {
               className={selectStyle}
             >
               <option value="All">All Property Types</option>
-              {projectCategories.map((cat) => (
+              {availableCategories.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
@@ -179,7 +352,7 @@ export function PropertiesPage() {
               className={selectStyle}
             >
               <option value="All">All Plot Sizes</option>
-              {plotSizeTiers.map((tier) => (
+              {availablePlotSizeTiers.map((tier) => (
                 <option key={tier} value={tier}>
                   {tier}
                 </option>
@@ -193,7 +366,7 @@ export function PropertiesPage() {
               className={selectStyle}
             >
               <option value="All">All Statuses</option>
-              {projectStatuses.map((status) => (
+              {availableStatuses.map((status) => (
                 <option key={status} value={status}>
                   {status}
                 </option>
@@ -313,7 +486,14 @@ export function PropertiesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8EF]">
-                  {properties.map((p) => (
+                  {filteredProjects.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-8 px-4 text-center text-[13.5px] text-[#55565A]">
+                        No developments match your selected search or filter criteria.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredProjects.map((p) => (
                     <tr
                       key={p.id}
                       onClick={(e) => {
@@ -356,7 +536,8 @@ export function PropertiesPage() {
                         </Link>
                       </td>
                     </tr>
-                  ))}
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

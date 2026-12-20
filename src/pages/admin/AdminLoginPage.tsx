@@ -41,7 +41,22 @@ export function AdminLoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!loading && user) {
+  if (loading) {
+    return (
+      <div className="admin-shell min-h-screen flex items-center justify-center bg-[#F4F7FB]">
+        <div className="flex flex-col items-center gap-3.5 rounded-2xl bg-white border border-[#E4EAF1] px-8 py-7 shadow-[0_14px_34px_-18px_rgba(11,37,69,0.2)]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1677C8]/10">
+            <Loader2 className="w-6 h-6 animate-spin text-[#1677C8]" />
+          </div>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#12345A]">
+            Checking Admin Session
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (user) {
     return <Navigate to={redirectTo} replace />;
   }
 

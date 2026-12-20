@@ -624,10 +624,10 @@ export function PropertyPortfolioGallery({
 
               {/* Dynamic Property Photo Frame: full-bleed in flanks, settling seamlessly into bottom editorial cutout in center */}
               <div
-                className={`gallery-deck-photo absolute overflow-hidden bg-[#E8EDF2] ${
+                className={`gallery-deck-photo absolute overflow-hidden ${
                   isCenter
-                    ? 'inset-x-3 bottom-3 top-[44%] rounded-xl lg:top-[42%]'
-                    : 'inset-0 rounded-2xl'
+                    ? 'inset-x-3 bottom-3 top-[44%] rounded-xl bg-[#F4F7FB] lg:top-[42%]'
+                    : 'inset-0 rounded-2xl bg-[#E8EDF2]'
                 }`}
               >
                 <ResponsivePicture
@@ -636,7 +636,7 @@ export function PropertyPortfolioGallery({
                   sizes="(max-width: 1024px) 60vw, 520px"
                   loading={isCenter ? 'eager' : 'lazy'}
                   fetchPriority={isCenter ? 'high' : 'auto'}
-                  className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045] motion-reduce:transition-none ${
+                  className={`h-full w-full ${isCenter ? 'object-contain' : 'object-cover'} transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none ${
                     hasOffer ? 'brightness-[1.06] contrast-[1.03] saturate-[1.05]' : ''
                   }`}
                 />
@@ -860,14 +860,14 @@ export function PropertyPortfolioGallery({
                       : 'border border-[#E2E8EF] shadow-sm opacity-90'
                 }`}
               >
-                <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#E8EDF2]">
+                <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#F4F7FB]">
                   <ResponsivePicture
                     src={prop.heroImage}
                     alt={prop.title}
                     sizes="(max-width: 640px) 84vw, 330px"
                     loading={idx === 0 ? 'eager' : 'lazy'}
                     fetchPriority={idx === 0 ? 'high' : 'auto'}
-                    className={`h-full w-full object-cover ${
+                    className={`h-full w-full object-contain ${
                       hasOffer ? 'brightness-[1.06] contrast-[1.03] saturate-[1.05]' : ''
                     }`}
                   />

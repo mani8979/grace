@@ -35,6 +35,14 @@ export interface AboutAlbumPhotoItem {
   subCategory: string | null;
 }
 
+export interface AboutOldLandItem {
+  id: string;
+  imageUrl: string;
+  brochureUrl: string;
+  brochureName?: string;
+  location: string;
+}
+
 export interface LandPillarItem {
   code: string;
   title: string;
@@ -141,6 +149,10 @@ export interface WebsiteSettingsShape {
     coreValues: AboutCoreValueItem[];
     ctaHeadline: string;
     ctaBody: string;
+    oldLandsEyebrow: string;
+    oldLandsTitle: string;
+    oldLandsSubtitle: string;
+    oldLands: AboutOldLandItem[];
     albumEyebrow: string;
     albumTitle: string;
     albumSubtitle: string;
@@ -174,6 +186,9 @@ export interface WebsiteSettingsShape {
     supportingText: string;
     isApplicationsOpen: boolean;
     tracks: JoinTrackItem[];
+    rulesHeading: string;
+    rulesConfigured: boolean;
+    rulesItems: string[];
     commissionSubheading: string;
     commissionHeading: string;
     commissionStepsConfigured: boolean;
@@ -541,6 +556,14 @@ export const DEFAULT_JOIN_TRACKS: JoinTrackItem[] = [
   },
 ];
 
+export const DEFAULT_JOIN_RULES: string[] = [
+  'Attend the office meeting every Wednesday evening.',
+  'Be on time and try to come in as many days of the week as possible.',
+  'Work together with others and build a strong team.',
+  'Be respectful and honest with everyone.',
+  'Always try your best and give 100% effort.',
+];
+
 export const DEFAULT_COMMISSION_STEPS: CommissionCadreStepItem[] = [
   { id: 'cadre-1', sNo: '1', cadre: 'SALES MANAGER (S.M)', employees: [] },
   { id: 'cadre-2', sNo: '2', cadre: 'MARKETING EXECUTIVE (M.E)', employees: [] },
@@ -611,7 +634,7 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
     leadershipPortraitImage: '/images/about-leadership-portrait.jpg',
     leadershipFounderName: 'Founder Name',
     leadershipRoleLabel: 'Founder & Managing Director',
-    leadershipBadge: 'Sample Profile',
+    leadershipBadge: '',
     leadershipEyebrow: 'Leadership & Perspective',
     leadershipHeading: 'Founder & Managing Director',
     leadershipOrganization: 'Grace SRK Builders & Developers · Visakhapatnam',
@@ -637,6 +660,11 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
     ctaHeadline: 'Looking for the Right Plot?',
     ctaBody:
       'Connect with Grace SRK to explore our developments and find out more about available plots in Visakhapatnam.',
+    oldLandsEyebrow: 'Legacy Land Archive',
+    oldLandsTitle: 'Old Lands',
+    oldLandsSubtitle:
+      'Completed legacy land parcels shared for reference with site photographs, location details, and downloadable PDF brochures.',
+    oldLands: [],
     albumEyebrow: 'Photo Albums',
     albumTitle: 'Office & Development Album Collection',
     albumSubtitle:
@@ -676,6 +704,9 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
       'Connect with Grace SRK and explore opportunities to build meaningful relationships in land development across Visakhapatnam.',
     isApplicationsOpen: true,
     tracks: DEFAULT_JOIN_TRACKS,
+    rulesHeading: 'Rules & Regulations',
+    rulesConfigured: false,
+    rulesItems: DEFAULT_JOIN_RULES,
     commissionSubheading: 'GRACE SRK BUILDERS AND DEVELOPERS',
     commissionHeading: 'COMMISSION STRUCTURE',
     commissionStepsConfigured: false,
@@ -784,7 +815,12 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
         ra.leadershipFounderName || DEFAULT_WEBSITE_SETTINGS.about.leadershipFounderName,
       leadershipRoleLabel:
         ra.leadershipRoleLabel || DEFAULT_WEBSITE_SETTINGS.about.leadershipRoleLabel,
-      leadershipBadge: ra.leadershipBadge || DEFAULT_WEBSITE_SETTINGS.about.leadershipBadge,
+      leadershipBadge: (() => {
+        const rawBadge = typeof ra.leadershipBadge === 'string' ? ra.leadershipBadge.trim() : undefined;
+        if (rawBadge === undefined) return DEFAULT_WEBSITE_SETTINGS.about.leadershipBadge;
+        if (/^sample\s+profile$/i.test(rawBadge)) return '';
+        return rawBadge;
+      })(),
       leadershipEyebrow:
         ra.leadershipEyebrow || DEFAULT_WEBSITE_SETTINGS.about.leadershipEyebrow,
       leadershipHeading:
@@ -809,6 +845,20 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
       coreValues: nonEmptyArray(ra.coreValues, DEFAULT_ABOUT_CORE_VALUES),
       ctaHeadline: ra.ctaHeadline || DEFAULT_WEBSITE_SETTINGS.about.ctaHeadline,
       ctaBody: ra.ctaBody || DEFAULT_WEBSITE_SETTINGS.about.ctaBody,
+      oldLandsEyebrow: ra.oldLandsEyebrow || DEFAULT_WEBSITE_SETTINGS.about.oldLandsEyebrow,
+      oldLandsTitle: ra.oldLandsTitle || DEFAULT_WEBSITE_SETTINGS.about.oldLandsTitle,
+      oldLandsSubtitle: ra.oldLandsSubtitle || DEFAULT_WEBSITE_SETTINGS.about.oldLandsSubtitle,
+      oldLands: Array.isArray(ra.oldLands)
+        ? ra.oldLands
+            .map((item, idx) => ({
+              id: String(item?.id || `old-land-${idx + 1}`).trim(),
+              imageUrl: String(item?.imageUrl || '').trim(),
+              brochureUrl: String(item?.brochureUrl || '').trim(),
+              brochureName: String(item?.brochureName || '').trim(),
+              location: String(item?.location || '').trim(),
+            }))
+            .filter((item) => Boolean(item.imageUrl || item.brochureUrl || item.location))
+        : DEFAULT_WEBSITE_SETTINGS.about.oldLands,
       albumEyebrow: ra.albumEyebrow || DEFAULT_WEBSITE_SETTINGS.about.albumEyebrow,
       albumTitle: ra.albumTitle || DEFAULT_WEBSITE_SETTINGS.about.albumTitle,
       albumSubtitle: ra.albumSubtitle || DEFAULT_WEBSITE_SETTINGS.about.albumSubtitle,
@@ -843,6 +893,17 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
           ? rj.isApplicationsOpen
           : DEFAULT_WEBSITE_SETTINGS.join.isApplicationsOpen,
       tracks: nonEmptyArray(rj.tracks, DEFAULT_JOIN_TRACKS),
+      rulesHeading: rj.rulesHeading || DEFAULT_WEBSITE_SETTINGS.join.rulesHeading,
+      rulesConfigured: Boolean(rj.rulesConfigured),
+      rulesItems: (() => {
+        const useSaved =
+          Boolean(rj.rulesConfigured) ||
+          (Array.isArray(rj.rulesItems) && rj.rulesItems.length > 0);
+        const rawRules = useSaved
+          ? (Array.isArray(rj.rulesItems) ? rj.rulesItems : [])
+          : DEFAULT_JOIN_RULES;
+        return rawRules.map((s) => String(s || '').trim()).filter(Boolean);
+      })(),
       commissionSubheading:
         rj.commissionSubheading || DEFAULT_WEBSITE_SETTINGS.join.commissionSubheading,
       commissionHeading:

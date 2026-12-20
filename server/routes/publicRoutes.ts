@@ -124,9 +124,17 @@ router.get(
       const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       query.$or = [
         { title: rx },
+        { slug: rx },
         { location: rx },
+        { locality: rx },
+        { city: rx },
+        { state: rx },
         { corridorFilter: rx },
+        { category: rx },
         { shortIntro: rx },
+        { description: rx },
+        { offerTag: rx },
+        { offerDetails: rx },
       ];
     }
 
@@ -197,6 +205,76 @@ router.get(
   })
 );
 
+async function streamPdfBrochure(
+  req: import('express').Request,
+  res: import('express').Response,
+  opts: { brochureUrl: string; titleHint: string }
+): Promise<void> {
+  const baseFromTitle = String(opts.titleHint || 'property')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  const safeFileName = `${baseFromTitle || 'Property'}-Brochure.pdf`;
+  const encodedFileName = encodeURIComponent(safeFileName);
+  const disposition = req.query.download === '1' ? 'attachment' : 'inline';
+
+  const sendPdf = (buf: Buffer) => {
+    if (buf.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      res.status(502).json({ error: 'Stored brochure file is invalid or corrupted.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Length', String(buf.length));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader(
+      'Content-Disposition',
+      `${disposition}; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`
+    );
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(buf);
+  };
+
+  if (opts.brochureUrl.startsWith('/uploads/brochures/')) {
+    const localPath = path.resolve(
+      process.cwd(),
+      'uploads',
+      'brochures',
+      path.basename(opts.brochureUrl)
+    );
+    const buf = await fs.readFile(localPath);
+    sendPdf(buf);
+    return;
+  }
+
+  let parsedBrochureUrl: URL;
+  try {
+    parsedBrochureUrl = new URL(opts.brochureUrl);
+  } catch {
+    res.status(400).json({ error: 'Invalid brochure URL.' });
+    return;
+  }
+  const host = parsedBrochureUrl.hostname.toLowerCase();
+  const isPrivateOrLocal =
+    host === 'localhost' ||
+    host === '0.0.0.0' ||
+    host.endsWith('.local') ||
+    host === '[::1]' ||
+    /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+  if (isPrivateOrLocal) {
+    res.status(400).json({ error: 'Invalid remote brochure host.' });
+    return;
+  }
+
+  const upstream = await fetch(parsedBrochureUrl.toString());
+  if (!upstream.ok) {
+    res.status(502).json({ error: 'Unable to retrieve brochure file.' });
+    return;
+  }
+  const buf = Buffer.from(await upstream.arrayBuffer());
+  sendPdf(buf);
+}
+
 // GET /api/properties/:slug/brochure — serves stored PDF brochure with proper PDF MIME & filename
 router.get(
   '/properties/:slug/brochure',
@@ -210,69 +288,30 @@ router.get(
       return;
     }
 
-    const baseFromTitle = String(prop.title || prop.slug || 'property')
-      .trim()
-      .replace(/[^a-zA-Z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 80);
-    const safeFileName = `${baseFromTitle || 'Property'}-Brochure.pdf`;
-    const encodedFileName = encodeURIComponent(safeFileName);
-    const disposition = req.query.download === '1' ? 'attachment' : 'inline';
+    await streamPdfBrochure(req, res, {
+      brochureUrl: prop.brochureUrl,
+      titleHint: String(prop.title || prop.slug || 'property'),
+    });
+  })
+);
 
-    const sendPdf = (buf: Buffer) => {
-      if (buf.subarray(0, 5).toString('ascii') !== '%PDF-') {
-        res.status(502).json({ error: 'Stored brochure file is invalid or corrupted.' });
-        return;
-      }
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Length', String(buf.length));
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader(
-        'Content-Disposition',
-        `${disposition}; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`
-      );
-      res.setHeader('Cache-Control', 'public, max-age=300');
-      res.send(buf);
-    };
-
-    if (prop.brochureUrl.startsWith('/uploads/brochures/')) {
-      const localPath = path.resolve(
-        process.cwd(),
-        'uploads',
-        'brochures',
-        path.basename(prop.brochureUrl)
-      );
-      const buf = await fs.readFile(localPath);
-      sendPdf(buf);
+// GET /api/about/old-lands/:id/brochure — serves About Old Land PDF brochure cleanly
+router.get(
+  '/about/old-lands/:id/brochure',
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id || '').trim();
+    const settings = await WebsiteSettings.findOne({ key: 'main' }).lean();
+    const oldLands = (settings?.about as { oldLands?: Array<{ id?: string; brochureUrl?: string; location?: string }> } | undefined)?.oldLands || [];
+    const found = oldLands.find((item) => String(item?.id || '').trim() === id);
+    if (!found || !found.brochureUrl || !isValidBrochureUrl(found.brochureUrl)) {
+      res.status(404).json({ error: 'Old Land brochure not found.' });
       return;
     }
 
-    let parsedBrochureUrl: URL;
-    try {
-      parsedBrochureUrl = new URL(prop.brochureUrl);
-    } catch {
-      res.status(400).json({ error: 'Invalid brochure URL.' });
-      return;
-    }
-    const host = parsedBrochureUrl.hostname.toLowerCase();
-    const isPrivateOrLocal =
-      host === 'localhost' ||
-      host === '0.0.0.0' ||
-      host.endsWith('.local') ||
-      host === '[::1]' ||
-      /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
-    if (isPrivateOrLocal) {
-      res.status(400).json({ error: 'Invalid remote brochure host.' });
-      return;
-    }
-
-    const upstream = await fetch(parsedBrochureUrl.toString());
-    if (!upstream.ok) {
-      res.status(502).json({ error: 'Unable to retrieve brochure file.' });
-      return;
-    }
-    const buf = Buffer.from(await upstream.arrayBuffer());
-    sendPdf(buf);
+    await streamPdfBrochure(req, res, {
+      brochureUrl: found.brochureUrl,
+      titleHint: String(found.location || `Old-Land-${id}`),
+    });
   })
 );
 

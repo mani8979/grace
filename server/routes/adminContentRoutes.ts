@@ -383,7 +383,10 @@ router.put(
             : current.about.leadershipRoleLabel,
         leadershipBadge:
           a.leadershipBadge !== undefined
-            ? String(a.leadershipBadge).trim()
+            ? (() => {
+                const trimmed = String(a.leadershipBadge).trim();
+                return /^sample\s+profile$/i.test(trimmed) ? '' : trimmed;
+              })()
             : current.about.leadershipBadge,
         leadershipEyebrow:
           a.leadershipEyebrow !== undefined
@@ -466,6 +469,29 @@ router.put(
         ctaHeadline:
           a.ctaHeadline !== undefined ? String(a.ctaHeadline).trim() : current.about.ctaHeadline,
         ctaBody: a.ctaBody !== undefined ? String(a.ctaBody).trim() : current.about.ctaBody,
+        oldLandsEyebrow:
+          a.oldLandsEyebrow !== undefined
+            ? String(a.oldLandsEyebrow).trim()
+            : current.about.oldLandsEyebrow,
+        oldLandsTitle:
+          a.oldLandsTitle !== undefined
+            ? String(a.oldLandsTitle).trim()
+            : current.about.oldLandsTitle,
+        oldLandsSubtitle:
+          a.oldLandsSubtitle !== undefined
+            ? String(a.oldLandsSubtitle).trim()
+            : current.about.oldLandsSubtitle,
+        oldLands: Array.isArray(a.oldLands)
+          ? (a.oldLands as Record<string, unknown>[])
+              .map((ol, idx) => ({
+                id: String(ol?.id || `old-land-${Date.now()}-${idx}`).trim(),
+                imageUrl: cleanAssetUrl(ol?.imageUrl, ''),
+                brochureUrl: cleanAssetUrl(ol?.brochureUrl, ''),
+                brochureName: String(ol?.brochureName || '').trim(),
+                location: String(ol?.location || '').trim(),
+              }))
+              .filter((ol) => Boolean(ol.imageUrl || ol.brochureUrl || ol.location))
+          : current.about.oldLands,
         albumEyebrow:
           a.albumEyebrow !== undefined ? String(a.albumEyebrow).trim() : current.about.albumEyebrow,
         albumTitle:
@@ -592,6 +618,17 @@ router.put(
               }))
               .filter((tr) => tr.title && tr.summary)
           : current.join.tracks,
+        rulesHeading:
+          j.rulesHeading !== undefined
+            ? String(j.rulesHeading).trim() || current.join.rulesHeading
+            : current.join.rulesHeading,
+        rulesConfigured:
+          j.rulesConfigured !== undefined || Array.isArray(j.rulesItems)
+            ? true
+            : current.join.rulesConfigured,
+        rulesItems: Array.isArray(j.rulesItems)
+          ? j.rulesItems.map((rule) => String(rule || '').trim()).filter(Boolean)
+          : current.join.rulesItems,
         commissionSubheading:
           j.commissionSubheading !== undefined
             ? String(j.commissionSubheading).trim() || current.join.commissionSubheading

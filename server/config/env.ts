@@ -99,7 +99,7 @@ export const env = {
       : !isProd && !isVercel
         ? 'grace-local-dev-jwt-secret-set-JWT_SECRET-for-prod'
         : '',
-  jwtExpiresIn: (process.env.JWT_EXPIRES_IN || '8h').trim(),
+  jwtExpiresIn: (process.env.JWT_EXPIRES_IN || '30d').trim(),
   cookieSecure:
     process.env.COOKIE_SECURE !== undefined
       ? process.env.COOKIE_SECURE === 'true'

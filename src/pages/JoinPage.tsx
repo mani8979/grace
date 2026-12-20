@@ -14,12 +14,14 @@ import {
   MessageCircle,
   Phone,
   UserCheck,
+  ShieldCheck,
 } from 'lucide-react';
 import { joinOpportunities } from '../data/joinOpportunities';
 import { useSiteData } from '../context/SiteDataContext';
 import { siteConfig } from '../config/siteConfig';
 import {
   DEFAULT_COMMISSION_STEPS,
+  DEFAULT_JOIN_RULES,
   DEFAULT_WEBSITE_SETTINGS,
   type CommissionCadreStepItem,
 } from '../../lib/websiteContentDefaults';
@@ -66,6 +68,14 @@ export function JoinPage() {
       : joinCms?.commissionStepsConfigured
         ? []
         : DEFAULT_COMMISSION_STEPS;
+
+  const rulesHeading = joinCms?.rulesHeading || DEFAULT_WEBSITE_SETTINGS.join.rulesHeading;
+  const rulesItems: string[] =
+    joinCms?.rulesItems && joinCms.rulesItems.length > 0
+      ? joinCms.rulesItems
+      : joinCms?.rulesConfigured
+        ? []
+        : DEFAULT_JOIN_RULES;
 
   const activeWhatsappDigits = normalizeWhatsAppDigits(
     settings?.contact?.whatsappNumber || siteConfig.whatsapp.number
@@ -589,9 +599,44 @@ export function JoinPage() {
         </section>
       )}
 
-      {/* Join as Individual / Join as a Team + Direct & Guided WhatsApp Flow */}
+      {/* Rules & Regulations + Join as Individual / Join as a Team + Direct & Guided WhatsApp Flow */}
       <section id="join-application-form" className="bg-[#F7F9FB] py-14 sm:py-16 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          {rulesItems.length > 0 && (
+            <div
+              data-testid="join-rules-section"
+              className="rounded-3xl bg-white border border-[#DCE6F2] p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] space-y-5"
+            >
+              <div className="flex items-center gap-3 border-b border-[#E2E8EF] pb-4">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEF6FC] text-[#1264A0]">
+                  <ShieldCheck className="w-5 h-5" />
+                </span>
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                    Team &amp; Partner Guidelines
+                  </p>
+                  <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                    {rulesHeading}
+                  </h2>
+                </div>
+              </div>
+
+              <ul className="space-y-3">
+                {rulesItems.map((rule, rIdx) => (
+                  <li
+                    key={`${rIdx}-${rule.slice(0, 20)}`}
+                    className="flex items-start gap-3 text-[14.5px] sm:text-[15px] leading-relaxed text-[#2D3748]"
+                  >
+                    <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#12345A] text-[11px] font-bold text-white">
+                      {rIdx + 1}
+                    </span>
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Two Top Collaboration Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Join as Individual */}

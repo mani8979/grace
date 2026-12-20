@@ -264,6 +264,7 @@ export function PropertyDetailPage() {
   const [toolbarNotice, setToolbarNotice] = useState<'brochure' | 'video' | null>(null);
   const [landSharedFeedback, setLandSharedFeedback] = useState<'copied' | 'shared' | null>(null);
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>(plotParam);
+  const [selectedLocationHighlightIdx, setSelectedLocationHighlightIdx] = useState<number>(0);
   const [plotFilter, setPlotFilter] = useState<string>('All');
   const [plotDisplayLimit, setPlotDisplayLimit] = useState<number>(PLOT_REGISTER_BATCH);
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
@@ -290,6 +291,7 @@ export function PropertyDetailPage() {
     setLandSharedFeedback(null);
     setLightboxIdx(null);
     setLightboxCustomImages(null);
+    setSelectedLocationHighlightIdx(0);
   }, [slug]);
 
   useEffect(() => {
@@ -798,7 +800,7 @@ export function PropertyDetailPage() {
                 }
               }}
               aria-label={`Open full-screen photo view for ${project.title}`}
-              className="group relative aspect-[16/9] max-h-[480px] xl:max-h-[540px] w-full overflow-hidden cursor-pointer bg-[#E8EDF2]"
+              className="group relative aspect-[16/9] max-h-[480px] xl:max-h-[540px] w-full overflow-hidden cursor-pointer bg-[#F4F7FB] flex items-center justify-center"
             >
               <ResponsivePicture
                 src={project.heroImage}
@@ -806,7 +808,7 @@ export function PropertyDetailPage() {
                 sizes="(max-width: 1280px) 100vw, 1280px"
                 fetchPriority="high"
                 decoding="sync"
-                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.018]"
+                className="w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.015]"
               />
               {allPropertyPhotos.length > 1 && (
                 <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-[#173B70]/85 px-3.5 py-1.5 font-heading text-[12px] font-semibold tabular-nums text-white backdrop-blur-sm shadow-md">
@@ -1567,12 +1569,12 @@ export function PropertyDetailPage() {
                           {displayAmenity}
                         </h3>
                         {amenityPhoto && (
-                          <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#F5F7FA]">
+                          <div className="h-44 sm:h-48 w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#F7FAFE] p-1.5 flex items-center justify-center">
                             <ResponsivePicture
                               src={amenityPhoto}
                               alt={displayAmenity}
                               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                              className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                             />
                           </div>
                         )}
@@ -1635,24 +1637,22 @@ export function PropertyDetailPage() {
                   onClick={() => openLightbox(index, developmentLightboxImages)}
                   className="group relative shrink-0 snap-start w-[82%] sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)] overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white text-left shadow-xs hover:border-[#176BA0] hover:shadow-md transition-all cursor-pointer"
                 >
-                  <div className="relative aspect-[4/4.3] w-full overflow-hidden bg-[#E8EDF2]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F4F7FB] flex items-center justify-center">
                     <ResponsivePicture
                       src={photo.src}
                       alt={photo.alt}
                       sizes="(max-width: 640px) 82vw, (max-width: 1024px) 48vw, 290px"
                       loading="eager"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
                     />
-                    <div
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#10294E]/85 via-[#10294E]/25 to-transparent"
-                      aria-hidden="true"
-                    />
-                    {photo.caption && (
-                      <p className="absolute inset-x-0 bottom-0 px-4 py-3 font-heading text-[12.5px] font-medium text-white leading-snug line-clamp-2">
+                  </div>
+                  {photo.caption && (
+                    <div className="border-t border-[#E2E8EF] bg-white px-4 py-3">
+                      <p className="font-heading text-[12.5px] font-medium text-[#1C2733] leading-snug line-clamp-2">
                         {photo.caption}
                       </p>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </button>
               ))}
             </div>
@@ -1711,13 +1711,48 @@ export function PropertyDetailPage() {
 
           {(() => {
             const highlights = buildCorridorHighlights(project, cleanRegionSummary);
-            const corridorTiles =
+            const hasCustomTiles = Boolean(
               project.locationHighlightImages && project.locationHighlightImages.length > 0
-                ? project.locationHighlightImages.map((img) => ({
-                    src: img.url,
-                    label: img.label || project.location,
-                  }))
-                : VIZAG_CORRIDOR_TILES;
+            );
+            const corridorTiles = hasCustomTiles
+              ? (project.locationHighlightImages || []).map((img) => ({
+                  src: img.url,
+                  label: cleanPublicCaption(img.label),
+                }))
+              : VIZAG_CORRIDOR_TILES.map((t) => ({
+                  src: t.src,
+                  label: cleanPublicCaption(t.label),
+                }));
+            const safeHighlightIdx = Math.min(
+              selectedLocationHighlightIdx,
+              Math.max(0, highlights.length - 1)
+            );
+            const activeHighlight = highlights[safeHighlightIdx] || null;
+
+            const findTileIndexForHighlight = (highlightLabel: string) => {
+              const target = highlightLabel.trim().toLowerCase();
+              if (!target) return -1;
+              const exact = corridorTiles.findIndex(
+                (t) => t.label.trim().toLowerCase() === target
+              );
+              if (exact >= 0) return exact;
+              const partial = corridorTiles.findIndex((t) => {
+                const tl = t.label.trim().toLowerCase();
+                return tl && (tl.includes(target) || target.includes(tl));
+              });
+              return partial;
+            };
+
+            const activeMatchedTileIdx = activeHighlight
+              ? findTileIndexForHighlight(activeHighlight.label)
+              : -1;
+
+            const locationLightboxImages: LightboxImage[] = corridorTiles.map((tile) => ({
+              src: tile.src,
+              title: tile.label || activeHighlight?.label || project.title,
+              caption: tile.label || activeHighlight?.label || project.location,
+            }));
+
             return (
               <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 <ScrollReveal className="lg:col-span-5">
@@ -1731,26 +1766,48 @@ export function PropertyDetailPage() {
                       </h3>
                     </div>
 
-                    <ul className="space-y-3.5">
-                      {highlights.map((item) => (
-                        <li
-                          key={item.label}
-                          className="flex items-start gap-3 text-[14.5px] leading-relaxed text-[#202A35]"
-                        >
-                          <span
-                            className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#20B7D5] ring-4 ring-[#DDF5FA]"
-                            aria-hidden="true"
-                          />
-                          <div>
-                            <span className="font-medium text-[#1C2733]">{item.label}</span>
-                            {item.detail && (
-                              <p className="text-[13px] text-[#55565A] mt-0.5 leading-snug">
-                                {item.detail}
-                              </p>
-                            )}
-                          </div>
-                        </li>
-                      ))}
+                    <ul className="space-y-2" role="listbox" aria-label="Select location highlight">
+                      {highlights.map((item, hIdx) => {
+                        const isSelected = hIdx === safeHighlightIdx;
+                        return (
+                          <li key={item.label}>
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => setSelectedLocationHighlightIdx(hIdx)}
+                              className={`w-full text-left flex items-start gap-3 rounded-xl border px-3.5 py-2.5 text-[14.5px] leading-relaxed transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'border-[#176BA0] bg-[#EFF7FC] text-[#12345A] shadow-xs'
+                                  : 'border-transparent bg-transparent text-[#202A35] hover:border-[#DCE7F2] hover:bg-[#F7FAFE]'
+                              }`}
+                            >
+                              <span
+                                className={`mt-2 h-2 w-2 shrink-0 rounded-full ring-4 transition-colors ${
+                                  isSelected
+                                    ? 'bg-[#176BA0] ring-[#BAE6FD]'
+                                    : 'bg-[#20B7D5] ring-[#DDF5FA]'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <span
+                                  className={`block ${
+                                    isSelected ? 'font-semibold text-[#12345A]' : 'font-medium text-[#1C2733]'
+                                  }`}
+                                >
+                                  {item.label}
+                                </span>
+                                {item.detail && (
+                                  <p className="text-[13px] text-[#55565A] mt-0.5 leading-snug">
+                                    {item.detail}
+                                  </p>
+                                )}
+                              </div>
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ul>
 
                     {project.mapIntegration.googleMapsEmbedUrl &&
@@ -1769,34 +1826,70 @@ export function PropertyDetailPage() {
                 </ScrollReveal>
 
                 <ScrollReveal className="lg:col-span-7">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                    {corridorTiles.map((tile, idx) => (
-                      <div
-                        key={`${tile.src}-${idx}`}
-                        className={`group relative overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#10294E] shadow-xs ${
-                          corridorTiles.length % 2 === 1 && idx === corridorTiles.length - 1
-                            ? 'col-span-2 sm:col-span-1 aspect-[16/9] sm:aspect-[4/3]'
-                            : 'aspect-[4/3]'
-                        }`}
-                      >
-                        <ResponsivePicture
-                          src={tile.src}
-                          alt={tile.label || project.title}
-                          sizes="(max-width: 640px) 46vw, 240px"
-                          loading="lazy"
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
-                        />
-                        <div
-                          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#10294E]/85 via-[#10294E]/35 to-transparent"
-                          aria-hidden="true"
-                        />
-                        {tile.label && (
-                          <span className="pointer-events-none absolute inset-x-0 bottom-0 px-3 py-2 font-heading text-[11.5px] sm:text-[12px] font-semibold text-white tracking-[-0.01em]">
-                            {tile.label}
-                          </span>
-                        )}
-                      </div>
-                    ))}
+                  <div
+                    className={
+                      corridorTiles.length === 1
+                        ? 'grid grid-cols-1 gap-4'
+                        : 'grid grid-cols-2 sm:grid-cols-3 gap-3.5'
+                    }
+                  >
+                    {corridorTiles.map((tile, idx) => {
+                      const isMatchedTile =
+                        corridorTiles.length > 1
+                          ? activeMatchedTileIdx === idx
+                          : Boolean(activeHighlight);
+                      const displayLabel =
+                        tile.label ||
+                        (corridorTiles.length === 1 && activeHighlight ? activeHighlight.label : '');
+                      const spanCls =
+                        corridorTiles.length > 1 &&
+                        corridorTiles.length % 2 === 1 &&
+                        idx === corridorTiles.length - 1
+                          ? 'col-span-2 sm:col-span-1'
+                          : '';
+
+                      return (
+                        <button
+                          key={`${tile.src}-${idx}`}
+                          type="button"
+                          onClick={() => openLightbox(idx, locationLightboxImages)}
+                          className={`group text-left overflow-hidden rounded-2xl border bg-white shadow-xs transition-all cursor-pointer flex flex-col ${
+                            corridorTiles.length === 1 ? 'max-w-2xl w-full' : ''
+                          } ${spanCls} ${
+                            isMatchedTile && corridorTiles.length > 1
+                              ? 'border-[#176BA0] ring-2 ring-[#20B7D5]/45 shadow-md'
+                              : 'border-[#E2E8EF] hover:border-[#176BA0]/55 hover:shadow-md'
+                          }`}
+                        >
+                          <div
+                            className={`relative w-full overflow-hidden bg-[#F4F7FB] flex items-center justify-center ${
+                              corridorTiles.length === 1
+                                ? 'aspect-[16/10] max-h-[380px]'
+                                : 'aspect-[4/3]'
+                            }`}
+                          >
+                            <ResponsivePicture
+                              src={tile.src}
+                              alt={displayLabel || project.title}
+                              sizes={
+                                corridorTiles.length === 1
+                                  ? '(max-width: 1024px) 100vw, 680px'
+                                  : '(max-width: 640px) 46vw, 240px'
+                              }
+                              loading="lazy"
+                              className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                            />
+                          </div>
+                          {displayLabel && (
+                            <div className="border-t border-[#E2E8EF] bg-white px-3.5 py-2.5">
+                              <span className="block font-heading text-[12px] sm:text-[13px] font-semibold text-[#173B70] tracking-[-0.01em] line-clamp-2">
+                                {displayLabel}
+                              </span>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </ScrollReveal>
               </div>

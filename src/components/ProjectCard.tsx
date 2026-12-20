@@ -33,15 +33,15 @@ export function ProjectCard({
       {/* 1. Project Image (gentle enter scale + subtle hover zoom) */}
       <Link
         to={`/properties/${project.slug}`}
-        className="block relative aspect-[16/10] overflow-hidden bg-[#F7F9FB] shrink-0"
+        className="block relative aspect-[16/10] overflow-hidden bg-[#F4F7FB] shrink-0"
       >
         <ResponsivePicture
           src={project.heroImage}
           alt={project.title}
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
           loading="lazy"
-          className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045] ${
-            inView ? 'scale-100' : 'scale-[1.04]'
+          className={`w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03] ${
+            inView ? 'scale-100' : 'scale-[1.03]'
           }`}
         />
         <span

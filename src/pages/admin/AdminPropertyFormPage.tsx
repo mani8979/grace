@@ -24,6 +24,7 @@ import { apiRequest } from '../../admin/adminApi';
 import { useSiteData } from '../../context/SiteDataContext';
 import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import { usePageMeta } from '../../utils/usePageMeta';
+import { isRawUploadFilename } from '../../utils/cleanPublicCopy';
 import {
   isValidGoogleMapsUrl,
   parseYouTubeUrl,
@@ -524,11 +525,14 @@ export function AdminPropertyFormPage() {
       if (uploaded.length) {
         setLocationHighlightImages((prev) => [
           ...prev,
-          ...uploaded.map((m, idx) => ({
-            url: m.url,
-            label: m.altText || form.location || 'Location Highlight View',
-            order: prev.length + idx,
-          })),
+          ...uploaded.map((m, idx) => {
+            const cleanedAlt = (m.altText || '').trim();
+            return {
+              url: m.url,
+              label: isRawUploadFilename(cleanedAlt) ? '' : cleanedAlt,
+              order: prev.length + idx,
+            };
+          }),
         ]);
         const msg = `Uploaded ${uploaded.length} location highlight photo(s). Click "Save Property Changes" to publish.`;
         setSuccess(msg);
@@ -2326,60 +2330,97 @@ export function AdminPropertyFormPage() {
             </div>
 
             {locationHighlightImages.length > 0 && (
-              <div className="space-y-2">
-                {locationHighlightImages.map((img, i) => (
-                  <div
-                    key={`${img.url}-${i}`}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2.5 bg-white border border-[#E2E8EF] rounded"
-                  >
-                    <div className="md:col-span-2 w-24 md:w-full h-14 overflow-hidden rounded border border-[#E2E8EF]">
-                      <img src={img.url} alt={img.label || 'Location view'} className="w-full h-full object-cover" />
+              <div className="space-y-2.5">
+                {locationHighlightImages.map((img, i) => {
+                  const availableHighlightOptions = connectivity
+                    .map((c) => c.label.trim())
+                    .filter(Boolean);
+                  const matchedHighlight =
+                    availableHighlightOptions.find(
+                      (lbl) => lbl.toLowerCase() === (img.label || '').trim().toLowerCase()
+                    ) || '';
+
+                  return (
+                    <div
+                      key={`${img.url}-${i}`}
+                      className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center p-3 bg-white border border-[#E2E8EF] rounded-lg"
+                    >
+                      <div className="md:col-span-2 w-28 md:w-full h-16 overflow-hidden rounded border border-[#E2E8EF] bg-[#F7FAFE] flex items-center justify-center">
+                        <img
+                          src={img.url}
+                          alt={img.label || 'Location view'}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="md:col-span-4">
+                        <select
+                          aria-label={`Select Location Highlight text for photo ${i + 1}`}
+                          value={matchedHighlight}
+                          onChange={(e) => {
+                            const chosen = e.target.value;
+                            if (!chosen) return;
+                            const next = [...locationHighlightImages];
+                            next[i] = { ...next[i], label: chosen };
+                            setLocationHighlightImages(next);
+                          }}
+                          className={inputCls}
+                        >
+                          <option value="">-- Select Highlight or Type Custom --</option>
+                          {availableHighlightOptions.map((opt, optIdx) => (
+                            <option key={`${opt}-${optIdx}`} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="md:col-span-4">
+                        <input
+                          type="text"
+                          value={img.label}
+                          placeholder="Text displayed on photo (e.g. Sabbavaram Highway)"
+                          onChange={(e) => {
+                            const next = [...locationHighlightImages];
+                            next[i] = { ...next[i], label: e.target.value };
+                            setLocationHighlightImages(next);
+                          }}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="flex justify-end gap-1 md:col-span-2">
+                        <button
+                          type="button"
+                          title="Move Up"
+                          disabled={i === 0}
+                          onClick={() => moveLocationHighlightImage(i, -1)}
+                          className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Move Down"
+                          disabled={i === locationHighlightImages.length - 1}
+                          onClick={() => moveLocationHighlightImage(i, 1)}
+                          className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Remove Photo"
+                          onClick={() =>
+                            setLocationHighlightImages(
+                              locationHighlightImages.filter((_, idx) => idx !== i)
+                            )
+                          }
+                          className="p-1.5 bg-white border border-[#E2E8EF] text-red-700 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <input
-                      type="text"
-                      value={img.label}
-                      placeholder="Tile caption (e.g. Coastal Corridor View)"
-                      onChange={(e) => {
-                        const next = [...locationHighlightImages];
-                        next[i] = { ...next[i], label: e.target.value };
-                        setLocationHighlightImages(next);
-                      }}
-                      className={`${inputCls} md:col-span-8`}
-                    />
-                    <div className="flex justify-end gap-1 md:col-span-2">
-                      <button
-                        type="button"
-                        title="Move Up"
-                        disabled={i === 0}
-                        onClick={() => moveLocationHighlightImage(i, -1)}
-                        className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Move Down"
-                        disabled={i === locationHighlightImages.length - 1}
-                        onClick={() => moveLocationHighlightImage(i, 1)}
-                        className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Remove Photo"
-                        onClick={() =>
-                          setLocationHighlightImages(
-                            locationHighlightImages.filter((_, idx) => idx !== i)
-                          )
-                        }
-                        className="p-1.5 bg-white border border-[#E2E8EF] text-red-700 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -2519,11 +2560,14 @@ export function AdminPropertyFormPage() {
           } else if (pickerTarget?.kind === 'locationHighlight') {
             setLocationHighlightImages((prev) => [
               ...prev,
-              ...items.map((media, idx) => ({
-                url: media.url,
-                label: media.altText || form.location || 'Location Highlight View',
-                order: prev.length + idx,
-              })),
+              ...items.map((media, idx) => {
+                const cleanedAlt = (media.altText || '').trim();
+                return {
+                  url: media.url,
+                  label: isRawUploadFilename(cleanedAlt) ? '' : cleanedAlt,
+                  order: prev.length + idx,
+                };
+              }),
             ]);
           }
         }}
@@ -2543,11 +2587,12 @@ export function AdminPropertyFormPage() {
               },
             ]);
           } else if (pickerTarget.kind === 'locationHighlight') {
+            const cleanedAlt = (media.altText || '').trim();
             setLocationHighlightImages((prev) => [
               ...prev,
               {
                 url: media.url,
-                label: media.altText || form.location || 'Location Highlight View',
+                label: isRawUploadFilename(cleanedAlt) ? '' : cleanedAlt,
                 order: prev.length,
               },
             ]);

@@ -65,13 +65,13 @@ export function LandDevelopmentPage() {
               <div className={`lg:col-span-7 ${idx % 2 === 1 ? 'lg:order-1' : ''}`}>
                 <ScrollReveal clipImage parallax>
                   <figure className="border border-[#E2E8EF] bg-[#F7F9FB] group">
-                    <div className="aspect-[16/10] overflow-hidden">
+                    <div className="aspect-[16/10] overflow-hidden bg-[#F4F7FB]">
                       <ResponsivePicture
                         src={item.image}
                         alt={item.title}
                         sizes="(max-width: 1024px) 100vw, 58vw"
                         loading="lazy"
-                        className="w-full h-full object-cover editorial-image"
+                        className="w-full h-full object-contain editorial-image"
                       />
                     </div>
                     <figcaption className="px-4 py-2.5 text-[12px] text-[#55565A] border-t border-[#E2E8EF]">

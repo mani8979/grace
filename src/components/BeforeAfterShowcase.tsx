@@ -148,7 +148,7 @@ export function BeforeAfterShowcase({
               onPointerCancel={handlePointerUp}
               onKeyDown={handleSliderKeyDown}
               style={{ touchAction: isDragging ? 'none' : 'pan-y' }}
-              className="relative aspect-[16/10.5] w-full overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#E8EDF2] shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] select-none cursor-ew-resize focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176BA0]"
+              className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#E8EDF2] shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] select-none cursor-ew-resize focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176BA0]"
             >
               {/* After layer (base full frame) */}
               <ResponsivePicture
@@ -240,14 +240,14 @@ export function BeforeAfterShowcase({
                   <button
                     type="button"
                     onClick={() => openPairInLightbox(0)}
-                    className="group relative aspect-[4/3.6] w-full overflow-hidden rounded-xl bg-[#E8EDF2] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176BA0]"
+                    className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#F4F7FB] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176BA0]"
                   >
                     <ResponsivePicture
                       src={current.beforeImageUrl}
                       alt={`${projectTitle} — ${current.beforeLabel || 'Before Development'}`}
                       sizes="(max-width: 1024px) 48vw, 300px"
                       loading="eager"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </button>
                   <div className="pt-3 px-0.5 space-y-1.5">
@@ -265,14 +265,14 @@ export function BeforeAfterShowcase({
                   <button
                     type="button"
                     onClick={() => openPairInLightbox(1)}
-                    className="group relative aspect-[4/3.6] w-full overflow-hidden rounded-xl bg-[#E8EDF2] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176BA0]"
+                    className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#F4F7FB] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176BA0]"
                   >
                     <ResponsivePicture
                       src={current.afterImageUrl}
                       alt={`${projectTitle} — ${current.afterLabel || 'After Development'}`}
                       sizes="(max-width: 1024px) 48vw, 300px"
                       loading="eager"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </button>
                   <div className="pt-3 px-0.5 space-y-1.5">

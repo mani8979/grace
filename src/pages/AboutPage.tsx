@@ -10,6 +10,8 @@ import {
   MapPin,
   ChevronRight,
   X,
+  FileText,
+  Download,
 } from 'lucide-react';
 import { usePageMeta } from '../utils/usePageMeta';
 import { SectionHeading } from '../components/SectionHeading';
@@ -18,6 +20,8 @@ import { CtaBand } from '../components/CtaBand';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from '../components/ResponsivePicture';
 import { LightboxModal, LightboxImage } from '../components/LightboxModal';
+import { BrochurePreviewModal } from '../components/BrochurePreviewModal';
+import { resolveApiUrl } from '../utils/apiBase';
 import {
   DEFAULT_ABOUT_CORE_VALUES,
   DEFAULT_ABOUT_FOCUS_CARDS,
@@ -54,6 +58,42 @@ export function AboutPage() {
       : DEFAULT_ALBUM_CATEGORIES;
   const albumPhotos =
     about?.albumPhotos && about.albumPhotos.length > 0 ? about.albumPhotos : DEFAULT_ALBUM_PHOTOS;
+  const oldLands = Array.isArray(about?.oldLands) ? about.oldLands : [];
+  const [activeOldLandBrochure, setActiveOldLandBrochure] = useState<{
+    title: string;
+    pdfUrl: string;
+    downloadUrl: string;
+    fileName: string;
+  } | null>(null);
+  const [downloadingOldLandBrochure, setDownloadingOldLandBrochure] = useState(false);
+  const [oldLandBrochureError, setOldLandBrochureError] = useState<string | null>(null);
+
+  const handleDownloadOldLandBrochure = async (downloadUrl: string, fileName: string) => {
+    if (!downloadUrl || downloadingOldLandBrochure) return;
+    setOldLandBrochureError(null);
+    setDownloadingOldLandBrochure(true);
+    try {
+      const response = await fetch(downloadUrl);
+      if (!response.ok) throw new Error('Unable to download brochure right now.');
+      const blob = await response.blob();
+      if (!blob.size) throw new Error('Brochure file appears to be empty.');
+      const blobUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = blobUrl;
+      anchor.download = fileName;
+      anchor.rel = 'noopener noreferrer';
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+    } catch (err) {
+      setOldLandBrochureError(
+        err instanceof Error ? err.message : 'Unable to download the brochure.'
+      );
+    } finally {
+      setDownloadingOldLandBrochure(false);
+    }
+  };
   const leadershipStats =
     about?.leadershipStats && about.leadershipStats.length > 0
       ? about.leadershipStats
@@ -294,7 +334,7 @@ export function AboutPage() {
             <div className="lg:col-span-5">
               <ScrollReveal clipImage>
                 <figure className="mx-auto max-w-md lg:max-w-none overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-[0_18px_45px_-16px_rgba(11,31,58,0.16)]">
-                  <div className="aspect-[3/4] overflow-hidden bg-[#EEF2F6]">
+                  <div className="aspect-[3/4] overflow-hidden bg-[#EEF2F6] flex items-center justify-center">
                     <img
                       src={about?.leadershipPortraitImage || aboutDefaults.leadershipPortraitImage}
                       alt="Grace SRK Builders & Developers leadership portrait"
@@ -302,7 +342,7 @@ export function AboutPage() {
                       height={1152}
                       fetchPriority="high"
                       decoding="async"
-                      className="w-full h-full object-cover object-top"
+                      className="w-full h-full object-contain"
                     />
                   </div>
                   <figcaption className="px-5 py-3.5 border-t border-[#E2E8EF] bg-white flex items-center justify-between gap-3">
@@ -314,11 +354,20 @@ export function AboutPage() {
                         {about?.leadershipRoleLabel || aboutDefaults.leadershipRoleLabel}
                       </p>
                     </div>
-                    {(about?.leadershipBadge ?? aboutDefaults.leadershipBadge) && (
-                      <span className="shrink-0 rounded-full border border-[#1264A0]/20 bg-[#F7F9FB] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
-                        {about?.leadershipBadge ?? aboutDefaults.leadershipBadge}
-                      </span>
-                    )}
+                    {(() => {
+                      const rawBadge = (
+                        about?.leadershipBadge ??
+                        aboutDefaults.leadershipBadge ??
+                        ''
+                      ).trim();
+                      const cleanBadge = /^sample\s+profile$/i.test(rawBadge) ? '' : rawBadge;
+                      if (!cleanBadge) return null;
+                      return (
+                        <span className="shrink-0 rounded-full border border-[#1264A0]/20 bg-[#F7F9FB] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#1264A0]">
+                          {cleanBadge}
+                        </span>
+                      );
+                    })()}
                   </figcaption>
                 </figure>
               </ScrollReveal>
@@ -502,6 +551,113 @@ export function AboutPage() {
         headline={about?.ctaHeadline || aboutDefaults.ctaHeadline}
         body={about?.ctaBody || aboutDefaults.ctaBody}
       />
+
+      {/* Old Lands Showcase (About Page Only — Photo, Brochure & Location) */}
+      {oldLands.length > 0 && (
+        <section
+          id="about-old-lands"
+          className="bg-white border-t border-[#E2E8EF] py-16 sm:py-20 scroll-mt-20"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <ScrollReveal>
+              <div className="text-center max-w-2xl mx-auto space-y-3">
+                <div className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                  <MapPin className="w-4 h-4 text-[#20B7D5]" />
+                  <span>{about?.oldLandsEyebrow || aboutDefaults.oldLandsEyebrow}</span>
+                </div>
+                <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[#173B70]">
+                  {about?.oldLandsTitle || aboutDefaults.oldLandsTitle}
+                </h2>
+                <p className="text-[15px] leading-relaxed text-[#55565A]">
+                  {about?.oldLandsSubtitle || aboutDefaults.oldLandsSubtitle}
+                </p>
+              </div>
+            </ScrollReveal>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {oldLands.map((item, idx) => {
+                const rawBrochure = item.brochureUrl ? resolveApiUrl(item.brochureUrl) : '';
+                const proxyViewUrl = item.id && item.brochureUrl
+                  ? resolveApiUrl(`/api/about/old-lands/${encodeURIComponent(item.id)}/brochure`)
+                  : rawBrochure;
+                const proxyDownloadUrl = item.id && item.brochureUrl
+                  ? resolveApiUrl(`/api/about/old-lands/${encodeURIComponent(item.id)}/brochure?download=1`)
+                  : rawBrochure;
+                const safeFileName =
+                  item.brochureName ||
+                  `${(item.location || `Old-Land-${idx + 1}`).replace(/[^a-zA-Z0-9]+/g, '-')}-Brochure.pdf`;
+                return (
+                  <article
+                    key={item.id || `old-land-${idx}`}
+                    className="rounded-2xl border border-[#E2E8EF] bg-white shadow-xs overflow-hidden flex flex-col justify-between hover:border-[#176BA0]/50 hover:shadow-md transition-all"
+                  >
+                    {item.imageUrl && (
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F7FB] border-b border-[#E2E8EF] flex items-center justify-center">
+                        <ResponsivePicture
+                          src={item.imageUrl}
+                          alt={item.location || `Old Land ${idx + 1}`}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+                          loading="lazy"
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    )}
+
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                      {item.location && (
+                        <div className="flex items-start gap-2.5">
+                          <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EAF4FD] text-[#1264A0]">
+                            <MapPin className="w-4 h-4" />
+                          </span>
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#55565A]">
+                              Location
+                            </p>
+                            <p className="font-heading text-[16px] font-bold text-[#173B70] leading-snug">
+                              {item.location}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {rawBrochure && (
+                        <div className="pt-2 border-t border-[#F0F4F8] flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOldLandBrochureError(null);
+                              setActiveOldLandBrochure({
+                                title: item.location || `Old Land Brochure ${idx + 1}`,
+                                pdfUrl: proxyViewUrl,
+                                downloadUrl: proxyDownloadUrl,
+                                fileName: safeFileName,
+                              });
+                            }}
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#12345A] hover:bg-[#164B78] px-3.5 py-2.5 text-[12.5px] font-semibold text-white transition-colors cursor-pointer"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-[#7DD3FC]" />
+                            <span>View Brochure</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={downloadingOldLandBrochure}
+                            onClick={() => void handleDownloadOldLandBrochure(proxyDownloadUrl, safeFileName)}
+                            aria-label={`Download brochure for ${item.location || `Old Land ${idx + 1}`}`}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE6F2] bg-[#F7F9FB] hover:border-[#1264A0] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#12345A] transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>PDF</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Categorized Album Collection Gallery (Main Category + Sub-Category) */}
       <section
@@ -714,7 +870,7 @@ export function AboutPage() {
                       onClick={() => setLightboxIdx(idx)}
                       className="group rounded-2xl border border-[#E2E8EF] bg-white overflow-hidden text-left shadow-xs hover:border-[#176BA0]/55 hover:shadow-md transition-all cursor-pointer flex flex-col"
                     >
-                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8EDF2]">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F7FB]">
                         {!isLoaded && (
                           <div
                             aria-hidden="true"
@@ -733,7 +889,7 @@ export function AboutPage() {
                           loading="eager"
                           onLoad={() => markPhotoSettled(item.id)}
                           onError={() => markPhotoSettled(item.id)}
-                          className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.04] ${
+                          className={`w-full h-full object-contain transition-all duration-500 group-hover:scale-[1.03] ${
                             isLoaded ? 'opacity-100' : 'opacity-0'
                           }`}
                         />
@@ -770,6 +926,26 @@ export function AboutPage() {
         onClose={() => setLightboxIdx(null)}
         onChangeIndex={(next) => setLightboxIdx(next)}
       />
+
+      {activeOldLandBrochure && (
+        <BrochurePreviewModal
+          open={Boolean(activeOldLandBrochure)}
+          onClose={() => {
+            setActiveOldLandBrochure(null);
+            setOldLandBrochureError(null);
+          }}
+          title={activeOldLandBrochure.title}
+          pdfUrl={activeOldLandBrochure.pdfUrl}
+          downloading={downloadingOldLandBrochure}
+          error={oldLandBrochureError}
+          onDownload={() =>
+            void handleDownloadOldLandBrochure(
+              activeOldLandBrochure.downloadUrl,
+              activeOldLandBrochure.fileName
+            )
+          }
+        />
+      )}
     </div>
   );
 }

@@ -119,7 +119,7 @@ export function HomeJourneyHUD({
   onJumpToProgress,
   onZoomStep,
   onScrollBelow,
-  isTouchDevice = false,
+  isTouchDevice: _isTouchDevice = false,
   touchOrbitActive = false,
   onToggleTouchOrbit,
   contained = false,
@@ -278,16 +278,23 @@ export function HomeJourneyHUD({
           </div>
         )}
 
-        {/* 3D Zoom, Touch Orbit Toggle & Reset Controls */}
+        {/* 3D Zoom, Move 3D Toggle & Reset Controls (Desktop + Touch) */}
         <div className="pointer-events-auto flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
-          {isTouchDevice && (inLocationsOverview || isPropertyLoaded) && onToggleTouchOrbit && (
+          {(inLocationsOverview || isPropertyLoaded) && onToggleTouchOrbit && (
             <button
               type="button"
               onClick={onToggleTouchOrbit}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[11px] font-semibold backdrop-blur-md transition sm:min-h-0 sm:px-3 sm:py-1.5 ${
+              data-testid="move-3d-toggle-btn"
+              aria-pressed={touchOrbitActive}
+              title={
                 touchOrbitActive
-                  ? 'border-[#38BDF8] bg-[#0B6AB0] text-white shadow-md'
-                  : 'border-white/20 bg-[#050505]/75 text-white/90 hover:border-[#31C6E8]'
+                  ? 'Exit free 3D movement and resume page scrolling'
+                  : 'Enable free 3D movement like layout viewer (pan, tilt, orbit & wheel zoom)'
+              }
+              className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[11px] font-semibold backdrop-blur-md transition cursor-pointer sm:min-h-[34px] sm:px-3.5 sm:py-1.5 ${
+                touchOrbitActive
+                  ? 'border-[#38BDF8] bg-[#0B6AB0] text-white shadow-[0_0_18px_rgba(49,198,232,0.5)]'
+                  : 'border-white/25 bg-[#050505]/80 text-white/95 hover:border-[#31C6E8] hover:bg-[#0B6AB0]/35'
               }`}
             >
               <Hand className="h-3.5 w-3.5 text-[#31C6E8]" />

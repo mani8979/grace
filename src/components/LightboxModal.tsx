@@ -126,7 +126,7 @@ export function LightboxModal({
         )}
 
         <figure className="w-full flex flex-col items-center justify-center min-h-0">
-          <div className="w-full max-w-[min(90vw,900px)] h-[44svh] sm:h-[56vh] lg:h-[62vh] overflow-hidden rounded-xl border border-white/15 bg-[#09121F] shadow-2xl">
+          <div className="w-full max-w-[min(90vw,900px)] h-[44svh] sm:h-[56vh] lg:h-[62vh] overflow-hidden rounded-xl border border-white/15 bg-[#09121F] shadow-2xl flex items-center justify-center">
             <ResponsivePicture
               key={current.src}
               src={current.src}
@@ -135,7 +135,7 @@ export function LightboxModal({
               fetchPriority="high"
               loading="eager"
               decoding="sync"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
           </div>
           <figcaption className="mt-4 min-h-[44px] flex flex-col items-center justify-start text-center max-w-2xl px-2">

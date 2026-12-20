@@ -17,9 +17,11 @@ import { recordActivity } from '../utils/activityLogger.js';
 
 const router = Router();
 
+const MIN_PERSISTENT_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+
 function parseDurationMs(expr: string): number {
   const match = /^(\d+)([smhd])$/.exec(expr.trim());
-  if (!match) return 8 * 60 * 60 * 1000;
+  if (!match) return MIN_PERSISTENT_SESSION_MS;
   const num = Number(match[1]);
   const unit = match[2];
   if (unit === 's') return num * 1000;
@@ -32,7 +34,7 @@ function issueAuthCookie(req: Request, res: Response, adminId: string) {
   if (!env.jwtSecret) {
     throw new Error('Server authentication secret is not configured.');
   }
-  const ttlMs = parseDurationMs(env.jwtExpiresIn);
+  const ttlMs = Math.max(parseDurationMs(env.jwtExpiresIn), MIN_PERSISTENT_SESSION_MS);
   const jti = crypto.randomUUID();
   const token = jwt.sign({ jti }, env.jwtSecret, {
     subject: adminId,
@@ -42,6 +44,7 @@ function issueAuthCookie(req: Request, res: Response, adminId: string) {
   res.cookie(ADMIN_COOKIE_NAME, token, {
     ...getAuthCookieOptions(req),
     maxAge: ttlMs,
+    expires: new Date(Date.now() + ttlMs),
   });
 }
 
@@ -149,6 +152,22 @@ router.get(
       res.status(401).json({ error: 'Admin profile not found.' });
       return;
     }
+
+    // Renew persistent 30-day rolling cookie automatically when token is below 20 days left
+    try {
+      const existingToken = req.cookies?.[ADMIN_COOKIE_NAME];
+      const decoded =
+        typeof existingToken === 'string' && env.jwtSecret
+          ? (jwt.verify(existingToken, env.jwtSecret) as jwt.JwtPayload)
+          : null;
+      const remainingSec = decoded?.exp ? decoded.exp - Math.floor(Date.now() / 1000) : 0;
+      if (remainingSec < 20 * 24 * 60 * 60) {
+        issueAuthCookie(req, res, String(admin._id));
+      }
+    } catch {
+      // Token already validated by requireAuth
+    }
+
     res.json({
       user: {
         id: String(admin._id),

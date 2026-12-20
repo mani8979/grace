@@ -14,6 +14,9 @@ import {
   ExternalLink,
   X,
   FolderOpen,
+  FileText,
+  MapPin,
+  ShieldCheck,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { WebsiteSettingsData, useSiteData } from '../../context/SiteDataContext';
@@ -57,6 +60,7 @@ type PickerTarget =
   | { type: 'aboutLeadershipPortrait' }
   | { type: 'addAlbumPhoto' }
   | { type: 'replaceAlbumPhoto'; index: number }
+  | { type: 'oldLandImage'; index: number }
   | { type: 'landPillarImage'; index: number };
 
 const TAB_PREVIEW_ROUTE: Record<CmsTabKey, { path: string; label: string }> = {
@@ -205,6 +209,57 @@ export function AdminWebsiteContentPage() {
     } finally {
       setUploadingKey(null);
     }
+  };
+
+  const handleUploadOldLandBrochure = async (idx: number, fileList: FileList | null) => {
+    const file = fileList?.[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      showErrorPopup('Only PDF brochure files (.pdf) are allowed.');
+      return;
+    }
+    setUploadingKey(`oldLandBrochure-${idx}`);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await apiRequest<{
+        brochure: { url: string; originalName: string };
+      }>('/api/admin/media/upload-brochure', {
+        method: 'POST',
+        body: fd,
+      });
+      if (res.brochure?.url) {
+        setSettings((prev) => {
+          if (!prev) return prev;
+          const next = [...prev.about.oldLands];
+          if (!next[idx]) return prev;
+          next[idx] = {
+            ...next[idx],
+            brochureUrl: res.brochure.url,
+            brochureName: res.brochure.originalName || file.name,
+          };
+          return { ...prev, about: { ...prev.about, oldLands: next } };
+        });
+        setToastPopup({
+          type: 'ok',
+          title: 'Brochure Uploaded',
+          detail: 'PDF brochure attached. Click "Publish Website Changes" below to save.',
+        });
+      }
+    } catch (err) {
+      showErrorPopup(err instanceof Error ? err.message : 'Brochure upload failed.');
+    } finally {
+      setUploadingKey(null);
+    }
+  };
+
+  const moveOldLand = (idx: number, dir: -1 | 1) => {
+    if (!settings) return;
+    const target = idx + dir;
+    if (target < 0 || target >= settings.about.oldLands.length) return;
+    const next = [...settings.about.oldLands];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setSettings({ ...settings, about: { ...settings.about, oldLands: next } });
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -1748,14 +1803,275 @@ export function AdminWebsiteContentPage() {
             </div>
           </div>
 
-          {/* 5. Office & Development Album Collection */}
+          {/* 5. Old Lands Showcase (About Page Only — Photo, Brochure & Location) */}
+          <div className={cardCls}>
+            <div className="border-b border-[#E2E8EF] pb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#1264A0]" />
+                <div>
+                  <h2 className="admin-section-heading text-xl text-[#1C2733]">
+                    5. Old Lands ({settings.about.oldLands.length}) — About Page Only
+                  </h2>
+                  <p className="text-[12px] text-[#55565A]">
+                    Shown right before Photo Albums on the About Us page (Photo, Brochure PDF, and Location only). Not linked to Properties page.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings({
+                    ...settings,
+                    about: {
+                      ...settings.about,
+                      oldLands: [
+                        ...settings.about.oldLands,
+                        {
+                          id: `old-land-${Date.now()}`,
+                          imageUrl: '',
+                          brochureUrl: '',
+                          brochureName: '',
+                          location: '',
+                        },
+                      ],
+                    },
+                  })
+                }
+                className={btnSecondaryCls}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Old Land</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">Eyebrow Label</label>
+                <input
+                  type="text"
+                  value={settings.about.oldLandsEyebrow}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      about: { ...settings.about, oldLandsEyebrow: e.target.value },
+                    })
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-[12px] font-semibold mb-1">Section Title</label>
+                <input
+                  type="text"
+                  value={settings.about.oldLandsTitle}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      about: { ...settings.about, oldLandsTitle: e.target.value },
+                    })
+                  }
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-semibold mb-1">Section Subtitle</label>
+              <textarea
+                rows={2}
+                value={settings.about.oldLandsSubtitle}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    about: { ...settings.about, oldLandsSubtitle: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </div>
+
+            {settings.about.oldLands.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center text-[13px] text-[#55565A]">
+                No Old Lands added yet. Click &quot;Add Old Land&quot; to add entries with Photo, PDF Brochure, and Location.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {settings.about.oldLands.map((ol, idx) => (
+                  <div key={ol.id || `ol-${idx}`} className={subCardCls}>
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8EF]">
+                      <span className="text-[12px] font-bold text-[#12345A]">
+                        Old Land #{idx + 1}{ol.location ? ` · ${ol.location}` : ''}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          title="Move Up"
+                          disabled={idx === 0}
+                          onClick={() => moveOldLand(idx, -1)}
+                          className="p-1.5 bg-white border border-[#E2E8EF] rounded cursor-pointer disabled:opacity-40"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Move Down"
+                          disabled={idx === settings.about.oldLands.length - 1}
+                          onClick={() => moveOldLand(idx, 1)}
+                          className="p-1.5 bg-white border border-[#E2E8EF] rounded cursor-pointer disabled:opacity-40"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete Old Land"
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              about: {
+                                ...settings.about,
+                                oldLands: settings.about.oldLands.filter((_, i) => i !== idx),
+                              },
+                            })
+                          }
+                          className="p-1.5 bg-white border border-[#E2E8EF] rounded text-red-700 hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-1">
+                      <div className="md:col-span-4 space-y-2">
+                        <div className="aspect-[16/10] w-full overflow-hidden rounded-lg border border-[#E2E8EF] bg-[#F4F7FB] flex items-center justify-center">
+                          {ol.imageUrl ? (
+                            <img
+                              src={ol.imageUrl}
+                              alt={ol.location || `Old Land ${idx + 1}`}
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-[11px] text-[#708198]">No Photo Selected</span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <label className={btnSecondaryCls}>
+                            {uploadingKey === `oldLandImg-${idx}` ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="w-3.5 h-3.5" />
+                            )}
+                            <span>Upload Photo</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="sr-only"
+                              onChange={(e) => {
+                                void handleSingleImageUpload(`oldLandImg-${idx}`, e.target.files, (url) =>
+                                  setSettings((prev) => {
+                                    if (!prev) return prev;
+                                    const next = [...prev.about.oldLands];
+                                    if (!next[idx]) return prev;
+                                    next[idx] = { ...next[idx], imageUrl: url };
+                                    return { ...prev, about: { ...prev.about, oldLands: next } };
+                                  })
+                                );
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setPickerTarget({ type: 'oldLandImage', index: idx })}
+                            className={btnSecondaryCls}
+                          >
+                            <ImageIcon className="w-3.5 h-3.5" />
+                            <span>Pick</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="md:col-span-8 space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">Location *</label>
+                          <input
+                            type="text"
+                            value={ol.location}
+                            placeholder="e.g. Sabbavaram / Anandapuram, Visakhapatnam"
+                            onChange={(e) => {
+                              const next = [...settings.about.oldLands];
+                              next[idx] = { ...next[idx], location: e.target.value };
+                              setSettings({ ...settings, about: { ...settings.about, oldLands: next } });
+                            }}
+                            className={inputCls}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">Photo URL</label>
+                          <input
+                            type="text"
+                            value={ol.imageUrl}
+                            placeholder="https://... or /uploads/..."
+                            onChange={(e) => {
+                              const next = [...settings.about.oldLands];
+                              next[idx] = { ...next[idx], imageUrl: e.target.value };
+                              setSettings({ ...settings, about: { ...settings.about, oldLands: next } });
+                            }}
+                            className={inputCls}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">
+                            Brochure PDF (URL or Upload .pdf)
+                          </label>
+                          <div className="flex flex-wrap gap-2">
+                            <input
+                              type="text"
+                              value={ol.brochureUrl}
+                              placeholder="/api/public/brochures/... or https://..."
+                              onChange={(e) => {
+                                const next = [...settings.about.oldLands];
+                                next[idx] = { ...next[idx], brochureUrl: e.target.value };
+                                setSettings({ ...settings, about: { ...settings.about, oldLands: next } });
+                              }}
+                              className={`${inputCls} flex-1 min-w-[180px]`}
+                            />
+                            <label className={btnSecondaryCls}>
+                              {uploadingKey === `oldLandBrochure-${idx}` ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <FileText className="w-3.5 h-3.5" />
+                              )}
+                              <span>Upload PDF</span>
+                              <input
+                                type="file"
+                                accept="application/pdf,.pdf"
+                                className="sr-only"
+                                onChange={(e) => {
+                                  void handleUploadOldLandBrochure(idx, e.target.files);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 6. Office & Development Album Collection */}
           <div className={cardCls}>
             <div className="border-b border-[#E2E8EF] pb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FolderOpen className="w-4 h-4 text-[#1264A0]" />
                 <div>
                   <h2 className="admin-section-heading text-xl text-[#1C2733]">
-                    5. Office &amp; Development Album Collection
+                    6. Office &amp; Development Album Collection
                   </h2>
                   <p className="text-[12px] text-[#55565A]">
                     Manage main folder categories, sub-categories, and album photographs rendered on About Us.
@@ -2550,8 +2866,131 @@ export function AdminWebsiteContentPage() {
 
           <div className={cardCls}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8EF] pb-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#1264A0]" />
+                <div>
+                  <h2 className="admin-section-heading text-xl text-[#1C2733]">
+                    3. Rules &amp; Regulations ({settings.join.rulesItems.length})
+                  </h2>
+                  <p className="text-[12px] text-[#55565A]">
+                    Displayed directly above &quot;Join as Individual&quot; and &quot;Join as a Team&quot; on the Join With Us page.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings({
+                    ...settings,
+                    join: {
+                      ...settings.join,
+                      rulesConfigured: true,
+                      rulesItems: [...settings.join.rulesItems, ''],
+                    },
+                  })
+                }
+                className={btnSecondaryCls}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Rule Point</span>
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-semibold mb-1">
+                Section Heading
+              </label>
+              <input
+                type="text"
+                value={settings.join.rulesHeading}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    join: { ...settings.join, rulesHeading: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              {settings.join.rulesItems.map((rule, rIdx) => (
+                <div key={`rule-${rIdx}`} className="flex items-center gap-2">
+                  <span className="w-7 text-center text-[12px] font-bold text-[#12345A]">
+                    {rIdx + 1}.
+                  </span>
+                  <input
+                    type="text"
+                    value={rule}
+                    placeholder="Enter rule or guideline..."
+                    onChange={(e) => {
+                      const next = [...settings.join.rulesItems];
+                      next[rIdx] = e.target.value;
+                      setSettings({
+                        ...settings,
+                        join: { ...settings.join, rulesConfigured: true, rulesItems: next },
+                      });
+                    }}
+                    className={`${inputCls} flex-1`}
+                  />
+                  <button
+                    type="button"
+                    title="Move Up"
+                    disabled={rIdx === 0}
+                    onClick={() => {
+                      const next = [...settings.join.rulesItems];
+                      [next[rIdx], next[rIdx - 1]] = [next[rIdx - 1], next[rIdx]];
+                      setSettings({
+                        ...settings,
+                        join: { ...settings.join, rulesConfigured: true, rulesItems: next },
+                      });
+                    }}
+                    className="p-2 bg-white border border-[#E2E8EF] rounded cursor-pointer disabled:opacity-40"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Move Down"
+                    disabled={rIdx === settings.join.rulesItems.length - 1}
+                    onClick={() => {
+                      const next = [...settings.join.rulesItems];
+                      [next[rIdx], next[rIdx + 1]] = [next[rIdx + 1], next[rIdx]];
+                      setSettings({
+                        ...settings,
+                        join: { ...settings.join, rulesConfigured: true, rulesItems: next },
+                      });
+                    }}
+                    className="p-2 bg-white border border-[#E2E8EF] rounded cursor-pointer disabled:opacity-40"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Remove Rule"
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        join: {
+                          ...settings.join,
+                          rulesConfigured: true,
+                          rulesItems: settings.join.rulesItems.filter((_, idx) => idx !== rIdx),
+                        },
+                      })
+                    }
+                    className="p-2 bg-white border border-[#E2E8EF] rounded text-red-700 hover:bg-red-50 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={cardCls}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8EF] pb-3">
               <h2 className="admin-section-heading text-xl text-[#1C2733]">
-                3. Collaboration Tracks ({settings.join.tracks.length})
+                4. Collaboration Tracks ({settings.join.tracks.length})
               </h2>
               <button
                 type="button"
@@ -3084,6 +3523,18 @@ export function AdminWebsiteContentPage() {
               setSettings({
                 ...settings,
                 about: { ...settings.about, albumPhotos: next },
+              });
+            }
+          } else if (pickerTarget.type === 'oldLandImage') {
+            const next = [...settings.about.oldLands];
+            if (next[pickerTarget.index]) {
+              next[pickerTarget.index] = {
+                ...next[pickerTarget.index],
+                imageUrl: media.url,
+              };
+              setSettings({
+                ...settings,
+                about: { ...settings.about, oldLands: next },
               });
             }
           } else if (pickerTarget.type === 'landPillarImage') {

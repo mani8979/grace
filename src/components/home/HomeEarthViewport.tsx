@@ -221,6 +221,8 @@ export function HomeEarthViewport({
   const selectedPlotRef = useRef<GisPlot | null>(selectedPlot);
   const mapModeRef = useRef<'3d' | '2d'>(mapMode);
   const scrollProgressRef = useRef<number>(scrollProgress);
+  const touchOrbitActiveRef = useRef<boolean>(touchOrbitActive);
+  touchOrbitActiveRef.current = touchOrbitActive;
   const lastMorphModeRef = useRef<'3d' | '2d'>('3d');
   const prevScrollAppliedRef = useRef<number>(-1);
   const lastTelemetryEmitRef = useRef<number>(0);
@@ -1206,11 +1208,57 @@ export function HomeEarthViewport({
 
   useEffect(() => {
     const viewer = viewerRef.current;
+    const container = containerRef.current;
     if (!viewer || viewer.isDestroyed()) return;
     const ta = canvasInteractive ? 'none' : 'pan-y';
     viewer.scene.canvas.style.touchAction = ta;
-    viewer.scene.screenSpaceCameraController.enableInputs = canvasInteractive;
-  }, [canvasInteractive, viewerInstance]);
+    const ctrl = viewer.scene.screenSpaceCameraController;
+    ctrl.enableInputs = canvasInteractive;
+    ctrl.enableRotate = true;
+    ctrl.enableTranslate = true;
+    ctrl.enableTilt = true;
+    ctrl.enableZoom = true;
+    ctrl.enableLook = false;
+
+    if (touchOrbitActive) {
+      ctrl.zoomFactor = 3.2;
+      ctrl.minimumZoomDistance = 12;
+      ctrl.maximumZoomDistance = 26_000_000;
+      ctrl.zoomEventTypes = [
+        Cesium.CameraEventType.RIGHT_DRAG,
+        Cesium.CameraEventType.PINCH,
+        Cesium.CameraEventType.WHEEL,
+      ];
+      ctrl.tiltEventTypes = [
+        Cesium.CameraEventType.MIDDLE_DRAG,
+        Cesium.CameraEventType.PINCH,
+        {
+          eventType: Cesium.CameraEventType.LEFT_DRAG,
+          modifier: Cesium.KeyboardEventModifier.CTRL,
+        },
+        {
+          eventType: Cesium.CameraEventType.RIGHT_DRAG,
+          modifier: Cesium.KeyboardEventModifier.CTRL,
+        },
+      ];
+    } else {
+      ctrl.zoomFactor = 3.2;
+      ctrl.minimumZoomDistance = 35;
+      ctrl.maximumZoomDistance = 26_000_000;
+      ctrl.zoomEventTypes = [Cesium.CameraEventType.RIGHT_DRAG, Cesium.CameraEventType.PINCH];
+    }
+
+    if (!container || !touchOrbitActive) return;
+    const handleMove3dWheel = (ev: WheelEvent) => {
+      if (!touchOrbitActiveRef.current) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    };
+    container.addEventListener('wheel', handleMove3dWheel, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', handleMove3dWheel);
+    };
+  }, [canvasInteractive, touchOrbitActive, viewerInstance]);
 
   const handlePassiveTouchPlotClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {

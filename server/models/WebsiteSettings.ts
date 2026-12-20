@@ -292,6 +292,30 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
       ],
       ctaHeadline: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.ctaHeadline },
       ctaBody: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.ctaBody },
+      oldLandsEyebrow: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.oldLandsEyebrow,
+      },
+      oldLandsTitle: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.oldLandsTitle,
+      },
+      oldLandsSubtitle: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.about.oldLandsSubtitle,
+      },
+      oldLands: [
+        {
+          id: { type: String, required: true, trim: true },
+          imageUrl: { type: String, trim: true, default: '' },
+          brochureUrl: { type: String, trim: true, default: '' },
+          brochureName: { type: String, trim: true, default: '' },
+          location: { type: String, trim: true, default: '' },
+        },
+      ],
       albumEyebrow: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.albumEyebrow },
       albumTitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.albumTitle },
       albumSubtitle: { type: String, trim: true, default: DEFAULT_WEBSITE_SETTINGS.about.albumSubtitle },
@@ -361,6 +385,13 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
           'Connect with Grace SRK and explore opportunities to build meaningful relationships in land development across Visakhapatnam.',
       },
       isApplicationsOpen: { type: Boolean, default: true },
+      rulesHeading: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.join.rulesHeading,
+      },
+      rulesConfigured: { type: Boolean, default: false },
+      rulesItems: { type: [String], default: undefined },
       commissionSubheading: {
         type: String,
         trim: true,

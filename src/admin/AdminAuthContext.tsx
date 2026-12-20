@@ -40,14 +40,24 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const refreshSession = useCallback(async () => {
     checkedRef.current = true;
     setLoading(true);
-    try {
-      const data = await apiRequest<{ user: AdminUserSession }>('/api/admin/auth/me');
-      setUser(data.user);
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const data = await apiRequest<{ user: AdminUserSession }>('/api/admin/auth/me');
+        setUser(data.user);
+        setLoading(false);
+        return;
+      } catch (err) {
+        const status = (err as Error & { status?: number })?.status;
+        if (status === 401 || status === 403 || attempt === 2) {
+          if (status === 401 || status === 403) {
+            setUser(null);
+          }
+          break;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 450));
+      }
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
