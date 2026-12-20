@@ -384,8 +384,9 @@ export function JoinPage() {
               </p>
             </div>
 
-            {/* Full-Screen Staircase Stage With Clean 15px Left & Right Side Gaps */}
-            <div className="relative overflow-hidden w-full bg-white border-y border-[#DCE6F2] shadow-[0_18px_46px_-24px_rgba(11,37,69,0.2)] pt-4 pb-4 sm:pt-6 sm:pb-6 px-[15px]">
+            {/* Balanced Full-Width Staircase Stage With Clean Left & Right Side Gaps */}
+            <div className="w-full px-0 sm:px-8 lg:px-14 xl:px-20">
+              <div className="relative overflow-hidden w-full bg-white border-y sm:rounded-2xl sm:border border-[#DCE6F2] shadow-[0_18px_46px_-24px_rgba(11,37,69,0.2)] pt-4 pb-4 sm:pt-6 sm:pb-7 px-[15px] sm:px-6 lg:px-8">
               {/* Subtle Architectural Blueprint Grid Background */}
               <div
                 aria-hidden="true"
@@ -511,6 +512,7 @@ export function JoinPage() {
                     );
                   })}
                 </div>
+              </div>
               </div>
             </div>
           </div>
