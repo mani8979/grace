@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  getExternalImageCrossOrigin,
   getResponsiveImageSources,
   resolveCloudinaryLocalFallback,
 } from '../utils/responsiveImage';
@@ -29,6 +30,7 @@ export function ResponsivePicture({
   defaultHeight,
   width,
   height,
+  crossOrigin,
   decoding = 'async',
   onError,
   ...imgProps
@@ -45,6 +47,7 @@ export function ResponsivePicture({
   const sources = getResponsiveImageSources(activeSrc, cloudinaryWidths);
   const resolvedWidth = width ?? sources.width ?? defaultWidth;
   const resolvedHeight = height ?? sources.height ?? defaultHeight;
+  const resolvedCrossOrigin = crossOrigin ?? getExternalImageCrossOrigin(activeSrc);
   const effectiveSizes = sizes ?? '100vw';
 
   const handleImgError: React.ReactEventHandler<HTMLImageElement> = (e) => {
@@ -62,6 +65,7 @@ export function ResponsivePicture({
         alt={alt}
         width={resolvedWidth}
         height={resolvedHeight}
+        crossOrigin={resolvedCrossOrigin}
         decoding={decoding}
         onError={handleImgError}
         {...imgProps}
@@ -82,6 +86,7 @@ export function ResponsivePicture({
         alt={alt}
         width={resolvedWidth}
         height={resolvedHeight}
+        crossOrigin={resolvedCrossOrigin}
         decoding={decoding}
         onError={handleImgError}
         {...imgProps}

@@ -140,7 +140,13 @@ export default defineConfig(({ command }) => {
             ) {
               return 'gis-turf';
             }
-            if (normalized.includes('/node_modules/gsap/') || normalized.includes('/node_modules/lenis/')) {
+            if (
+              normalized.includes('/node_modules/lenis/') ||
+              normalized.includes('/node_modules/gsap/ScrollTrigger')
+            ) {
+              return 'gsap-scroll';
+            }
+            if (normalized.includes('/node_modules/gsap/')) {
               return 'gsap-vendor';
             }
             if (normalized.includes('/node_modules/lucide-react/')) return 'icons-vendor';

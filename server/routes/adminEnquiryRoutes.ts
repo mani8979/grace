@@ -22,8 +22,10 @@ const VALID_ENQUIRY_STATUSES: EnquiryStatus[] = [
 ];
 
 function csvEscape(val: unknown): string {
-  const s = String(val ?? '');
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+  const raw = String(val ?? '');
+  // Neutralize spreadsheet formula prefixes (CWE-1236)
+  const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
     return `"${s.replace(/"/g, '""')}"`;
   }
   return s;

@@ -6,6 +6,7 @@ import multer from 'multer';
 import { expressCompression } from './middleware/compression.js';
 import { assertProductionRuntimeConfig, env } from './config/env.js';
 import { connectDatabase, isDbConnected } from './config/db.js';
+import { invalidatePublicCache } from './utils/publicCache.js';
 import authRoutes from './routes/authRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import adminDashboardRoutes from './routes/adminDashboardRoutes.js';
@@ -164,6 +165,33 @@ export function createExpressApp({ mountSpaFallback = false } = {}) {
       console.error('[API DB Middleware Error]', message);
       res.status(503).json({ error: 'Database service is temporarily unavailable.' });
     }
+  });
+
+  // Immediately invalidate public Redis/memory cache after any successful admin content/property/plot/media mutation
+  const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+  const PUBLIC_CACHE_ADMIN_PATH_RE =
+    /^\/(properties(?:\/(?!resolve-google-maps$)[^/]+.*)?|properties|plots|media|testimonials|settings|join-commission)(?:\/|$)/;
+
+  app.use('/api/admin', (req, res, next) => {
+    if (!MUTATING_METHODS.has(req.method) || !PUBLIC_CACHE_ADMIN_PATH_RE.test(req.path)) {
+      next();
+      return;
+    }
+    const origJson = res.json.bind(res);
+    let invalidated = false;
+    res.json = ((body?: unknown) => {
+      if (!invalidated && res.statusCode < 400) {
+        invalidated = true;
+        void invalidatePublicCache()
+          .catch(() => {})
+          .finally(() => {
+            origJson(body);
+          });
+        return res;
+      }
+      return origJson(body);
+    }) as typeof res.json;
+    next();
   });
 
   // Public & Authenticated REST API Routes

@@ -17,6 +17,7 @@ import { usePageMeta } from '../utils/usePageMeta';
 import { SectionHeading } from '../components/SectionHeading';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
+import { getExternalImageCrossOrigin } from '../utils/responsiveImage';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from '../components/ResponsivePicture';
 import { LightboxModal, LightboxImage } from '../components/LightboxModal';
@@ -342,6 +343,7 @@ export function AboutPage() {
                       alt="Grace SRK Builders & Developers leadership portrait"
                       width={864}
                       height={1152}
+                      crossOrigin={getExternalImageCrossOrigin(about?.leadershipPortraitImage || aboutDefaults.leadershipPortraitImage)}
                       fetchPriority="high"
                       decoding="async"
                       className="w-full h-full object-contain"

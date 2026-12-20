@@ -148,10 +148,12 @@ export function LandMarqueeShowcase() {
   }, [count]);
 
   useEffect(() => {
-    syncScrollState();
     const el = scrollerRef.current;
     if (!el) return;
-    let rafId = 0;
+    let rafId = window.requestAnimationFrame(() => {
+      rafId = 0;
+      syncScrollState();
+    });
     const scheduleSync = () => {
       if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
@@ -160,7 +162,7 @@ export function LandMarqueeShowcase() {
       });
     };
     el.addEventListener('scroll', scheduleSync, { passive: true });
-    window.addEventListener('resize', scheduleSync);
+    window.addEventListener('resize', scheduleSync, { passive: true });
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       el.removeEventListener('scroll', scheduleSync);

@@ -29,17 +29,12 @@ export function useInView<T extends HTMLElement = HTMLDivElement>({
       return;
     }
 
-    // Reveal immediately if already inside or scrolled past the viewport
-    const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight * 0.96) {
-      setInView(true);
-      if (once) return;
-    }
-
+    let observedOnce = false;
     const observer = new IntersectionObserver(
       (entries) => {
+        observedOnce = true;
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight * 0.96) {
             setInView(true);
             if (once) observer.unobserve(entry.target);
           } else if (!once) {
@@ -54,6 +49,7 @@ export function useInView<T extends HTMLElement = HTMLDivElement>({
 
     // Safety net: ensure element never stays hidden if browser tab was backgrounded or resized
     const safetyTimer = window.setTimeout(() => {
+      if (observedOnce) return;
       const latest = el.getBoundingClientRect();
       if (latest.top <= window.innerHeight) {
         setInView(true);

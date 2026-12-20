@@ -153,7 +153,7 @@ export const LOCAL_RESPONSIVE_IMAGES: Record<string, LocalImageEntry> = {
   '/brand/grace-srk-logo-transparent.png': {
     width: 960,
     height: 633,
-    widths: [360, 640, 960],
+    widths: [360, 480, 640, 760, 960],
     base: '/brand/responsive/grace-srk-logo-gold',
   },
   '/brand/logo-horizontal-color.png': {
@@ -184,6 +184,17 @@ export const LOCAL_RESPONSIVE_IMAGES: Record<string, LocalImageEntry> = {
 
 const CLOUDINARY_UPLOAD_RE =
   /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/i;
+const CLOUDINARY_HOST_RE = /^https?:\/\/res\.cloudinary\.com\//i;
+
+/**
+ * Use anonymous CORS mode on Cloudinary assets so browsers omit existing
+ * third-party .cloudinary.com cookies (satisfying Best Practices audit cleanly).
+ */
+export function getExternalImageCrossOrigin(
+  src?: string | null
+): 'anonymous' | undefined {
+  return src && CLOUDINARY_HOST_RE.test(src) ? 'anonymous' : undefined;
+}
 
 function normalizeLocalAssetPath(src: string): string {
   if (!src) return '';
@@ -204,7 +215,7 @@ export function buildCloudinaryTransformedUrl(
 
   // Strip an existing purely-delivery transform segment if followed by v<digits>/
   const cleanRest = rest.replace(/^(?:[a-z]{1,3}_[^/]+,)*[a-z]{1,3}_[^/]+\/(?=v\d+\/)/i, '');
-  return `${prefix}c_limit,w_${width},q_auto:good,f_${format}/${cleanRest}`;
+  return `${prefix}c_limit,w_${width},q_auto,f_${format}/${cleanRest}`;
 }
 
 const CLOUDINARY_FALLBACK_STEMS: Record<string, string> = {

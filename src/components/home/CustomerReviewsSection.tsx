@@ -1,5 +1,6 @@
 import { MapPin, Quote, Star } from 'lucide-react';
 import { useSiteData } from '../../context/SiteDataContext';
+import { getExternalImageCrossOrigin } from '../../utils/responsiveImage';
 
 /**
  * Displays Admin-approved customer testimonials (managed in /admin/testimonials)
@@ -80,6 +81,7 @@ export function CustomerReviewsSection() {
                       <img
                         src={item.imageUrl}
                         alt={item.customerName}
+                        crossOrigin={getExternalImageCrossOrigin(item.imageUrl)}
                         loading="lazy"
                         className="h-full w-full object-contain"
                       />

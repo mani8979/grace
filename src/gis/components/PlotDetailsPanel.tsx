@@ -27,6 +27,7 @@ import {
   formatPricePerSqYard,
   getStatusMeta,
 } from '../utils/formatters';
+import { getExternalImageCrossOrigin } from '../../utils/responsiveImage';
 
 function SpecTile({
   icon: Icon,
@@ -218,6 +219,7 @@ export function PlotDetailsPanel({
               <img
                 src={plot.imageUrl}
                 alt={`Plot ${plot.plotNumber}`}
+                crossOrigin={getExternalImageCrossOrigin(plot.imageUrl)}
                 className="w-full h-32 object-cover"
               />
             </div>

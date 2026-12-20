@@ -94,10 +94,10 @@ async function processAndSaveBuffer(
   width: number | null;
   height: number | null;
 }> {
-  // Verify actual image header via Sharp before accepting upload
+  // Verify actual image header via Sharp with explicit pixel cap to prevent decompression bombs
   let sourceMeta: { format?: string };
   try {
-    sourceMeta = await sharp(buffer).metadata();
+    sourceMeta = await sharp(buffer, { limitInputPixels: 64_000_000 }).metadata();
   } catch {
     const badImg = new Error('Invalid or corrupted image file.') as Error & { status?: number };
     badImg.status = 400;
@@ -124,7 +124,7 @@ async function processAndSaveBuffer(
   const filename = `${publicIdStem}.webp`;
 
   // Optimize raster image to high-quality WebP preserving sharp detail (up to 2560px)
-  const optimizedBuffer = await sharp(buffer)
+  const optimizedBuffer = await sharp(buffer, { limitInputPixels: 64_000_000 })
     .rotate()
     .resize({ width: 2560, height: 2560, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 92 })
