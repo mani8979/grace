@@ -481,6 +481,10 @@ router.put(
           a.oldLandsSubtitle !== undefined
             ? String(a.oldLandsSubtitle).trim()
             : current.about.oldLandsSubtitle,
+        oldLandsConfigured:
+          a.oldLandsConfigured !== undefined || Array.isArray(a.oldLands)
+            ? true
+            : current.about.oldLandsConfigured,
         oldLands: Array.isArray(a.oldLands)
           ? (a.oldLands as Record<string, unknown>[])
               .map((ol, idx) => ({

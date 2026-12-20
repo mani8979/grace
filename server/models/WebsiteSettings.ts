@@ -307,6 +307,7 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
         trim: true,
         default: DEFAULT_WEBSITE_SETTINGS.about.oldLandsSubtitle,
       },
+      oldLandsConfigured: { type: Boolean, default: false },
       oldLands: [
         {
           id: { type: String, required: true, trim: true },

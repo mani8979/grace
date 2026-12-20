@@ -1824,6 +1824,7 @@ export function AdminWebsiteContentPage() {
                     ...settings,
                     about: {
                       ...settings.about,
+                      oldLandsConfigured: true,
                       oldLands: [
                         ...settings.about.oldLands,
                         {
@@ -1929,6 +1930,7 @@ export function AdminWebsiteContentPage() {
                               ...settings,
                               about: {
                                 ...settings.about,
+                                oldLandsConfigured: true,
                                 oldLands: settings.about.oldLands.filter((_, i) => i !== idx),
                               },
                             })

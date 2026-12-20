@@ -115,7 +115,7 @@ export function isValidBrochureUrl(raw: string | null | undefined): boolean {
   if (!raw) return false;
   const trimmed = String(raw).trim();
   if (!trimmed) return false;
-  if (trimmed.startsWith('/uploads/')) return true;
+  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/brochures/')) return true;
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';

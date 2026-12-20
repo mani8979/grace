@@ -58,7 +58,9 @@ export function AboutPage() {
       : DEFAULT_ALBUM_CATEGORIES;
   const albumPhotos =
     about?.albumPhotos && about.albumPhotos.length > 0 ? about.albumPhotos : DEFAULT_ALBUM_PHOTOS;
-  const oldLands = Array.isArray(about?.oldLands) ? about.oldLands : [];
+  const oldLands = Array.isArray(about?.oldLands)
+    ? about.oldLands
+    : aboutDefaults.oldLands;
   const [activeOldLandBrochure, setActiveOldLandBrochure] = useState<{
     title: string;
     pdfUrl: string;

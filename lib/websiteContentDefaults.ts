@@ -152,6 +152,7 @@ export interface WebsiteSettingsShape {
     oldLandsEyebrow: string;
     oldLandsTitle: string;
     oldLandsSubtitle: string;
+    oldLandsConfigured: boolean;
     oldLands: AboutOldLandItem[];
     albumEyebrow: string;
     albumTitle: string;
@@ -564,6 +565,16 @@ export const DEFAULT_JOIN_RULES: string[] = [
   'Always try your best and give 100% effort.',
 ];
 
+export const DEFAULT_ABOUT_OLD_LANDS: AboutOldLandItem[] = [
+  {
+    id: 'old-land-1',
+    imageUrl: '/images/hero-plotted-layout.jpg',
+    brochureUrl: '/brochures/sample-old-land-brochure.pdf',
+    brochureName: 'Grace-SRK-Legacy-Old-Land-Brochure.pdf',
+    location: 'Madhurawada – Anandapuram Corridor, Visakhapatnam',
+  },
+];
+
 export const DEFAULT_COMMISSION_STEPS: CommissionCadreStepItem[] = [
   { id: 'cadre-1', sNo: '1', cadre: 'SALES MANAGER (S.M)', employees: [] },
   { id: 'cadre-2', sNo: '2', cadre: 'MARKETING EXECUTIVE (M.E)', employees: [] },
@@ -664,7 +675,8 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
     oldLandsTitle: 'Old Lands',
     oldLandsSubtitle:
       'Completed legacy land parcels shared for reference with site photographs, location details, and downloadable PDF brochures.',
-    oldLands: [],
+    oldLandsConfigured: false,
+    oldLands: DEFAULT_ABOUT_OLD_LANDS,
     albumEyebrow: 'Photo Albums',
     albumTitle: 'Office & Development Album Collection',
     albumSubtitle:
@@ -848,17 +860,24 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
       oldLandsEyebrow: ra.oldLandsEyebrow || DEFAULT_WEBSITE_SETTINGS.about.oldLandsEyebrow,
       oldLandsTitle: ra.oldLandsTitle || DEFAULT_WEBSITE_SETTINGS.about.oldLandsTitle,
       oldLandsSubtitle: ra.oldLandsSubtitle || DEFAULT_WEBSITE_SETTINGS.about.oldLandsSubtitle,
-      oldLands: Array.isArray(ra.oldLands)
-        ? ra.oldLands
-            .map((item, idx) => ({
-              id: String(item?.id || `old-land-${idx + 1}`).trim(),
-              imageUrl: String(item?.imageUrl || '').trim(),
-              brochureUrl: String(item?.brochureUrl || '').trim(),
-              brochureName: String(item?.brochureName || '').trim(),
-              location: String(item?.location || '').trim(),
-            }))
-            .filter((item) => Boolean(item.imageUrl || item.brochureUrl || item.location))
-        : DEFAULT_WEBSITE_SETTINGS.about.oldLands,
+      oldLandsConfigured: Boolean(ra.oldLandsConfigured),
+      oldLands: (() => {
+        const useSaved =
+          Boolean(ra.oldLandsConfigured) ||
+          (Array.isArray(ra.oldLands) && ra.oldLands.length > 0);
+        const rawList = useSaved
+          ? (Array.isArray(ra.oldLands) ? ra.oldLands : [])
+          : DEFAULT_ABOUT_OLD_LANDS;
+        return rawList
+          .map((item, idx) => ({
+            id: String(item?.id || `old-land-${idx + 1}`).trim(),
+            imageUrl: String(item?.imageUrl || '').trim(),
+            brochureUrl: String(item?.brochureUrl || '').trim(),
+            brochureName: String(item?.brochureName || '').trim(),
+            location: String(item?.location || '').trim(),
+          }))
+          .filter((item) => Boolean(item.imageUrl || item.brochureUrl || item.location));
+      })(),
       albumEyebrow: ra.albumEyebrow || DEFAULT_WEBSITE_SETTINGS.about.albumEyebrow,
       albumTitle: ra.albumTitle || DEFAULT_WEBSITE_SETTINGS.about.albumTitle,
       albumSubtitle: ra.albumSubtitle || DEFAULT_WEBSITE_SETTINGS.about.albumSubtitle,

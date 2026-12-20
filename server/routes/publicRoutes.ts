@@ -235,6 +235,36 @@ async function streamPdfBrochure(
     res.send(buf);
   };
 
+  if (opts.brochureUrl.startsWith('/brochures/')) {
+    const fileName = path.basename(opts.brochureUrl);
+    const candidates = [
+      path.resolve(process.cwd(), 'public', 'brochures', fileName),
+      path.resolve(process.cwd(), 'dist', 'brochures', fileName),
+    ];
+    for (const candidate of candidates) {
+      try {
+        const buf = await fs.readFile(candidate);
+        sendPdf(buf);
+        return;
+      } catch {
+        // Fallback to same-origin static CDN fetch on serverless deployments
+      }
+    }
+    const host = req.get('x-forwarded-host') || req.get('host');
+    if (host) {
+      const protoHeader = req.get('x-forwarded-proto');
+      const proto = typeof protoHeader === 'string' ? protoHeader.split(',')[0].trim() : req.protocol || 'https';
+      const staticRes = await fetch(`${proto}://${host}/brochures/${encodeURIComponent(fileName)}`);
+      if (staticRes.ok) {
+        const buf = Buffer.from(await staticRes.arrayBuffer());
+        sendPdf(buf);
+        return;
+      }
+    }
+    res.status(404).json({ error: 'Sample brochure asset not found.' });
+    return;
+  }
+
   if (opts.brochureUrl.startsWith('/uploads/brochures/')) {
     const localPath = path.resolve(
       process.cwd(),
@@ -301,7 +331,8 @@ router.get(
   asyncHandler(async (req, res) => {
     const id = String(req.params.id || '').trim();
     const settings = await WebsiteSettings.findOne({ key: 'main' }).lean();
-    const oldLands = (settings?.about as { oldLands?: Array<{ id?: string; brochureUrl?: string; location?: string }> } | undefined)?.oldLands || [];
+    const merged = mergeWebsiteSettings(settings as Record<string, unknown> | null);
+    const oldLands = merged.about.oldLands || [];
     const found = oldLands.find((item) => String(item?.id || '').trim() === id);
     if (!found || !found.brochureUrl || !isValidBrochureUrl(found.brochureUrl)) {
       res.status(404).json({ error: 'Old Land brochure not found.' });
