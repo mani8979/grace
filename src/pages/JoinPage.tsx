@@ -334,17 +334,20 @@ export function JoinPage() {
         <section
           id="commission-hierarchy-section"
           aria-labelledby="commission-hierarchy-heading"
-          className="scroll-mt-24 bg-gradient-to-b from-white via-[#F4F8FC] to-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16"
+          className="scroll-mt-24 bg-gradient-to-b from-white via-[#F4F8FC] to-[#F7F9FB] border-b border-[#E2E8EF] pt-16 pb-10 sm:pt-20 sm:pb-14"
         >
           <style>{`
+            .grace-stair-row {
+              width: 100%;
+            }
             .grace-stair-step {
               width: 100%;
               margin-left: 0;
             }
             @media (min-width: 640px) {
               .grace-stair-step {
-                width: 56%;
-                margin-left: calc(var(--step-frac, 0) * 44%);
+                width: 54%;
+                margin-left: calc(var(--step-frac, 0) * 46%);
               }
             }
             @media (min-width: 1024px) {
@@ -355,84 +358,159 @@ export function JoinPage() {
             }
             @media (min-width: 1280px) {
               .grace-stair-step {
-                width: 28%;
-                margin-left: calc(var(--step-frac, 0) * 72%);
+                width: 31%;
+                margin-left: calc(var(--step-frac, 0) * 69%);
               }
             }
           `}</style>
 
-          <div className="w-full px-3 sm:px-5 lg:px-8 space-y-6">
-            <div className="text-center space-y-2 max-w-4xl mx-auto">
+          <div className="w-full space-y-6">
+            <div className="text-center space-y-2.5 max-w-xl mx-auto px-4">
               <p className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.2em] text-[#1264A0]">
                 {commissionSubheading}
               </p>
               <h2
                 id="commission-hierarchy-heading"
-                className="font-heading text-2xl sm:text-3xl lg:text-[34px] font-extrabold tracking-[-0.02em] text-[#0B2545]"
+                className="font-heading text-2xl sm:text-3xl lg:text-[36px] font-extrabold tracking-[-0.02em] text-[#0B2545]"
               >
                 {commissionHeading}
               </h2>
-              <p className="text-[13.5px] text-[#55565A]">
+              <p className="text-[13.5px] sm:text-[14px] text-[#55565A] max-w-md mx-auto leading-relaxed">
                 Click the circular{' '}
                 <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#1264A0] text-[#1264A0] align-middle mx-0.5 text-[11px] font-bold">
                   i
                 </span>{' '}
-                information icon on any designation step to view its member directory.
+                icon on any step to view its member directory.
               </p>
             </div>
 
-            {/* Full-Width Edge-to-Edge Staircase Stage: Step 1 Bottom-Left -> Step 8 Top-Right */}
-            <div className="w-full rounded-2xl bg-white border border-[#DCE6F2] shadow-[0_14px_38px_-20px_rgba(11,37,69,0.16)] py-5 sm:py-7 px-3 sm:px-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EAF1] pb-3 mb-5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#12345A]">
+            {/* Full-Screen Staircase Stage With Clean 15px Left & Right Side Gaps */}
+            <div className="relative overflow-hidden w-full bg-white border-y border-[#DCE6F2] shadow-[0_18px_46px_-24px_rgba(11,37,69,0.2)] pt-4 pb-4 sm:pt-6 sm:pb-6 px-[15px]">
+              {/* Subtle Architectural Blueprint Grid Background */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-45"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(circle at 1px 1px, #CBD9E8 1px, transparent 0)',
+                  backgroundSize: '22px 22px',
+                }}
+              />
+
+              {/* Top Stage Bar */}
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EAF1] pb-3.5 mb-5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#12345A]">
                 <span>S.No &amp; Designation Hierarchy</span>
                 <span className="sm:hidden text-[#708198] font-semibold tracking-normal normal-case text-[12px]">
                   All {commissionSteps.length} Tiers · Step 1 to {commissionSteps.length}
                 </span>
                 <span className="hidden sm:inline text-[#708198] font-semibold tracking-normal normal-case text-[12px]">
-                  Ascending Staircase ({commissionSteps.length} Tiers · Step 1 Bottom-Left to Step{' '}
-                  {commissionSteps.length} Top-Right)
+                  Ascending Career Pathway ({commissionSteps.length} Tiers · Bottom-Left to Top-Right)
                 </span>
               </div>
 
-              <div
-                data-testid="commission-staircase"
-                className="flex flex-col sm:flex-col-reverse gap-2.5 sm:gap-3 w-full"
-              >
-                {commissionSteps.map((step, idx) => {
-                  const total = commissionSteps.length;
-                  const frac = total > 1 ? idx / (total - 1) : 0;
+              <div className="relative z-10 w-full">
+                {/* Desktop & Tablet Upper-Left Progression Context */}
+                <div className="hidden lg:flex flex-col gap-2 max-w-[390px] rounded-2xl border border-[#DCE7F3] bg-[#F6FAFE]/95 px-6 py-4 shadow-xs lg:absolute lg:left-0 lg:top-2 z-0 pointer-events-none">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-2 w-2 rounded-full bg-[#20B7D5]" />
+                    <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#1264A0]">
+                      Growth Progression · Level 1 → {commissionSteps.length}
+                    </span>
+                  </div>
+                  <p className="text-[13px] font-medium text-[#172B42] leading-snug">
+                    Advance step-by-step from{' '}
+                    <span className="font-semibold text-[#12345A]">
+                      {commissionSteps[0]?.cadre || 'Sales Manager'}
+                    </span>{' '}
+                    to{' '}
+                    <span className="font-semibold text-[#12345A]">
+                      {commissionSteps[commissionSteps.length - 1]?.cadre || 'Executive Director'}
+                    </span>
+                    .
+                  </p>
+                  <span className="text-[11.5px] text-[#708198]">
+                    Select any step&apos;s <strong className="text-[#1264A0]">(i)</strong> badge to inspect members.
+                  </span>
+                </div>
 
-                  return (
-                    <div
-                      key={step.id}
-                      data-testid={`stair-step-${idx + 1}`}
-                      style={{ '--step-frac': frac } as React.CSSProperties}
-                      className="grace-stair-step transition-all duration-200"
-                    >
-                      <div className="relative flex items-center justify-between gap-2.5 rounded-lg border border-[#1A4B80] bg-[#12345A] hover:bg-[#164B78] px-3 sm:px-4 py-2.5 sm:py-3 shadow-[0_10px_22px_-12px_rgba(11,37,69,0.45)] transition-colors">
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/18 border border-white/25 text-[12px] font-extrabold text-white">
-                            {step.sNo}
-                          </span>
-                          <span className="font-heading text-[12px] sm:text-[12.5px] xl:text-[13px] font-bold tracking-wide leading-tight break-words !text-white">
-                            {step.cadre}
-                          </span>
-                        </div>
+                {/* Diagonal Ascending Trajectory Vector Above Steps Pointing to Peak Tier (Desktop lg+) */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 1000 440"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none hidden lg:block absolute inset-0 h-full w-full z-0"
+                >
+                  <defs>
+                    <linearGradient id="stairTrajectoryGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#1264A0" stopOpacity="0.28" />
+                      <stop offset="55%" stopColor="#20B7D5" stopOpacity="0.7" />
+                      <stop offset="100%" stopColor="#12345A" stopOpacity="0.85" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M 80 318 L 635 32"
+                    fill="none"
+                    stroke="url(#stairTrajectoryGrad)"
+                    strokeWidth="2.5"
+                    strokeDasharray="6 6"
+                  />
+                  <polygon points="645,27 627,27 634,41" fill="#12345A" fillOpacity="0.85" />
+                </svg>
 
-                        <button
-                          type="button"
-                          onClick={() => setSelectedStep(step)}
-                          aria-label={`View members for ${step.cadre}`}
-                          title={`View ${step.cadre} members`}
-                          data-testid={`stair-info-btn-${idx + 1}`}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/15 text-white hover:bg-white hover:text-[#12345A] focus:outline-none focus:ring-2 focus:ring-white/60 transition-all cursor-pointer"
+                {/* Stepped Rows: Clean 15px Side Gaps & One-by-One Stack on Mobile (<640px), Connected Staircase on sm+ */}
+                <div
+                  data-testid="commission-staircase"
+                  className="relative z-10 flex flex-col sm:flex-col-reverse gap-2 sm:gap-0 w-full sm:border-b-2 sm:border-[#C7D7EA]"
+                >
+                  {commissionSteps.map((step, idx) => {
+                    const total = commissionSteps.length;
+                    const frac = total > 1 ? idx / (total - 1) : 0;
+
+                    return (
+                      <div
+                        key={step.id}
+                        className="grace-stair-row relative flex items-stretch"
+                      >
+                        {/* Architectural Plinth Backing Under Right Overhang */}
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            left: `calc(${frac} * 69% + 14%)`,
+                          }}
+                          className="hidden sm:block pointer-events-none absolute inset-y-0 right-0 bg-gradient-to-r from-[#DCE8F6]/90 via-[#E8F1FB]/75 to-[#F4F8FD]/45 border-t border-[#C8DAEE]"
+                        />
+
+                        <div
+                          data-testid={`stair-step-${idx + 1}`}
+                          style={{ '--step-frac': frac } as React.CSSProperties}
+                          className="grace-stair-step relative z-10 transition-all duration-200"
                         >
-                          <Info className="w-4 h-4" />
-                        </button>
+                          <div className="relative flex items-center justify-between gap-2.5 rounded-lg sm:rounded-md border border-[#1E5088] border-t-[#2A629F] border-b-[#0B223D] border-l-[4px] border-l-[#31C6E8] bg-[#12345A] hover:bg-[#164B78] px-4 py-3.5 shadow-[0_8px_18px_-10px_rgba(11,37,69,0.5)] transition-colors">
+                            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/15 border border-white/30 text-[12px] font-extrabold text-white shadow-inner">
+                                {step.sNo}
+                              </span>
+                              <span className="font-heading text-[12.5px] xl:text-[13.5px] font-bold tracking-wide leading-tight break-words !text-white">
+                                {step.cadre}
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => setSelectedStep(step)}
+                              aria-label={`View members for ${step.cadre}`}
+                              title={`View ${step.cadre} members`}
+                              data-testid={`stair-info-btn-${idx + 1}`}
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/65 bg-white/15 text-white hover:bg-white hover:text-[#12345A] focus:outline-none focus:ring-2 focus:ring-white/70 transition-all cursor-pointer"
+                            >
+                              <Info className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>

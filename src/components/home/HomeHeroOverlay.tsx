@@ -197,7 +197,10 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
               className="h-auto max-h-[34vh] w-[min(84vw,360px)] object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.55)] sm:max-h-[36vh] sm:w-[min(52vw,440px)] lg:max-h-[38vh] lg:w-[min(37vw,490px)] xl:max-h-[40vh] xl:w-[min(34vw,540px)]"
             />
 
-            <div className="mt-2.5 h-px w-28 bg-gradient-to-r from-transparent via-white/85 to-transparent sm:mt-3 sm:w-36 lg:w-44" />
+            <div
+              aria-hidden="true"
+              className="mt-2.5 h-[1.5px] w-28 bg-gradient-to-r from-transparent via-[#F5C542] to-transparent shadow-[0_0_10px_rgba(245,197,66,0.55)] sm:mt-3 sm:w-36 lg:w-44"
+            />
 
             <p className="mt-2 font-display text-[23px] leading-snug font-medium italic tracking-wide text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)] sm:mt-2.5 sm:text-[31px] lg:text-[36px] xl:text-[42px]">
               &ldquo;{tagline}&rdquo;
