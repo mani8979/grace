@@ -536,7 +536,6 @@ export function JoinPage() {
                       stroke="#20B7D5"
                       strokeWidth="2.5"
                       strokeLinecap="round"
-                      strokeDasharray="4 4"
                       markerEnd="url(#mobClimbArrow)"
                     />
                     <path
@@ -574,7 +573,7 @@ export function JoinPage() {
                   </span>
                 </div>
 
-                {/* Ascending Career Trajectory Arrows Flowing From Steps 1-2 Upward Toward Executive Director (Desktop lg+) */}
+                {/* Ascending Career Trajectory Arrows Flowing Upward Along the Staircase (Desktop lg+) */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 1000 440"
@@ -582,21 +581,6 @@ export function JoinPage() {
                   className="pointer-events-none hidden lg:block absolute inset-0 h-full w-full z-20"
                 >
                   <defs>
-                    <linearGradient id="stairTrajectoryGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#20B7D5" stopOpacity="0.85" />
-                      <stop offset="55%" stopColor="#1264A0" stopOpacity="0.9" />
-                      <stop offset="100%" stopColor="#12345A" stopOpacity="0.98" />
-                    </linearGradient>
-                    <marker
-                      id="stairMainArrowHead"
-                      markerWidth="9"
-                      markerHeight="9"
-                      refX="6"
-                      refY="4.5"
-                      orient="auto"
-                    >
-                      <path d="M0,1 L8,4.5 L0,8 L2,4.5 Z" fill="#12345A" />
-                    </marker>
                     <marker
                       id="stairSubArrowHead"
                       markerWidth="7"
@@ -609,18 +593,7 @@ export function JoinPage() {
                     </marker>
                   </defs>
 
-                  {/* Primary Dashed Ascension Vector Starting Ahead of Climber (Steps 1-2) to Peak Step 8 */}
-                  <path
-                    d="M 142 332 L 664 26"
-                    fill="none"
-                    stroke="url(#stairTrajectoryGrad)"
-                    strokeWidth="3"
-                    strokeDasharray="8 6"
-                    strokeLinecap="round"
-                    markerEnd="url(#stairMainArrowHead)"
-                  />
-
-                  {/* Secondary Parallel Upward Momentum Arrows Rising Along the Steps */}
+                  {/* Solid Upward Momentum Arrows Rising Cleanly Along the Steps */}
                   <path
                     d="M 178 270 L 352 168"
                     fill="none"

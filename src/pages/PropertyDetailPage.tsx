@@ -20,6 +20,7 @@ import {
   Tag,
   X,
   Eye,
+  Search,
 } from 'lucide-react';
 import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
@@ -265,6 +266,7 @@ export function PropertyDetailPage() {
   const [landSharedFeedback, setLandSharedFeedback] = useState<'copied' | 'shared' | null>(null);
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>(plotParam);
   const [plotFilter, setPlotFilter] = useState<string>('All');
+  const [plotSearchQuery, setPlotSearchQuery] = useState<string>('');
   const [plotDisplayLimit, setPlotDisplayLimit] = useState<number>(PLOT_REGISTER_BATCH);
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
   const [gisLoading, setGisLoading] = useState<boolean>(false);
@@ -283,6 +285,7 @@ export function PropertyDetailPage() {
     setGisLoading(false);
     setSelectedPlotNo(plotParam);
     setPlotFilter('All');
+    setPlotSearchQuery('');
     setPlotDisplayLimit(PLOT_REGISTER_BATCH);
     setBrochurePendingNotice(false);
     setBrochurePreviewOpen(false);
@@ -297,7 +300,7 @@ export function PropertyDetailPage() {
     if (plotTableScrollRef.current) {
       plotTableScrollRef.current.scrollTop = 0;
     }
-  }, [plotFilter]);
+  }, [plotFilter, plotSearchQuery]);
 
   useEffect(() => {
     return () => {
@@ -686,10 +689,37 @@ export function PropertyDetailPage() {
       })
     );
   const plotAvailabilities = Array.from(new Set(realPlotRows.map((p) => p.availability)));
-  const visiblePlots =
+  const statusFilteredPlots =
     plotFilter === 'All'
       ? realPlotRows
       : realPlotRows.filter((p) => p.availability === plotFilter);
+  const normalizedPlotSearch = plotSearchQuery
+    .trim()
+    .toLowerCase()
+    .replace(/^(?:plot\s*#?|no\.?\s*|#)+/i, '')
+    .trim();
+  const visiblePlots = normalizedPlotSearch
+    ? statusFilteredPlots
+        .filter((p) => {
+          const plotNoLower = String(p.plotNo || '').trim().toLowerCase();
+          return plotNoLower === normalizedPlotSearch || plotNoLower.includes(normalizedPlotSearch);
+        })
+        .slice()
+        .sort((a, b) => {
+          const aNo = String(a.plotNo || '').trim().toLowerCase();
+          const bNo = String(b.plotNo || '').trim().toLowerCase();
+          if (aNo === normalizedPlotSearch && bNo !== normalizedPlotSearch) return -1;
+          if (bNo === normalizedPlotSearch && aNo !== normalizedPlotSearch) return 1;
+          const aStarts = aNo.startsWith(normalizedPlotSearch);
+          const bStarts = bNo.startsWith(normalizedPlotSearch);
+          if (aStarts && !bStarts) return -1;
+          if (bStarts && !aStarts) return 1;
+          return String(a.plotNo || '').localeCompare(String(b.plotNo || ''), undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          });
+        })
+    : statusFilteredPlots;
   const displayedPlots = visiblePlots.slice(0, plotDisplayLimit);
   const hasMorePlots = visiblePlots.length > displayedPlots.length;
   const selectedTablePlot = selectedPlotNo
@@ -1227,22 +1257,50 @@ export function PropertyDetailPage() {
                   </h2>
                 </div>
 
-                {plotAvailabilities.length > 1 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {['All', ...plotAvailabilities].map((status) => (
-                      <button
-                        key={status}
-                        type="button"
-                        onClick={() => setPlotFilter(status)}
-                        className={`px-3 py-1 text-[11px] font-semibold border rounded-full cursor-pointer transition-colors ${
-                          plotFilter === status
-                            ? 'bg-[#176BA0] text-white border-[#176BA0]'
-                            : 'bg-[#F5F7FA] text-[#55565A] border-[#E2E8EF] hover:border-[#176BA0]/40'
-                        }`}
-                      >
-                        {status}
-                      </button>
-                    ))}
+                {realPlotRows.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:justify-end">
+                    <div className="relative w-full sm:w-56">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#708198]" />
+                      <input
+                        type="text"
+                        inputMode="search"
+                        value={plotSearchQuery}
+                        onChange={(e) => setPlotSearchQuery(e.target.value)}
+                        placeholder="Search plot number..."
+                        aria-label="Search plot number"
+                        data-testid="plot-number-search"
+                        className="w-full rounded-full border border-[#D4DDE7] bg-[#F7F9FB] pl-8 pr-8 py-1.5 text-[12.5px] text-[#1C2733] placeholder:text-[#708198] focus:border-[#176BA0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#176BA0]/15 transition-all"
+                      />
+                      {plotSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setPlotSearchQuery('')}
+                          aria-label="Clear plot number search"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#708198] hover:text-[#173B70] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {plotAvailabilities.length > 1 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {['All', ...plotAvailabilities].map((status) => (
+                          <button
+                            key={status}
+                            type="button"
+                            onClick={() => setPlotFilter(status)}
+                            className={`px-3 py-1 text-[11px] font-semibold border rounded-full cursor-pointer transition-colors ${
+                              plotFilter === status
+                                ? 'bg-[#176BA0] text-white border-[#176BA0]'
+                                : 'bg-[#F5F7FA] text-[#55565A] border-[#E2E8EF] hover:border-[#176BA0]/40'
+                            }`}
+                          >
+                            {status}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1253,7 +1311,7 @@ export function PropertyDetailPage() {
                 </p>
               )}
 
-              {visiblePlots.length === 0 ? (
+              {realPlotRows.length === 0 ? (
                 <div className="rounded-xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 flex flex-wrap items-center justify-between gap-4 text-[13.5px] text-[#55565A]">
                   <span>
                     Plot-by-plot dimensions, facing, and pricing details are available directly
@@ -1266,6 +1324,34 @@ export function PropertyDetailPage() {
                     <span>Request Plot Availability</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
+                </div>
+              ) : visiblePlots.length === 0 ? (
+                <div
+                  data-testid="plot-search-empty"
+                  className="rounded-xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 flex flex-wrap items-center justify-between gap-4 text-[13.5px] text-[#55565A]"
+                >
+                  <span>
+                    No plots match{' '}
+                    {plotSearchQuery.trim() ? (
+                      <>
+                        plot number <strong className="text-[#173B70]">"{plotSearchQuery.trim()}"</strong>
+                      </>
+                    ) : (
+                      'your selected filter'
+                    )}
+                    .
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlotSearchQuery('');
+                      setPlotFilter('All');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#176BA0]/35 bg-white hover:bg-[#173B70] hover:text-white px-4 py-1.5 font-heading text-[12.5px] font-semibold text-[#173B70] transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Show All Plots</span>
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1365,7 +1451,7 @@ export function PropertyDetailPage() {
                       <table className="w-full text-left border-collapse text-[13px]">
                         <thead className="sticky top-0 z-10 bg-[#F5F7FA] shadow-[inset_0_-1px_0_#E2E8EF]">
                           <tr className="text-[#173B70]">
-                            <th className="py-3 px-4 font-heading font-semibold">Plot Ref.</th>
+                            <th className="py-3 px-4 font-heading font-semibold">Plot No.</th>
                             <th className="py-3 px-4 font-heading font-semibold">Dimensions</th>
                             <th className="py-3 px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
                             <th className="py-3 px-4 font-heading font-semibold">Facing</th>
@@ -1640,19 +1726,19 @@ export function PropertyDetailPage() {
                   key={`${photo.src}-${index}`}
                   type="button"
                   onClick={() => openLightbox(index, developmentLightboxImages)}
-                  className="group relative shrink-0 snap-start w-[82%] sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)] overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white text-left shadow-xs hover:border-[#176BA0] hover:shadow-md transition-all cursor-pointer"
+                  className="group relative shrink-0 snap-start flex flex-col w-[82%] sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)] overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white text-left shadow-xs hover:border-[#176BA0] hover:shadow-md transition-all cursor-pointer"
                 >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F4F7FB] flex items-center justify-center">
+                  <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-[#F4F7FB]">
                     <ResponsivePicture
                       src={photo.src}
                       alt={photo.alt}
                       sizes="(max-width: 640px) 82vw, (max-width: 1024px) 48vw, 290px"
                       loading="eager"
-                      className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                      className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </div>
                   {photo.caption && (
-                    <div className="border-t border-[#E2E8EF] bg-white px-4 py-3">
+                    <div className="flex-1 w-full flex items-center border-t border-[#E2E8EF] bg-white px-4 py-3">
                       <p className="font-heading text-[12.5px] font-medium text-[#1C2733] leading-snug line-clamp-2">
                         {photo.caption}
                       </p>
@@ -1814,24 +1900,12 @@ export function PropertyDetailPage() {
                           } ${spanCls}`}
                         >
                           <div
-                            className={`relative w-full overflow-hidden bg-white flex items-center justify-center ${
+                            className={`relative w-full overflow-hidden bg-[#F4F7FB] ${
                               corridorTiles.length === 1
-                                ? 'aspect-[16/10] max-h-[380px]'
-                                : 'aspect-[4/3]'
+                                ? 'aspect-[16/10] max-h-[420px]'
+                                : 'aspect-[16/10]'
                             }`}
                           >
-                            <ResponsivePicture
-                              src={tile.src}
-                              alt=""
-                              aria-hidden="true"
-                              sizes={
-                                corridorTiles.length === 1
-                                  ? '(max-width: 1024px) 100vw, 680px'
-                                  : '(max-width: 640px) 46vw, 240px'
-                              }
-                              loading="lazy"
-                              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-md"
-                            />
                             <ResponsivePicture
                               src={tile.src}
                               alt={displayLabel || project.title}
@@ -1841,7 +1915,7 @@ export function PropertyDetailPage() {
                                   : '(max-width: 640px) 46vw, 240px'
                               }
                               loading="lazy"
-                              className="relative z-10 w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                              className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                             />
                           </div>
                           {displayLabel && (
