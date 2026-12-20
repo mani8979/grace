@@ -578,7 +578,7 @@ export function AboutPage() {
               </div>
             </ScrollReveal>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="flex flex-wrap justify-center gap-6">
               {oldLands.map((item, idx) => {
                 const rawBrochure = item.brochureUrl ? resolveApiUrl(item.brochureUrl) : '';
                 const proxyViewUrl = item.id && item.brochureUrl
@@ -593,16 +593,16 @@ export function AboutPage() {
                 return (
                   <article
                     key={item.id || `old-land-${idx}`}
-                    className="rounded-2xl border border-[#E2E8EF] bg-white shadow-xs overflow-hidden flex flex-col justify-between hover:border-[#176BA0]/50 hover:shadow-md transition-all"
+                    className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] max-w-[420px] rounded-2xl border border-[#E2E8EF] bg-white shadow-xs overflow-hidden flex flex-col justify-between hover:border-[#176BA0]/50 hover:shadow-md transition-all"
                   >
                     {item.imageUrl && (
-                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F7FB] border-b border-[#E2E8EF] flex items-center justify-center">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F7FB] border-b border-[#E2E8EF]">
                         <ResponsivePicture
                           src={item.imageUrl}
                           alt={item.location || `Old Land ${idx + 1}`}
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
                           loading="lazy"
-                          className="w-full h-full object-contain"
+                          className="block w-full h-full object-cover object-center"
                         />
                       </div>
                     )}
@@ -625,7 +625,7 @@ export function AboutPage() {
                       )}
 
                       {rawBrochure && (
-                        <div className="pt-2 border-t border-[#F0F4F8] flex flex-wrap items-center gap-2.5">
+                        <div className="pt-3.5 border-t border-[#F0F4F8] flex flex-wrap items-center gap-2.5">
                           <button
                             type="button"
                             onClick={() => {
