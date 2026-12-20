@@ -149,7 +149,7 @@ export function AdminTestimonialsPage() {
       }
       setModalOpen(false);
       await loadItems();
-      await refreshSiteData();
+      await refreshSiteData(true);
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Save failed.' });
     } finally {
@@ -169,7 +169,7 @@ export function AdminTestimonialsPage() {
         text: `${row.customerName}'s testimonial ${!row.isActive ? 'published' : 'hidden'}.`,
       });
       await loadItems();
-      await refreshSiteData();
+      await refreshSiteData(true);
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Update failed.' });
     }
@@ -183,7 +183,7 @@ export function AdminTestimonialsPage() {
       setFeedback({ type: 'ok', text: 'Testimonial removed.' });
       setDeleteTarget(null);
       await loadItems();
-      await refreshSiteData();
+      await refreshSiteData(true);
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Delete failed.' });
     } finally {

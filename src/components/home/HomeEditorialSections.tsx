@@ -4,6 +4,7 @@ import { ArrowRight, Clock, ExternalLink, Loader2, Mail, MapPin, MessageCircle, 
 import { siteConfig } from '../../config/siteConfig';
 import { useSiteData } from '../../context/SiteDataContext';
 import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
+import { CustomerReviewsSection } from './CustomerReviewsSection';
 import { useWhatsApp } from '../WhatsAppWidget';
 import { cleanPublicText } from '../../utils/cleanPublicCopy';
 import { ResponsivePicture } from '../ResponsivePicture';
@@ -77,6 +78,9 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
       <div id="showcase" className="relative bg-[#05080D]">
         <LandMarqueeShowcase />
       </div>
+
+      {/* 1b. Customer Reviews Directly Under Visakhapatnam Land Showcase */}
+      <CustomerReviewsSection />
 
       {/* 2. Query & Enquiry Section (AFTER Visakhapatnam Land Showcase — matching Contact page) */}
       <section

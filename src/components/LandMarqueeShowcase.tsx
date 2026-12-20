@@ -194,7 +194,7 @@ export function LandMarqueeShowcase() {
   return (
     <section
       aria-label={`${headingFirstLine} ${headingHighlight} Across Vizag`}
-      className="relative bg-white pt-14 pb-40 sm:pt-20 sm:pb-44 lg:pt-20 lg:pb-36"
+      className="relative bg-white pt-14 pb-16 sm:pt-20 sm:pb-20 lg:pt-20 lg:pb-20"
     >
       <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10">
         {/* Side Headings Column (clean layout preserved without clutter on top) */}
