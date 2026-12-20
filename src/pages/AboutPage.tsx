@@ -206,35 +206,35 @@ export function AboutPage() {
   return (
     <div>
       {/* 1. Opening About Grace SRK Intro & Company Matter (above Leadership) */}
-      <section className="relative border-b border-[#E2E8EF] bg-white py-14 sm:py-18 lg:py-20">
+      <section className="relative border-b border-[#E2E8EF] bg-white py-8 sm:py-18 lg:py-20">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 right-0 h-72 w-72 rounded-full bg-[#EAF4FD]/70 blur-3xl"
         />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-7 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-start">
+            <div className="lg:col-span-7 space-y-4 sm:space-y-5">
               <ScrollReveal>
-                <div className="space-y-5">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
-                    <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                <div className="space-y-3 sm:space-y-5">
+                  <div className="flex items-center gap-2.5 pr-14 sm:gap-3 sm:pr-0">
+                    <span className="w-5 sm:w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
+                    <p className="text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                       {about?.eyebrow || aboutDefaults.eyebrow || 'About Grace SRK'}
                     </p>
                   </div>
 
-                  <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
+                  <h1 className="font-heading text-[26px] sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
                     {about?.headline ||
                       aboutDefaults.headline ||
                       'Developing Land With Vision and Purpose.'}
                   </h1>
 
-                  <div className="brand-rule-pair w-20" aria-hidden="true">
+                  <div className="brand-rule-pair w-16 sm:w-20" aria-hidden="true">
                     <span />
                     <span />
                   </div>
 
-                  <div className="space-y-4 text-[15.5px] leading-[1.78] text-[#2D3748]">
+                  <div className="space-y-3 sm:space-y-4 text-[13.5px] sm:text-[15.5px] leading-[1.62] sm:leading-[1.78] text-[#2D3748]">
                     <p>{about?.introParagraph || aboutDefaults.introParagraph}</p>
                     <p>{about?.secondaryParagraph || aboutDefaults.secondaryParagraph}</p>
                     <p>
@@ -252,20 +252,20 @@ export function AboutPage() {
               <ScrollReveal delay={0.08}>
                 <div className="space-y-5">
                   {/* Official Brand Logo Showcase at Top-Right */}
-                  <div className="rounded-2xl border border-[#E2E8EF] bg-white px-6 py-6 flex items-center justify-center shadow-xs">
+                  <div className="rounded-2xl border border-[#E2E8EF] bg-white px-4 py-4 sm:px-6 sm:py-6 flex items-center justify-center shadow-xs">
                     <ResponsivePicture
                       src="/brand/logo-stacked.png"
                       alt="Grace SRK Builders & Developers Official Logo"
-                      sizes="(max-width: 640px) 220px, 260px"
+                      sizes="(max-width: 640px) 180px, 260px"
                       width={1394}
                       height={1211}
                       loading="eager"
                       fetchPriority="high"
-                      className="h-32 sm:h-36 w-auto object-contain"
+                      className="h-24 sm:h-36 w-auto object-contain"
                     />
                   </div>
 
-                  <div className="rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] p-6 sm:p-7 shadow-xs space-y-4">
+                  <div className="rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] p-4 sm:p-7 shadow-xs space-y-3 sm:space-y-4">
                     <div className="border-b border-[#E2E8EF] pb-3.5">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                         Grace SRK Pillars
@@ -330,9 +330,9 @@ export function AboutPage() {
       </section>
 
       {/* 2. Leadership / Founder Profile (Clean Light Surface, No Background Image) */}
-      <section className="relative border-b border-[#E2E8EF] bg-[#F7F9FB] py-14 sm:py-18 lg:py-20">
+      <section className="relative border-b border-[#E2E8EF] bg-[#F7F9FB] py-8 sm:py-18 lg:py-20">
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-center">
             {/* Left: Portrait Card */}
             <div className="lg:col-span-5">
               <ScrollReveal clipImage>
@@ -380,37 +380,37 @@ export function AboutPage() {
             {/* Right: Editorial Biography & Message */}
             <div className="lg:col-span-7">
               <ScrollReveal delay={0.08}>
-                <div className="rounded-2xl border border-[#E2E8EF] bg-white p-6 sm:p-8 lg:p-9 shadow-[0_18px_45px_-18px_rgba(11,31,58,0.14)] space-y-5">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
-                    <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                <div className="rounded-2xl border border-[#E2E8EF] bg-white p-4 sm:p-8 lg:p-9 shadow-[0_18px_45px_-18px_rgba(11,31,58,0.14)] space-y-3.5 sm:space-y-5">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <span className="w-5 sm:w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
+                    <p className="text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                       {about?.leadershipEyebrow || aboutDefaults.leadershipEyebrow}
                     </p>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.15]">
+                  <div className="space-y-1 sm:space-y-1.5">
+                    <h2 className="font-heading text-[24px] sm:text-4xl font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.15]">
                       {about?.leadershipHeading || aboutDefaults.leadershipHeading}
                     </h2>
-                    <p className="text-[14px] font-medium text-[#1264A0]">
+                    <p className="text-[13px] sm:text-[14px] font-medium text-[#1264A0]">
                       {about?.leadershipOrganization || aboutDefaults.leadershipOrganization}
                     </p>
                   </div>
 
-                  <div className="brand-rule-pair w-20" aria-hidden="true">
+                  <div className="brand-rule-pair w-16 sm:w-20" aria-hidden="true">
                     <span />
                     <span />
                   </div>
 
-                  <blockquote className="border-l-2 border-[#20B7D5] pl-4 py-0.5 text-[16px] sm:text-[17px] italic leading-[1.65] text-[#1C2733]">
+                  <blockquote className="border-l-2 border-[#20B7D5] pl-3.5 sm:pl-4 py-0.5 text-[14px] sm:text-[17px] italic leading-[1.58] sm:leading-[1.65] text-[#1C2733]">
                     &ldquo;{about?.leadershipQuote || aboutDefaults.leadershipQuote}&rdquo;
                   </blockquote>
 
-                  <p className="text-[15px] leading-[1.75] text-[#2D3748]">
+                  <p className="text-[13.5px] sm:text-[15px] leading-[1.62] sm:leading-[1.75] text-[#2D3748]">
                     {about?.leadershipBioParagraph1 || aboutDefaults.leadershipBioParagraph1}
                   </p>
 
-                  <p className="text-[15px] leading-[1.75] text-[#2D3748]">
+                  <p className="text-[13.5px] sm:text-[15px] leading-[1.62] sm:leading-[1.75] text-[#2D3748]">
                     {about?.leadershipBioParagraph2 || aboutDefaults.leadershipBioParagraph2}
                   </p>
 
@@ -443,18 +443,18 @@ export function AboutPage() {
       </section>
 
       {/* Vision & Mission */}
-      <section className="bg-white border-b border-[#E2E8EF] py-16 sm:py-20">
+      <section className="bg-white border-b border-[#E2E8EF] py-8 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 items-stretch">
             <ScrollReveal delay={0} className="flex">
-              <div className="w-full rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-8 sm:p-10 space-y-4 shadow-sm">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+              <div className="w-full rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-5 sm:p-10 space-y-2.5 sm:space-y-4 shadow-sm">
+                <p className="text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   Our Vision
                 </p>
-                <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                <h2 className="font-heading text-[21px] sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733]">
                   {about?.visionTitle || 'Trusted Plotted Foundations Across Visakhapatnam'}
                 </h2>
-                <p className="text-[15px] leading-[1.75] text-[#55565A]">
+                <p className="text-[13.5px] sm:text-[15px] leading-[1.62] sm:leading-[1.75] text-[#55565A]">
                   {about?.visionText ||
                     'To establish Grace SRK as a dependable, design-conscious name in land development—where organized layouts, enduring infrastructure, and transparent practices give families and property buyers clarity for generations.'}
                 </p>
@@ -462,14 +462,14 @@ export function AboutPage() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.12} className="flex">
-              <div className="w-full rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-8 sm:p-10 space-y-4 shadow-sm">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+              <div className="w-full rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-5 sm:p-10 space-y-2.5 sm:space-y-4 shadow-sm">
+                <p className="text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   Our Mission
                 </p>
-                <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                <h2 className="font-heading text-[21px] sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733]">
                   {about?.missionTitle || 'Disciplined Site Planning & Honest Execution'}
                 </h2>
-                <p className="text-[15px] leading-[1.75] text-[#55565A]">
+                <p className="text-[13.5px] sm:text-[15px] leading-[1.62] sm:leading-[1.75] text-[#55565A]">
                   {about?.missionText ||
                     'To identify promising residential corridors, execute well-structured layout planning with clear internal roads and open spaces, verify statutory documentation diligently, and support every enquiry with responsive, factual guidance.'}
                 </p>
@@ -480,23 +480,23 @@ export function AboutPage() {
       </section>
 
       {/* Business Focus & Approach */}
-      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-16 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-8 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
           <SectionHeading
             eyebrow={about?.focusEyebrow || aboutDefaults.focusEyebrow}
             title={about?.focusTitle || aboutDefaults.focusTitle}
             subtitle={about?.focusSubtitle || aboutDefaults.focusSubtitle}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
             {focusCards.map((item, idx) => {
               const CardIcon = FOCUS_ICON_MAP[item.iconKey] || Compass;
               return (
                 <ScrollReveal key={`${item.title}-${idx}`} delay={idx * 0.1} className="flex">
-                  <div className="w-full rounded-2xl border border-[#E2E8EF] bg-white p-6 space-y-3 transition-all hover:border-[#1264A0]/40 hover:shadow-sm">
+                  <div className="w-full rounded-2xl border border-[#E2E8EF] bg-white p-4 sm:p-6 space-y-2 sm:space-y-3 transition-all hover:border-[#1264A0]/40 hover:shadow-sm">
                     <CardIcon className="w-5 h-5 text-[#1264A0]" />
-                    <h3 className="font-heading text-xl font-semibold text-[#1C2733]">{item.title}</h3>
-                    <p className="text-[14px] leading-relaxed text-[#55565A]">{item.text}</p>
+                    <h3 className="font-heading text-[18px] sm:text-xl font-semibold text-[#1C2733]">{item.title}</h3>
+                    <p className="text-[13px] sm:text-[14px] leading-relaxed text-[#55565A]">{item.text}</p>
                   </div>
                 </ScrollReveal>
               );
@@ -506,10 +506,10 @@ export function AboutPage() {
       </section>
 
       {/* Core Values */}
-      <section className="bg-white border-b border-[#E2E8EF] py-16 sm:py-20">
+      <section className="bg-white border-b border-[#E2E8EF] py-8 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div className="lg:col-span-5 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-10 items-start">
+            <div className="lg:col-span-5 space-y-4 sm:space-y-6">
               <SectionHeading
                 eyebrow={about?.valuesEyebrow || aboutDefaults.valuesEyebrow}
                 title={about?.valuesTitle || aboutDefaults.valuesTitle}
@@ -518,7 +518,7 @@ export function AboutPage() {
 
               {/* Official Stacked Brand Lockup showcased on pure white */}
               <ScrollReveal delay={0.12}>
-                <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-8 flex justify-center shadow-sm">
+                <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-5 sm:p-8 flex justify-center shadow-sm">
                   <ResponsivePicture
                     src="/brand/logo-stacked.png"
                     alt="Grace SRK Builders & Developers Official Stacked Emblem"
@@ -526,22 +526,22 @@ export function AboutPage() {
                     width={1394}
                     height={1211}
                     loading="lazy"
-                    className="max-h-52 w-auto object-contain"
+                    className="max-h-36 sm:max-h-52 w-auto object-contain"
                   />
                 </div>
               </ScrollReveal>
             </div>
 
-            <div className="lg:col-span-7 divide-y divide-[#E2E8EF] rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] px-6 sm:px-8 shadow-sm">
+            <div className="lg:col-span-7 divide-y divide-[#E2E8EF] rounded-2xl border border-[#E2E8EF] bg-[#F7F9FB] px-4 sm:px-8 shadow-sm">
               {activeCoreValues.map((val, idx) => (
                 <ScrollReveal key={`${val.code}-${idx}`} delay={idx * 0.09} y={16}>
-                  <div className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 items-baseline">
-                    <span className="sm:col-span-2 text-[13px] font-semibold tracking-[0.12em] text-[#1264A0]">
+                  <div className="py-4 sm:py-6 grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-3 items-baseline">
+                    <span className="sm:col-span-2 text-[12px] sm:text-[13px] font-semibold tracking-[0.12em] text-[#1264A0]">
                       {val.code}
                     </span>
-                    <div className="sm:col-span-10 space-y-1.5">
-                      <h3 className="font-heading text-xl font-semibold text-[#1C2733]">{val.title}</h3>
-                      <p className="text-[14px] leading-relaxed text-[#55565A]">{val.description}</p>
+                    <div className="sm:col-span-10 space-y-1 sm:space-y-1.5">
+                      <h3 className="font-heading text-[18px] sm:text-xl font-semibold text-[#1C2733]">{val.title}</h3>
+                      <p className="text-[13px] sm:text-[14px] leading-relaxed text-[#55565A]">{val.description}</p>
                     </div>
                   </div>
                 </ScrollReveal>
@@ -560,19 +560,19 @@ export function AboutPage() {
       {oldLands.length > 0 && (
         <section
           id="about-old-lands"
-          className="bg-white border-t border-[#E2E8EF] py-16 sm:py-20 scroll-mt-20"
+          className="bg-white border-t border-[#E2E8EF] py-8 sm:py-20 scroll-mt-20"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-10">
             <ScrollReveal>
-              <div className="text-center max-w-2xl mx-auto space-y-3">
-                <div className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                  <MapPin className="w-4 h-4 text-[#20B7D5]" />
+              <div className="text-center max-w-2xl mx-auto space-y-2 sm:space-y-3">
+                <div className="inline-flex items-center gap-2 text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                  <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#20B7D5]" />
                   <span>{about?.oldLandsEyebrow || aboutDefaults.oldLandsEyebrow}</span>
                 </div>
-                <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[#173B70]">
+                <h2 className="font-heading text-[24px] sm:text-4xl font-bold tracking-[-0.02em] text-[#173B70]">
                   {about?.oldLandsTitle || aboutDefaults.oldLandsTitle}
                 </h2>
-                <p className="text-[15px] leading-relaxed text-[#55565A]">
+                <p className="text-[13px] sm:text-[15px] leading-relaxed text-[#55565A]">
                   {about?.oldLandsSubtitle || aboutDefaults.oldLandsSubtitle}
                 </p>
               </div>
@@ -666,19 +666,19 @@ export function AboutPage() {
       {/* Categorized Album Collection Gallery (Main Category + Sub-Category) */}
       <section
         id="about-gallery"
-        className="bg-[#F7F9FB] border-t border-[#E2E8EF] py-16 sm:py-20 scroll-mt-20"
+        className="bg-[#F7F9FB] border-t border-[#E2E8EF] py-8 sm:py-20 scroll-mt-20"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-10">
           <ScrollReveal>
-            <div className="text-center max-w-2xl mx-auto space-y-3">
-              <div className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-                <FolderOpen className="w-4 h-4 text-[#20B7D5]" />
+            <div className="text-center max-w-2xl mx-auto space-y-2 sm:space-y-3">
+              <div className="inline-flex items-center gap-2 text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                <FolderOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#20B7D5]" />
                 <span>{about?.albumEyebrow || aboutDefaults.albumEyebrow}</span>
               </div>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[#173B70]">
+              <h2 className="font-heading text-[24px] sm:text-4xl font-bold tracking-[-0.02em] text-[#173B70]">
                 {about?.albumTitle || aboutDefaults.albumTitle}
               </h2>
-              <p className="text-[15px] leading-relaxed text-[#55565A]">
+              <p className="text-[13px] sm:text-[15px] leading-relaxed text-[#55565A]">
                 {about?.albumSubtitle || aboutDefaults.albumSubtitle}
               </p>
             </div>

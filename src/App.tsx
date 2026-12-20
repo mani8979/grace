@@ -32,9 +32,6 @@ const ContactPage = lazyWithRetry(() =>
 const JoinPage = lazyWithRetry(() =>
   import('./pages/JoinPage').then((m) => ({ default: m.JoinPage }))
 );
-const LandDevelopmentPage = lazyWithRetry(() =>
-  import('./pages/LandDevelopmentPage').then((m) => ({ default: m.LandDevelopmentPage }))
-);
 const GalleryPage = lazyWithRetry(() =>
   import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage }))
 );
@@ -167,7 +164,6 @@ export function App() {
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/join" element={<JoinPage />} />
-                <Route path="/land-development" element={<LandDevelopmentPage />} />
                 <Route path="/gallery" element={<GalleryPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>

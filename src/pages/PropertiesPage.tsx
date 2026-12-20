@@ -259,20 +259,20 @@ export function PropertiesPage() {
   return (
     <div>
       {/* Page Hero Header */}
-      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
-            <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
+      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-8 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-6">
+          <div className="flex flex-wrap items-center gap-2 pr-14 sm:pr-0 text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+            <span className="w-5 sm:w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
             <span>
               {pagesCms?.propertiesEyebrow || 'Visakhapatnam Portfolio · Plots & Planned Layouts'}
             </span>
           </div>
 
           <div className="max-w-3xl">
-            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
+            <h1 className="font-heading text-[26px] sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
               {pagesCms?.propertiesTitle || 'Land & Plotted Properties'}
             </h1>
-            <p className="mt-4 text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
+            <p className="mt-2 sm:mt-4 text-[13.5px] sm:text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
               {pagesCms?.propertiesSubtitle ||
                 'Explore residential plots, planned layouts, and upcoming land developments across Visakhapatnam growth corridors. Every project page houses layout specifications, plot availability, and approval status.'}
             </p>
@@ -281,8 +281,8 @@ export function PropertiesPage() {
       </section>
 
       {/* Filter & Discovery Controls */}
-      <section className="bg-white border-b border-[#E2E8EF] py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      <section className="bg-white border-b border-[#E2E8EF] py-4 sm:py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1C2733]">
               <SlidersHorizontal className="w-4 h-4 text-[#1264A0]" />
@@ -393,7 +393,7 @@ export function PropertiesPage() {
       </section>
 
       {/* Overlapping Architectural Properties Portfolio Gallery */}
-      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_78%_60%_at_50%_22%,#3E4F63_0%,#2E3A49_52%,#212B37_100%)] pt-28 pb-12 sm:pt-36 sm:pb-16 lg:pt-40 lg:pb-20">
+      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_78%_60%_at_50%_22%,#3E4F63_0%,#2E3A49_52%,#212B37_100%)] pt-22 pb-8 sm:pt-36 sm:pb-16 lg:pt-40 lg:pb-20">
         {/* Subtle edge-to-edge architectural accent sheen */}
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#20B7D5]/45 to-transparent"
@@ -460,14 +460,14 @@ export function PropertiesPage() {
       </section>
 
       {/* Structured Comparison Summary Table */}
-      <section className="bg-white border-t border-[#E2E8EF] py-14 sm:py-16">
+      <section className="bg-white border-t border-[#E2E8EF] py-8 sm:py-16">
         <ScrollReveal>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+              <p className="text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                 Portfolio At A Glance
               </p>
-              <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733] mt-1">
+              <h2 className="font-heading text-[22px] sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733] mt-1">
                 Development Specifications Matrix
               </h2>
             </div>

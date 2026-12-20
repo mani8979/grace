@@ -759,9 +759,9 @@ export function PropertyDetailPage() {
   return (
     <div className="bg-white text-[#202A35]">
       {/* Breadcrumb, Title, Main Cover Image & Action Toolbar */}
-      <section className="bg-white border-b border-[#E2E8EF] py-8 sm:py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-white border-b border-[#E2E8EF] py-5 sm:py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pr-14 sm:pr-0 sm:gap-4">
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] text-[#55565A]">
               <Link to="/" className="hover:text-[#176BA0] transition-colors">
                 Home
@@ -795,10 +795,10 @@ export function PropertyDetailPage() {
           {/* Property Title & Location (no action buttons above the image) */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2.5">
-              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-[-0.025em] text-[#202A35] leading-[1.12]">
+              <h1 className="font-heading text-[24px] sm:text-4xl lg:text-[44px] font-bold tracking-[-0.025em] text-[#202A35] leading-[1.12]">
                 {project.title}
               </h1>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[15px] text-[#55565A]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] sm:gap-x-4 sm:gap-y-1.5 sm:text-[15px] text-[#55565A]">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-[#176BA0] shrink-0" />
                   <span>{project.location}</span>
@@ -861,16 +861,16 @@ export function PropertyDetailPage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:flex xl:flex-nowrap gap-2.5">
               {/* 1. Preview & Download Brochure */}
               {hasBrochure ? (
-                <div className="xl:flex-[1.2] flex min-h-[48px] overflow-hidden rounded-xl border border-[#176BA0]/30 bg-white shadow-xs">
+                <div className="xl:flex-[1.2] flex min-h-[44px] sm:min-h-[48px] overflow-hidden rounded-xl border border-[#176BA0]/30 bg-white shadow-xs">
                   <button
                     type="button"
                     data-testid="preview-brochure-btn"
                     onClick={handleToolbarBrochureClick}
                     title={`Preview ${brochureDownloadFilename} before downloading`}
-                    className="flex-1 min-w-0 inline-flex items-center justify-center gap-2 px-3 py-2.5 font-heading text-[12.5px] sm:text-[13px] font-semibold text-[#173B70] hover:bg-[#173B70] hover:text-white transition-colors duration-200 cursor-pointer"
+                    className="flex-1 min-w-0 inline-flex items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-2 sm:py-2.5 font-heading text-[11px] sm:text-[13px] font-semibold text-[#173B70] hover:bg-[#173B70] hover:text-white transition-colors duration-200 cursor-pointer"
                   >
-                    <Eye className="w-4 h-4 shrink-0" />
-                    <span className="whitespace-nowrap">View Brochure</span>
+                    <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <span className="truncate">View Brochure</span>
                   </button>
                   <button
                     type="button"
@@ -879,7 +879,7 @@ export function PropertyDetailPage() {
                     onClick={() => void handleDownloadBrochure()}
                     title={`Download ${brochureDownloadFilename}`}
                     aria-label={`Download ${brochureDownloadFilename}`}
-                    className="inline-flex shrink-0 items-center justify-center gap-1 border-l border-[#E2E8EF] px-3 font-heading text-[12px] font-semibold text-[#176BA0] hover:bg-[#DDF5FA] hover:text-[#173B70] transition-colors cursor-pointer disabled:opacity-70"
+                    className="inline-flex shrink-0 items-center justify-center gap-1 border-l border-[#E2E8EF] px-2 sm:px-3 font-heading text-[12px] font-semibold text-[#176BA0] hover:bg-[#DDF5FA] hover:text-[#173B70] transition-colors cursor-pointer disabled:opacity-70"
                   >
                     {downloadingBrochure ? (
                       <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
@@ -1225,17 +1225,17 @@ export function PropertyDetailPage() {
       />
 
       {/* Full-Width Project Details Band */}
-      <section className="bg-[#F7F9FB] py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <section className="bg-[#F7F9FB] py-8 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-10">
           <ScrollReveal>
-            <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4 shadow-xs">
-              <p className="font-heading text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
+            <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-4 sm:p-8 space-y-3 sm:space-y-4 shadow-xs">
+              <p className="font-heading text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
                 Project Overview
               </p>
-              <h2 className="font-heading text-2xl sm:text-[26px] font-bold tracking-[-0.018em] text-[#173B70]">
+              <h2 className="font-heading text-[20px] sm:text-[26px] font-bold tracking-[-0.018em] text-[#173B70]">
                 About {project.title}
               </h2>
-              <div className="space-y-4 text-[15px] leading-[1.78] text-[#55565A]">
+              <div className="space-y-3 sm:space-y-4 text-[13.5px] sm:text-[15px] leading-[1.65] sm:leading-[1.78] text-[#55565A]">
                 {(cleanOverviewParagraphs.length > 0
                   ? cleanOverviewParagraphs
                   : [project.shortIntro]
@@ -1248,11 +1248,11 @@ export function PropertyDetailPage() {
 
           {/* Plot Dimensions & Interactive Inventory Filter */}
           <ScrollReveal>
-            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4 shadow-xs">
+            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-4 sm:p-8 space-y-3.5 sm:space-y-4 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <Maximize2 className="w-4 h-4 text-[#1264A0]" />
-                  <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
+                  <h2 className="font-heading text-[19px] sm:text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
                     Plot Information &amp; Register
                   </h2>
                 </div>
@@ -1608,15 +1608,15 @@ export function PropertyDetailPage() {
       </section>
 
       {/* Section 1: Centered Card-Grid Amenities (Grace SRK typography & blue visual identity) */}
-      <section className="bg-white py-14 sm:py-18 border-t border-[#E2E8EF]">
+      <section className="bg-white py-8 sm:py-18 border-t border-[#E2E8EF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <div className="text-center max-w-2xl mx-auto">
-              <h2 className="font-heading text-3xl sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
+              <h2 className="font-heading text-[24px] sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
                 Amenities
               </h2>
               <GraceSectionDivider />
-              <p className="mt-4 text-[14.5px] leading-relaxed text-[#55565A]">
+              <p className="mt-2.5 sm:mt-4 text-[13px] sm:text-[14.5px] leading-relaxed text-[#55565A]">
                 Essential civic utilities, internal avenues, and community provisions planned for{' '}
                 {project.title}.
               </p>
@@ -1636,10 +1636,10 @@ export function PropertyDetailPage() {
                   ];
             const gridColsClass =
               amenityList.length === 3
-                ? 'grid-cols-1 sm:grid-cols-3 max-w-5xl mx-auto'
-                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+                ? 'grid-cols-2 sm:grid-cols-3 max-w-5xl mx-auto'
+                : 'grid-cols-2 sm:grid-cols-2 lg:grid-cols-4';
             return (
-              <div className={`mt-10 grid ${gridColsClass} gap-5`}>
+              <div className={`mt-5 sm:mt-10 grid ${gridColsClass} gap-2.5 sm:gap-5`}>
                 {amenityList.map((item, idx) => {
                   const displayAmenity = cleanPublicCaption(item.label) || item.label;
                   const amenityPhoto = item.imageUrl ? String(item.imageUrl).trim() : '';
@@ -1647,24 +1647,24 @@ export function PropertyDetailPage() {
                     <ScrollReveal key={`${displayAmenity}-${idx}`}>
                       <div
                         data-testid={`public-amenity-card-${idx}`}
-                        className="group h-full rounded-2xl bg-white border border-[#E2E8EF] p-5 sm:p-6 flex flex-col justify-between text-center gap-4 shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] hover:border-[#176BA0]/45 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(23,107,160,0.32)] transition-all duration-200 overflow-hidden"
+                        className="group h-full rounded-xl sm:rounded-2xl bg-white border border-[#E2E8EF] p-2.5 sm:p-6 flex flex-col justify-between text-center gap-2 sm:gap-4 shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] hover:border-[#176BA0]/45 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(23,107,160,0.32)] transition-all duration-200 overflow-hidden"
                       >
-                        <h3 className="font-heading text-[15px] font-semibold text-[#202A35] leading-snug pt-1">
+                        <h3 className="font-heading text-[12.5px] sm:text-[15px] font-semibold text-[#202A35] leading-snug pt-0.5 sm:pt-1">
                           {displayAmenity}
                         </h3>
                         {amenityPhoto && (
-                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-white flex items-center justify-center">
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg sm:rounded-xl border border-[#E2E8EF] bg-white flex items-center justify-center">
                             <ResponsivePicture
                               src={amenityPhoto}
                               alt=""
                               aria-hidden="true"
-                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                              sizes="(max-width: 640px) 46vw, (max-width: 1024px) 50vw, 25vw"
                               className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-md"
                             />
                             <ResponsivePicture
                               src={amenityPhoto}
                               alt={displayAmenity}
-                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                              sizes="(max-width: 640px) 46vw, (max-width: 1024px) 50vw, 25vw"
                               className="relative z-10 h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                             />
                           </div>
@@ -1682,23 +1682,23 @@ export function PropertyDetailPage() {
       {/* Section 2: Project Development Multi-Card Carousel */}
       <section
         id="property-gallery"
-        className="bg-[#F5F7FA] py-14 sm:py-18 border-t border-[#E2E8EF] scroll-mt-20"
+        className="bg-[#F5F7FA] py-8 sm:py-18 border-t border-[#E2E8EF] scroll-mt-20"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <div className="text-center max-w-2xl mx-auto">
-              <h2 className="font-heading text-3xl sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
+              <h2 className="font-heading text-[24px] sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
                 Project Development
               </h2>
               <GraceSectionDivider />
-              <p className="mt-4 text-[14.5px] leading-relaxed text-[#55565A]">
+              <p className="mt-2.5 sm:mt-4 text-[13px] sm:text-[14.5px] leading-relaxed text-[#55565A]">
                 Site formation visuals, internal road infrastructure, and layout execution views for{' '}
                 {project.title}.
               </p>
             </div>
           </ScrollReveal>
 
-          <div className="relative mt-10">
+          <div className="relative mt-6 sm:mt-10">
             <button
               type="button"
               onClick={() => scrollDevelopmentTrack(-1)}
@@ -1786,15 +1786,15 @@ export function PropertyDetailPage() {
       </section>
 
       {/* Section 3: Location Highlights (Left Connectivity + Right 3x3 Visakhapatnam Visual Grid) */}
-      <section className="bg-white py-14 sm:py-18 border-t border-[#E2E8EF]">
+      <section className="bg-white py-8 sm:py-18 border-t border-[#E2E8EF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <div className="text-center max-w-2xl mx-auto">
-              <h2 className="font-heading text-3xl sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
+              <h2 className="font-heading text-[24px] sm:text-[34px] font-bold tracking-[-0.02em] text-[#173B70]">
                 Location Highlights
               </h2>
               <GraceSectionDivider />
-              <p className="mt-4 text-[14.5px] leading-relaxed text-[#55565A]">
+              <p className="mt-2.5 sm:mt-4 text-[13px] sm:text-[14.5px] leading-relaxed text-[#55565A]">
                 Corridor advantages and regional connectivity surrounding {project.location}.
               </p>
             </div>
@@ -1822,9 +1822,9 @@ export function PropertyDetailPage() {
             }));
 
             return (
-              <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              <div className="mt-6 sm:mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-10 items-start">
                 <ScrollReveal className="lg:col-span-5">
-                  <div className="space-y-6">
+                  <div className="space-y-4 sm:space-y-6">
                     <div className="flex items-center gap-2.5">
                       <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#DDF5FA] text-[#173B70]">
                         <MapPin className="w-4 h-4 text-[#176BA0]" />
@@ -1937,18 +1937,18 @@ export function PropertyDetailPage() {
       </section>
 
       {/* Section 4: Bottom Download Brochure CTA */}
-      <section className="bg-[#F7F9FB] py-12 sm:py-16 border-t border-[#E2E8EF]">
+      <section className="bg-[#F7F9FB] py-8 sm:py-16 border-t border-[#E2E8EF]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
-            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-7 sm:p-10 shadow-[0_16px_42px_-26px_rgba(23,59,112,0.3)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-2 max-w-xl">
-                <p className="font-heading text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
+            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-5 sm:p-10 shadow-[0_16px_42px_-26px_rgba(23,59,112,0.3)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+              <div className="space-y-1.5 sm:space-y-2 max-w-xl">
+                <p className="font-heading text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
                   Project Documentation
                 </p>
-                <h2 className="font-heading text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-[#173B70]">
+                <h2 className="font-heading text-[20px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#173B70]">
                   Download {project.title} Brochure
                 </h2>
-                <p className="text-[14.5px] leading-relaxed text-[#55565A]">
+                <p className="text-[13px] sm:text-[14.5px] leading-relaxed text-[#55565A]">
                   {hasBrochure
                     ? 'Save or preview the official PDF brochure containing layout highlights, road widths, and project overview details.'
                     : 'Request or access the official project brochure covering layout highlights, plot sizes, and corridor connectivity details.'}

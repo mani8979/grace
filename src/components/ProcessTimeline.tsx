@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/all';
 import { ensureGsapPlugins, prefersReducedMotion } from '../utils/gsapSetup';
@@ -244,14 +243,6 @@ export function ProcessTimeline() {
               inspect its scope.
             </p>
           </div>
-
-          <Link
-            to="/land-development"
-            className="group inline-flex items-center gap-2 text-[13px] sm:text-[14px] font-semibold text-[#1264A0] hover:text-[#164B78] shrink-0"
-          >
-            <span>Full Engineering Standards</span>
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
         </div>
 
         {/* DESKTOP (>= 1024px): Scroll-Scrubbed Horizontal Timeline + Unclipped Detail Card */}

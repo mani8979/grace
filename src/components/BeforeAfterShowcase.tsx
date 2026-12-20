@@ -91,19 +91,19 @@ export function BeforeAfterShowcase({
   return (
     <section
       id="before-after"
-      className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16 scroll-mt-20"
+      className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-8 sm:py-16 scroll-mt-20"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-8">
         <ScrollReveal>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-2.5 max-w-2xl">
-              <span className="inline-flex items-center rounded-md border border-[#DEC9A4] bg-[#FAF6EE] px-2.5 py-1 font-heading text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#9A723B]">
+          <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+            <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl">
+              <span className="inline-flex items-center rounded-md border border-[#DEC9A4] bg-[#FAF6EE] px-2.5 py-0.5 sm:py-1 font-heading text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#9A723B]">
                 Transformation
               </span>
-              <h2 className="font-heading text-2xl sm:text-[32px] font-bold tracking-[-0.02em] text-[#173B70] leading-[1.15]">
+              <h2 className="font-heading text-[22px] sm:text-[32px] font-bold tracking-[-0.02em] text-[#173B70] leading-[1.15]">
                 Before &amp; After Development
               </h2>
-              <p className="text-[14.5px] leading-relaxed text-[#55565A]">
+              <p className="text-[13px] sm:text-[14.5px] leading-relaxed text-[#55565A]">
                 See the transformation of our project from its initial stage to completion.
               </p>
             </div>

@@ -79,7 +79,7 @@ export function Navbar() {
     if (p === '/') return 'home';
     if (p.startsWith('/projects') || p.startsWith('/properties')) return 'projects';
     if (p.startsWith('/join')) return 'join';
-    if (p === '/about' || p === '/land-development' || p === '/gallery') {
+    if (p === '/about' || p === '/gallery') {
       return 'about';
     }
     if (p === '/contact') return 'contact';

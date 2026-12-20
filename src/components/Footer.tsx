@@ -104,32 +104,30 @@ export function Footer() {
 
             <div className="lg:col-span-3 space-y-2 sm:space-y-2.5">
               <h4 className="font-sans text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.13em] text-[#1C2733]">
-                Development &amp; Portfolio
+                Portfolio
               </h4>
               <ul className="space-y-1.5 text-[12px] sm:text-[13px]">
-                <li>
-                  <Link
-                    to="/land-development"
-                    className="text-[#55565A] hover:text-[#1264A0] transition-colors"
-                  >
-                    Land Development
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/gallery" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
-                    Visual Gallery
-                  </Link>
-                </li>
-                {properties.slice(0, 4).map((proj) => (
-                  <li key={proj.id}>
+                {properties.length > 0 ? (
+                  properties.slice(0, 4).map((proj) => (
+                    <li key={proj.id}>
+                      <Link
+                        to={`/properties/${proj.slug}`}
+                        className="text-[#55565A] hover:text-[#1264A0] transition-colors line-clamp-1"
+                      >
+                        {proj.corridorFilter} ({proj.status})
+                      </Link>
+                    </li>
+                  ))
+                ) : (
+                  <li>
                     <Link
-                      to={`/properties/${proj.slug}`}
-                      className="text-[#55565A] hover:text-[#1264A0] transition-colors line-clamp-1"
+                      to="/properties"
+                      className="text-[#55565A] hover:text-[#1264A0] transition-colors"
                     >
-                      {proj.corridorFilter} ({proj.status})
+                      View All Properties
                     </Link>
                   </li>
-                ))}
+                )}
               </ul>
             </div>
           </div>

@@ -391,18 +391,18 @@ export function JoinPage() {
   return (
     <div>
       {/* Header */}
-      <section className="bg-white border-b border-[#E2E8EF] py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-          <div className="flex items-center gap-3">
-            <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+      <section className="bg-white border-b border-[#E2E8EF] py-8 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-5">
+          <div className="flex items-center gap-2.5 pr-14 sm:gap-3 sm:pr-0">
+            <span className="w-5 sm:w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
+            <p className="text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
               {joinCms?.eyebrow || 'Collaborate & Connect'}
             </p>
           </div>
-          <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
+          <h1 className="font-heading text-[26px] sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
             {joinCms?.headline || 'Grow With Grace SRK.'}
           </h1>
-          <p className="text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
+          <p className="text-[13.5px] sm:text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
             {joinCms?.supportingText ||
               'Connect with Grace SRK and explore opportunities to build meaningful relationships in land development across Visakhapatnam.'}
           </p>
@@ -414,7 +414,7 @@ export function JoinPage() {
         <section
           id="commission-hierarchy-section"
           aria-labelledby="commission-hierarchy-heading"
-          className="scroll-mt-24 bg-gradient-to-b from-white via-[#F4F8FC] to-[#F7F9FB] border-b border-[#E2E8EF] pt-16 pb-10 sm:pt-20 sm:pb-14"
+          className="scroll-mt-24 bg-gradient-to-b from-white via-[#F4F8FC] to-[#F7F9FB] border-b border-[#E2E8EF] pt-8 pb-6 sm:pt-20 sm:pb-14"
         >
           <style>{`
             .grace-stair-row {
@@ -444,18 +444,18 @@ export function JoinPage() {
             }
           `}</style>
 
-          <div className="w-full space-y-6">
-            <div className="text-center space-y-2.5 max-w-xl mx-auto px-4">
-              <p className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.2em] text-[#1264A0]">
+          <div className="w-full space-y-4 sm:space-y-6">
+            <div className="text-center space-y-1.5 sm:space-y-2.5 max-w-xl mx-auto px-4">
+              <p className="text-[10.5px] sm:text-[13px] font-bold uppercase tracking-[0.2em] text-[#1264A0]">
                 {commissionSubheading}
               </p>
               <h2
                 id="commission-hierarchy-heading"
-                className="font-heading text-2xl sm:text-3xl lg:text-[36px] font-extrabold tracking-[-0.02em] text-[#0B2545]"
+                className="font-heading text-[22px] sm:text-3xl lg:text-[36px] font-extrabold tracking-[-0.02em] text-[#0B2545]"
               >
                 {commissionHeading}
               </h2>
-              <p className="text-[13.5px] sm:text-[14px] text-[#55565A] max-w-md mx-auto leading-relaxed">
+              <p className="text-[12.5px] sm:text-[14px] text-[#55565A] max-w-md mx-auto leading-relaxed">
                 Click the circular{' '}
                 <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#1264A0] text-[#1264A0] align-middle mx-0.5 text-[11px] font-bold">
                   i
@@ -688,34 +688,34 @@ export function JoinPage() {
       )}
 
       {/* Rules & Regulations + Join as Individual / Join as a Team + Direct & Guided WhatsApp Flow */}
-      <section id="join-application-form" className="bg-[#F7F9FB] py-14 sm:py-16 scroll-mt-24">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <section id="join-application-form" className="bg-[#F7F9FB] py-8 sm:py-16 scroll-mt-24">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-10">
           {rulesItems.length > 0 && (
             <div
               data-testid="join-rules-section"
-              className="rounded-3xl bg-white border border-[#DCE6F2] p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] space-y-5"
+              className="rounded-3xl bg-white border border-[#DCE6F2] p-4 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] space-y-3.5 sm:space-y-5"
             >
-              <div className="flex items-center gap-3 border-b border-[#E2E8EF] pb-4">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEF6FC] text-[#1264A0]">
-                  <ShieldCheck className="w-5 h-5" />
+              <div className="flex items-center gap-3 border-b border-[#E2E8EF] pb-3 sm:pb-4">
+                <span className="inline-flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEF6FC] text-[#1264A0]">
+                  <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                  <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                     Team &amp; Partner Guidelines
                   </p>
-                  <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                  <h2 className="font-heading text-[18px] sm:text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
                     {rulesHeading}
                   </h2>
                 </div>
               </div>
 
-              <ul className="space-y-3">
+              <ul className="space-y-2 sm:space-y-3">
                 {rulesItems.map((rule, rIdx) => (
                   <li
                     key={`${rIdx}-${rule.slice(0, 20)}`}
-                    className="flex items-start gap-3 text-[14.5px] sm:text-[15px] leading-relaxed text-[#2D3748]"
+                    className="flex items-start gap-2.5 sm:gap-3 text-[13px] sm:text-[15px] leading-relaxed text-[#2D3748]"
                   >
-                    <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#12345A] text-[11px] font-bold text-white">
+                    <span className="mt-0.5 inline-flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full bg-[#12345A] text-[10.5px] sm:text-[11px] font-bold text-white">
                       {rIdx + 1}
                     </span>
                     <span>{rule}</span>
@@ -726,17 +726,17 @@ export function JoinPage() {
           )}
 
           {/* Two Top Collaboration Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {/* Join as Individual */}
-            <div className="rounded-3xl bg-white border border-[#DCE6F2] p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] flex flex-col justify-between gap-6">
-              <div className="space-y-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEF6FC] text-[#1264A0]">
-                  <User className="w-5 h-5" />
+            <div className="rounded-3xl bg-white border border-[#DCE6F2] p-4 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] flex flex-col justify-between gap-4 sm:gap-6">
+              <div className="space-y-2 sm:space-y-3">
+                <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-[#EEF6FC] text-[#1264A0]">
+                  <User className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-                <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                <h2 className="font-heading text-[20px] sm:text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
                   Join as Individual
                 </h2>
-                <p className="text-[14.5px] text-[#55565A] leading-relaxed">
+                <p className="text-[13px] sm:text-[14.5px] text-[#55565A] leading-relaxed">
                   Looking to start your journey solo? We provide the platform and mentorship you
                   need to succeed.
                 </p>
@@ -747,7 +747,7 @@ export function JoinPage() {
                   type="button"
                   onClick={openJoinAsIndividualPopup}
                   data-testid="direct-individual-whatsapp"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] px-5 py-2.5 text-[13px] sm:text-[13.5px] font-semibold text-white shadow-xs transition-colors cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Join as Individual</span>
@@ -756,15 +756,15 @@ export function JoinPage() {
             </div>
 
             {/* Join as a Team */}
-            <div className="rounded-3xl bg-white border border-[#DCE6F2] p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] flex flex-col justify-between gap-6">
-              <div className="space-y-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#12345A] text-white">
-                  <Users className="w-5 h-5" />
+            <div className="rounded-3xl bg-white border border-[#DCE6F2] p-4 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] flex flex-col justify-between gap-4 sm:gap-6">
+              <div className="space-y-2 sm:space-y-3">
+                <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-[#12345A] text-white">
+                  <Users className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-                <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                <h2 className="font-heading text-[20px] sm:text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
                   Join as a Team
                 </h2>
-                <p className="text-[14.5px] text-[#55565A] leading-relaxed">
+                <p className="text-[13px] sm:text-[14.5px] text-[#55565A] leading-relaxed">
                   Join in a team or bring your own team to discuss collaboration opportunities with Grace SRK.
                 </p>
               </div>
@@ -774,7 +774,7 @@ export function JoinPage() {
                   type="button"
                   onClick={openJoinWithTeamPopup}
                   data-testid="join-with-team-btn"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#12345A] hover:bg-[#0B2545] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#12345A] hover:bg-[#0B2545] px-5 py-2.5 text-[13px] sm:text-[13.5px] font-semibold text-white shadow-xs transition-colors cursor-pointer"
                 >
                   <Users className="w-4 h-4" />
                   <span>Join with Team</span>
@@ -792,16 +792,16 @@ export function JoinPage() {
               className="h-1.5 bg-gradient-to-r from-[#1264A0] via-[#20B7D5] to-[#1264A0]"
               aria-hidden="true"
             />
-            <div className="p-6 sm:p-10 space-y-6">
-              <div className="pb-5 border-b border-[#E2E8EF] space-y-2">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+            <div className="p-4 sm:p-10 space-y-4 sm:space-y-6">
+              <div className="pb-3.5 sm:pb-5 border-b border-[#E2E8EF] space-y-1.5 sm:space-y-2">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F7F9FB] border border-[#E2E8EF] text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#20B7D5]" aria-hidden="true" />
                   Query Form
                 </span>
-                <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                <h2 className="font-heading text-[22px] sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733]">
                   Submit Your Query
                 </h2>
-                <p className="text-[14px] text-[#55565A]">
+                <p className="text-[13px] sm:text-[14px] text-[#55565A]">
                   Have a question about joining, partnerships, or commissions? Send us your query and connect directly.
                 </p>
               </div>

@@ -45,18 +45,18 @@ export function ContactPage() {
   return (
     <div>
       {/* Header */}
-      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <div className="flex items-center gap-3">
-            <span className="w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+      <section className="bg-[#F7F9FB] border-b border-[#E2E8EF] py-8 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 sm:space-y-4">
+          <div className="flex items-center gap-2.5 pr-14 sm:gap-3 sm:pr-0">
+            <span className="w-5 sm:w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />
+            <p className="text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
               {contactInfo?.pageEyebrow || 'Enquiries & Site Visits'}
             </p>
           </div>
-          <h1 className="font-heading text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
+          <h1 className="font-heading text-[26px] sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#1C2733] leading-[1.14]">
             {contactInfo?.pageHeading || "Let's Find the Right Opportunity Together."}
           </h1>
-          <p className="text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
+          <p className="text-[13.5px] sm:text-[16px] leading-relaxed text-[#55565A] max-w-2xl">
             {contactInfo?.pageSubtitle ||
               'Reach out for plot specifications, layout documentation updates, pricing requests, or to schedule a guided site visit across Visakhapatnam developments.'}
           </p>
@@ -64,14 +64,14 @@ export function ContactPage() {
       </section>
 
       {/* Main Contact Grid */}
-      <section className="bg-white py-14 sm:py-16">
+      <section className="bg-white py-8 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-10 lg:gap-12 items-start">
             {/* Form Column */}
             <ScrollReveal className="lg:col-span-7" delay={0}>
               <div
                 id="contact-enquiry-card"
-                className="rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 lg:p-10 shadow-sm scroll-mt-24"
+                className="rounded-2xl bg-white border border-[#E2E8EF] p-4 sm:p-8 lg:p-10 shadow-sm scroll-mt-24"
               >
                 <EnquiryForm
                   heading={contactInfo?.formHeading || 'Send an Enquiry or Site Visit Request'}
@@ -83,18 +83,18 @@ export function ContactPage() {
             </ScrollReveal>
 
             {/* Direct Contact Details Column */}
-            <ScrollReveal className="lg:col-span-5 space-y-6" delay={0.12}>
-              <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 sm:p-8 space-y-6">
+            <ScrollReveal className="lg:col-span-5 space-y-4 sm:space-y-6" delay={0.12}>
+              <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-4 sm:p-8 space-y-4 sm:space-y-6">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+                  <p className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                     {contactInfo?.deskEyebrow || 'Office & Direct Desk'}
                   </p>
-                  <h2 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733] mt-1">
+                  <h2 className="font-heading text-[20px] sm:text-2xl font-bold tracking-[-0.015em] text-[#1C2733] mt-1">
                     {contactInfo?.deskHeading || 'Grace SRK Contact Information'}
                   </h2>
                 </div>
 
-                <div className="space-y-5 text-[14px]">
+                <div className="space-y-3.5 sm:space-y-5 text-[13px] sm:text-[14px]">
                   <div className="flex items-start gap-3">
                     <Phone className="w-4 h-4 text-[#1264A0] shrink-0 mt-1" />
                     <div>
@@ -198,7 +198,7 @@ export function ContactPage() {
               </div>
 
               {/* Google Maps Integration Frame */}
-              <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 space-y-3">
+              <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-4 sm:p-6 space-y-2.5 sm:space-y-3">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1C2733]">
                   <Compass className="w-4 h-4 text-[#1264A0]" />
                   <span>Office Location Map</span>
