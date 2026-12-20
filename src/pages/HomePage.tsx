@@ -589,7 +589,7 @@ export function HomePage() {
       <section
         id="home"
         ref={journeyTrackRef}
-        className="relative h-[410vh] w-full bg-[#000000]"
+        className="relative h-[240vh] w-full bg-[#000000] sm:h-[340vh] lg:h-[410vh]"
         aria-label="Sunrise Horizon Through Clouds to Visakhapatnam Lands"
       >
         <div

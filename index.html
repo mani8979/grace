@@ -31,9 +31,20 @@
     <link
       rel="preload"
       as="image"
+      media="(max-width: 639px)"
+      href="/images/responsive/hero-sunrise-clouds-mobile-720w.avif"
+      imagesrcset="/images/responsive/hero-sunrise-clouds-mobile-480w.avif 480w, /images/responsive/hero-sunrise-clouds-mobile-720w.avif 720w"
+      imagesizes="100vw"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      media="(min-width: 640px)"
       href="/images/responsive/hero-sunrise-clouds-1920w.avif"
       imagesrcset="/images/responsive/hero-sunrise-clouds-800w.avif 800w, /images/responsive/hero-sunrise-clouds-1280w.avif 1280w, /images/responsive/hero-sunrise-clouds-1920w.avif 1920w"
       imagesizes="100vw"
+      fetchpriority="high"
     />
     <link
       id="google-fonts-css"

@@ -196,42 +196,42 @@ export function LandMarqueeShowcase() {
   return (
     <section
       aria-label={`${headingFirstLine} ${headingHighlight} Across Vizag`}
-      className="relative bg-white pt-16 pb-20 sm:pt-20 sm:pb-24 lg:pt-22 lg:pb-24"
+      className="relative bg-white pt-10 pb-8 sm:pt-20 sm:pb-24 lg:pt-22 lg:pb-24"
     >
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-4 sm:gap-8 sm:px-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10">
         {/* Side Headings Column (clean layout preserved without clutter on top) */}
-        <div className="flex w-full shrink-0 flex-col justify-center gap-3.5 lg:w-[34%] lg:pr-4 xl:w-[32%]">
-          <div className="flex items-center gap-3">
-            <span className="h-[2px] w-6 bg-[#20B7D5]" aria-hidden="true" />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0] sm:text-[12px]">
+        <div className="flex w-full shrink-0 flex-col justify-center gap-2.5 sm:gap-3.5 lg:w-[34%] lg:pr-4 xl:w-[32%]">
+          <div className="flex items-center gap-2.5 pr-14 sm:gap-3 sm:pr-0">
+            <span className="h-[2px] w-5 shrink-0 bg-[#20B7D5] sm:w-6" aria-hidden="true" />
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#1264A0] sm:text-[12px]">
               {showcaseEyebrow}
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-2">
-            <h2 className="font-heading text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-[#1C2733] sm:text-4xl xl:text-[46px]">
+          <div className="flex flex-col items-start gap-1.5 sm:gap-2">
+            <h2 className="font-heading text-[24px] font-bold leading-[1.08] tracking-[-0.025em] text-[#1C2733] sm:text-4xl xl:text-[46px]">
               {headingFirstLine}
             </h2>
             <span
               style={{ color: '#FFFFFF' }}
-              className="inline-block rounded-lg border-l-4 border-[#20B7D5] bg-[#1264A0] px-4 py-1.5 font-heading text-2xl font-semibold tracking-[-0.015em] text-white shadow-sm sm:px-5 sm:py-2 sm:text-3xl xl:text-[34px]"
+              className="inline-block rounded-lg border-l-4 border-[#20B7D5] bg-[#1264A0] px-3.5 py-1 font-heading text-[19px] font-semibold tracking-[-0.015em] text-white shadow-sm sm:px-5 sm:py-2 sm:text-3xl xl:text-[34px]"
             >
               {headingHighlight}
             </span>
-            <p className="font-heading text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-[#1C2733] sm:text-4xl xl:text-[44px]">
+            <p className="font-heading text-[24px] font-bold leading-[1.08] tracking-[-0.025em] text-[#1C2733] sm:text-4xl xl:text-[44px]">
               {headingSuffix}
             </p>
           </div>
 
-          <p className="max-w-sm text-[13px] leading-relaxed text-[#55565A] sm:text-[14px]">
+          <p className="max-w-sm text-[12.5px] leading-relaxed text-[#55565A] sm:text-[14px]">
             {headingDescription}
           </p>
 
           {/* Compact Scrollable Side Index + Desktop Arrows */}
           {count > 0 && (
-            <div className="mt-2 flex flex-col gap-3">
+            <div className="mt-0.5 flex flex-col gap-3 sm:mt-2">
               <div
-                className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible"
+                className="flex gap-1.5 overflow-x-auto pb-1 sm:gap-2 lg:flex-wrap lg:overflow-visible"
                 style={{ scrollbarWidth: 'none' }}
                 aria-label="Jump to land showcase item"
               >
@@ -242,7 +242,7 @@ export function LandMarqueeShowcase() {
                       key={item.id}
                       type="button"
                       onClick={() => scrollToIndex(idx)}
-                      className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold tracking-wide transition cursor-pointer ${
+                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold tracking-wide transition cursor-pointer sm:px-3 sm:py-1.5 sm:text-[11px] ${
                         isActive
                           ? 'border-[#1264A0] bg-[#1264A0] text-white shadow-sm'
                           : 'border-[#E2E8EF] bg-[#F7F9FB] text-[#55565A] hover:border-[#1264A0]/40 hover:text-[#1264A0]'
@@ -285,17 +285,17 @@ export function LandMarqueeShowcase() {
         {/* Native Smooth Horizontal Scroll Track (Swipe on Mobile, Arrows or Scroll on Laptop) */}
         <div className="relative min-w-0 flex-1">
           {isInitialLoading ? (
-            <div className="flex gap-4 overflow-hidden pb-3 pt-1 sm:gap-6">
+            <div className="flex gap-3.5 overflow-hidden pb-3 pt-1 sm:gap-6">
               {[0, 1].map((skeletonIdx) => (
                 <div
                   key={skeletonIdx}
-                  className="h-[320px] w-[84vw] shrink-0 animate-pulse rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px]"
+                  className="h-[250px] w-[78vw] shrink-0 animate-pulse rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px]"
                 />
               ))}
             </div>
           ) : count === 0 ? (
-            <div className="flex h-[280px] flex-col items-center justify-center gap-4 rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] p-8 text-center">
-              <p className="font-heading text-xl font-semibold text-[#1C2733]">
+            <div className="flex h-[220px] flex-col items-center justify-center gap-4 rounded-3xl border border-[#E2E8EF] bg-[#F7F9FB] p-6 text-center sm:h-[280px] sm:p-8">
+              <p className="font-heading text-lg font-semibold text-[#1C2733] sm:text-xl">
                 No plotted developments published yet
               </p>
               <Link
@@ -310,7 +310,7 @@ export function LandMarqueeShowcase() {
             <div
               ref={scrollerRef}
               onDragStart={(e) => e.preventDefault()}
-              className="-mx-2.5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-2.5 py-6 sm:-mx-3 sm:gap-6 sm:px-3 sm:py-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="-mx-2.5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-smooth px-2.5 py-4 sm:-mx-3 sm:gap-6 sm:px-3 sm:py-7 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               style={{
                 WebkitOverflowScrolling: 'touch',
                 touchAction: 'pan-x pan-y',
@@ -325,7 +325,7 @@ export function LandMarqueeShowcase() {
                   }}
                   to={item.to}
                   data-offer-card={item.hasOffer ? 'true' : 'false'}
-                  className={`group relative h-[320px] w-[84vw] shrink-0 snap-start overflow-hidden rounded-3xl transition-all duration-300 sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px] ${
+                  className={`group relative h-[250px] w-[78vw] shrink-0 snap-start overflow-hidden rounded-3xl transition-all duration-300 sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px] ${
                     item.hasOffer
                       ? 'border-[2.5px] border-[#F59E0B] bg-[#FFFDF5] ring-2 ring-[#FDE047]/80 ring-offset-2 ring-offset-white shadow-[0_0_28px_rgba(251,191,36,0.52),0_14px_34px_rgba(217,119,6,0.28)] hover:border-[#FDE047] hover:shadow-[0_0_40px_rgba(253,224,71,0.78),0_18px_42px_rgba(217,119,6,0.36)]'
                       : 'border border-[#E2E8EF] bg-[#F7F9FB] shadow-[0_12px_32px_rgba(22,75,120,0.08)] hover:border-[#1264A0]/50 hover:shadow-[0_18px_42px_rgba(22,75,120,0.14)]'
@@ -334,7 +334,7 @@ export function LandMarqueeShowcase() {
                   <ResponsivePicture
                     src={item.image}
                     alt={item.title}
-                    sizes="(max-width: 640px) 84vw, (max-width: 1024px) 46vw, 440px"
+                    sizes="(max-width: 640px) 78vw, (max-width: 1024px) 46vw, 440px"
                     cloudinaryWidths={[400, 680, 1024]}
                     loading="lazy"
                     defaultWidth={1280}
@@ -358,9 +358,9 @@ export function LandMarqueeShowcase() {
                   )}
 
                   {/* Top Badge Strip */}
-                  <div className="absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
+                  <div className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
                     <span
-                      className={`rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shadow-sm sm:text-[11px] ${
+                      className={`rounded-full border px-2.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.11em] shadow-sm sm:px-3 sm:py-1 sm:text-[11px] sm:tracking-[0.12em] ${
                         item.hasOffer
                           ? 'border-[#FCD34D] bg-[#FFFBEB]/95 text-[#92400E]'
                           : 'border-[#E2E8EF] bg-white/95 text-[#1264A0]'
@@ -374,21 +374,21 @@ export function LandMarqueeShowcase() {
                   </div>
 
                   {/* Bottom Architectural Caption Overlay */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D2B49]/95 via-[#164B78]/82 to-transparent p-4 pt-16 text-white sm:p-6">
-                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#31C6E8] sm:text-[11px]">
-                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D2B49]/95 via-[#164B78]/82 to-transparent p-3.5 pt-12 text-white sm:p-6 sm:pt-16">
+                    <div className="flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.11em] text-[#31C6E8] sm:text-[11px] sm:tracking-[0.12em]">
+                      <MapPin className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
                       <span className="truncate">{item.subtitle}</span>
                     </div>
-                    <div className="mt-1.5 flex items-end justify-between gap-3">
+                    <div className="mt-1 flex items-end justify-between gap-2.5 sm:mt-1.5 sm:gap-3">
                       <h3
                         style={{ color: '#FFFFFF' }}
-                        className="font-heading text-xl font-semibold leading-tight tracking-[-0.015em] text-white sm:text-2xl"
+                        className="font-heading text-[17px] font-semibold leading-tight tracking-[-0.015em] text-white sm:text-2xl"
                       >
                         {item.title}
                       </h3>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#164B78] shadow-sm transition-colors group-hover:bg-[#31C6E8] group-hover:text-white sm:px-4 sm:py-2 sm:text-[12px]">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1 text-[10.5px] font-semibold text-[#164B78] shadow-sm transition-colors group-hover:bg-[#31C6E8] group-hover:text-white sm:px-4 sm:py-2 sm:text-[12px]">
                         <span>Explore</span>
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 sm:h-3.5 sm:w-3.5" />
                       </span>
                     </div>
                   </div>

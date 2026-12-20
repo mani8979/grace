@@ -111,6 +111,9 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
   const heroCleared = scrollProgress >= CLOUD_WIPE_END_P || cutVh >= 112;
   const wiping = scrollProgress > CLOUD_WIPE_START_P && !heroCleared;
   const photoScale = 1.0 + Math.min(1, scrollProgress / CLOUD_WIPE_END_P) * 0.1;
+  const isDefaultSunriseHero =
+    heroImageUrl === '/images/hero-sunrise-clouds.jpg' ||
+    heroImageUrl.endsWith('/images/hero-sunrise-clouds.jpg');
 
   if (heroCleared && heroVisibility <= 0.01) return null;
 
@@ -134,19 +137,60 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
           }
         >
           <div className="hero-sunrise-scale h-full w-full will-change-transform">
-            <ResponsivePicture
-              src={heroImageUrl}
-              alt="Sunrise above clouds and forested mountain ridges"
-              sizes="100vw"
-              defaultWidth={2400}
-              defaultHeight={897}
-              fetchPriority="high"
-              decoding="sync"
-              className="hero-sunrise-bg h-full w-full will-change-transform"
-              style={{
-                transform: `scale(${photoScale.toFixed(4)})`,
-              }}
-            />
+            {isDefaultSunriseHero ? (
+              <picture className="contents">
+                <source
+                  media="(max-width: 639px)"
+                  type="image/avif"
+                  srcSet="/images/responsive/hero-sunrise-clouds-mobile-480w.avif 480w, /images/responsive/hero-sunrise-clouds-mobile-720w.avif 720w"
+                  sizes="100vw"
+                />
+                <source
+                  media="(max-width: 639px)"
+                  type="image/webp"
+                  srcSet="/images/responsive/hero-sunrise-clouds-mobile-480w.webp 480w, /images/responsive/hero-sunrise-clouds-mobile-720w.webp 720w"
+                  sizes="100vw"
+                />
+                <source
+                  media="(min-width: 640px)"
+                  type="image/avif"
+                  srcSet="/images/responsive/hero-sunrise-clouds-800w.avif 800w, /images/responsive/hero-sunrise-clouds-1280w.avif 1280w, /images/responsive/hero-sunrise-clouds-1920w.avif 1920w"
+                  sizes="100vw"
+                />
+                <source
+                  media="(min-width: 640px)"
+                  type="image/webp"
+                  srcSet="/images/responsive/hero-sunrise-clouds-800w.webp 800w, /images/responsive/hero-sunrise-clouds-1280w.webp 1280w, /images/responsive/hero-sunrise-clouds-1920w.webp 1920w"
+                  sizes="100vw"
+                />
+                <img
+                  src="/images/hero-sunrise-clouds.jpg"
+                  alt="Sunrise above clouds and forested mountain ridges"
+                  width={2400}
+                  height={897}
+                  fetchPriority="high"
+                  decoding="sync"
+                  className="hero-sunrise-bg hero-sunrise-bg-portrait h-full w-full will-change-transform"
+                  style={{
+                    transform: `scale(${photoScale.toFixed(4)})`,
+                  }}
+                />
+              </picture>
+            ) : (
+              <ResponsivePicture
+                src={heroImageUrl}
+                alt="Sunrise above clouds and forested mountain ridges"
+                sizes="100vw"
+                defaultWidth={2400}
+                defaultHeight={897}
+                fetchPriority="high"
+                decoding="sync"
+                className="hero-sunrise-bg h-full w-full will-change-transform"
+                style={{
+                  transform: `scale(${photoScale.toFixed(4)})`,
+                }}
+              />
+            )}
           </div>
 
           {/* Subtle edge-only contrast scrims preserving full sunrise light, clouds, and mountain colors */}

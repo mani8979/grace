@@ -368,6 +368,10 @@ html.lenis body {
   .hero-sunrise-bg {
     object-position: 22% center;
   }
+
+  .hero-sunrise-bg-portrait {
+    object-position: center center;
+  }
 }
 
 /* Decorative cloud layers use CSS image-set instead of stretched object-fill <img> tags */
