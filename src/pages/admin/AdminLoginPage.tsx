@@ -220,10 +220,7 @@ export function AdminLoginPage() {
               </form>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4EAF1] pt-5 text-[12px]">
-              <span className="text-[#708198]">
-                HTTP-only session cookies &amp; rate-limited auth
-              </span>
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#E4EAF1] pt-5 text-[12px]">
               <Link
                 to="/"
                 className="inline-flex items-center gap-1.5 font-semibold text-[#1677C8] hover:text-[#12345A] hover:underline"

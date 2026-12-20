@@ -1,27 +1,42 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Send,
   Loader2,
   AlertCircle,
   CheckCircle2,
   ChevronDown,
+  Info,
+  X,
+  User,
+  Users,
+  Award,
+  ExternalLink,
+  MessageCircle,
+  Phone,
+  UserCheck,
 } from 'lucide-react';
 import { joinOpportunities } from '../data/joinOpportunities';
 import { useSiteData } from '../context/SiteDataContext';
-import { PreparedSubmissionCard } from '../components/PreparedSubmissionCard';
+import { siteConfig } from '../config/siteConfig';
 import {
-  validateContactBasics,
-  dispatchEnquiryPayload,
-  SubmissionResult,
-} from '../utils/enquirySubmission';
+  DEFAULT_COMMISSION_STEPS,
+  DEFAULT_WEBSITE_SETTINGS,
+  type CommissionCadreStepItem,
+} from '../../lib/websiteContentDefaults';
+import { normalizeWhatsAppDigits } from '../../lib/phoneUtils';
+import { dispatchEnquiryPayload, SubmissionResult } from '../utils/enquirySubmission';
+import { formatDirectWhatsAppHref } from '../utils/whatsappOfferMessage';
 import { usePageMeta } from '../utils/usePageMeta';
 
+type IndividualJoinPath = 'join-in-team' | 'own-team';
+type TeamPopupStep = 'choose' | 'details' | 'submitted';
+
 interface JoinFormState {
+  preferredCadre: string;
   name: string;
   mobile: string;
   email: string;
   areaOfInterest: string;
-  experience: string;
   message: string;
 }
 
@@ -30,9 +45,9 @@ type JoinErrors = Partial<Record<JoinKey, string>>;
 
 export function JoinPage() {
   usePageMeta({
-    title: 'Join Grace SRK | Partnerships, Associates & Collaborations',
+    title: 'Join Grace SRK | Commission Structure, Associates & Team Collaborations',
     description:
-      'Connect with Grace SRK Builders & Developers to explore channel partner, sales associate, landowner collaboration, or land development opportunities in Visakhapatnam.',
+      'Explore the Grace SRK Builders & Developers Commission Structure, view cadre rosters, and apply individually or with a sales team in Visakhapatnam.',
   });
 
   const { settings } = useSiteData();
@@ -41,12 +56,144 @@ export function JoinPage() {
     joinCms?.tracks && joinCms.tracks.length > 0 ? joinCms.tracks : joinOpportunities;
   const applicationsOpen = joinCms?.isApplicationsOpen ?? true;
 
+  const commissionSubheading =
+    joinCms?.commissionSubheading || DEFAULT_WEBSITE_SETTINGS.join.commissionSubheading;
+  const commissionHeading =
+    joinCms?.commissionHeading || DEFAULT_WEBSITE_SETTINGS.join.commissionHeading;
+  const commissionSteps: CommissionCadreStepItem[] =
+    joinCms?.commissionSteps && joinCms.commissionSteps.length > 0
+      ? joinCms.commissionSteps
+      : joinCms?.commissionStepsConfigured
+        ? []
+        : DEFAULT_COMMISSION_STEPS;
+
+  const activeWhatsappDigits = normalizeWhatsAppDigits(
+    settings?.contact?.whatsappNumber || siteConfig.whatsapp.number
+  );
+
+  const directIndividualWhatsAppHref = formatDirectWhatsAppHref(
+    activeWhatsappDigits,
+    'Hi, I want to join as an individual professional.'
+  );
+
+  const [selectedStep, setSelectedStep] = useState<CommissionCadreStepItem | null>(null);
+  const [lastWhatsappHref, setLastWhatsappHref] = useState<string | null>(null);
+
+  // Join with Team Modal State
+  const [teamModalOpen, setTeamModalOpen] = useState(false);
+  const [teamModalStep, setTeamModalStep] = useState<TeamPopupStep>('choose');
+  const [teamModalOption, setTeamModalOption] = useState<IndividualJoinPath>('join-in-team');
+  const [teamModalSelected, setTeamModalSelected] = useState<string>('');
+  const [teamModalName, setTeamModalName] = useState('');
+  const [teamModalMobile, setTeamModalMobile] = useState('');
+  const [teamModalOwnTeamName, setTeamModalOwnTeamName] = useState('');
+  const [teamModalOwnTeamSize, setTeamModalOwnTeamSize] = useState('');
+  const [teamModalErrors, setTeamModalErrors] = useState<{
+    name?: string;
+    mobile?: string;
+    selection?: string;
+  }>({});
+  const [teamModalSubmitting, setTeamModalSubmitting] = useState(false);
+  const [teamModalWhatsappHref, setTeamModalWhatsappHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedStep && !teamModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedStep(null);
+        setTeamModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedStep, teamModalOpen]);
+
+  const openJoinWithTeamPopup = () => {
+    setTeamModalStep('choose');
+    setTeamModalErrors({});
+    setTeamModalWhatsappHref(null);
+    setTeamModalOpen(true);
+  };
+
+  const selectTeamPopupOption = (option: IndividualJoinPath) => {
+    setTeamModalOption(option);
+    setTeamModalErrors({});
+    setTeamModalStep('details');
+  };
+
+  const handleTeamModalSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextErrs: { name?: string; mobile?: string; selection?: string } = {};
+    if (!teamModalName.trim() || teamModalName.trim().length < 2) {
+      nextErrs.name = 'Please enter your name.';
+    }
+    const cleanPhone = teamModalMobile.replace(/[\s\-()]/g, '');
+    if (!cleanPhone || !/^\+?\d{10,15}$/.test(cleanPhone)) {
+      nextErrs.mobile = 'Please enter a valid 10-digit mobile number.';
+    }
+    if (commissionSteps.length > 0 && !teamModalSelected.trim()) {
+      nextErrs.selection = 'Please select anyone from the given team or designation list.';
+    }
+    setTeamModalErrors(nextErrs);
+    if (Object.keys(nextErrs).length > 0) return;
+
+    const optionLabel =
+      teamModalOption === 'own-team' ? 'Join With Your Own Team' : 'Join in a Team';
+
+    const waLines = [
+      'Hi Grace SRK Builders & Developers, I would like to join with team.',
+      `Team Option: ${optionLabel}`,
+      ...(teamModalSelected.trim() ? [`Selected From Directory: ${teamModalSelected.trim()}`] : []),
+      ...(teamModalOption === 'own-team' && teamModalOwnTeamName.trim()
+        ? [`Team Name: ${teamModalOwnTeamName.trim()}`]
+        : []),
+      ...(teamModalOption === 'own-team' && teamModalOwnTeamSize.trim()
+        ? [`Team Size: ${teamModalOwnTeamSize.trim()}`]
+        : []),
+      `Name: ${teamModalName.trim()}`,
+      `Phone: ${teamModalMobile.trim()}`,
+    ];
+
+    const waHref = formatDirectWhatsAppHref(activeWhatsappDigits, waLines.join('\n'));
+    setTeamModalWhatsappHref(waHref);
+
+    const openedTab = window.open(waHref, '_blank', 'noopener,noreferrer');
+    if (!openedTab) {
+      window.location.assign(waHref);
+    }
+
+    setTeamModalSubmitting(true);
+    try {
+      await dispatchEnquiryPayload({
+        formType: 'join-network',
+        joinMode: 'Team',
+        name: teamModalName.trim(),
+        mobile: teamModalMobile.trim(),
+        areaOfInterest: form.areaOfInterest,
+        preferredCadre: teamModalSelected.trim(),
+        teamName: teamModalOption === 'own-team' ? teamModalOwnTeamName.trim() : '',
+        teamSize: teamModalOption === 'own-team' ? teamModalOwnTeamSize.trim() : '',
+        message: [
+          `Join with Team — ${optionLabel}`,
+          teamModalSelected.trim() ? `Selected: ${teamModalSelected.trim()}` : '',
+        ]
+          .filter(Boolean)
+          .join(' | '),
+      });
+    } catch {
+      // WhatsApp redirect already launched synchronously on user click
+    } finally {
+      setTeamModalSubmitting(false);
+      setTeamModalStep('submitted');
+    }
+  };
+
   const [form, setForm] = useState<JoinFormState>({
+    preferredCadre: '',
     name: '',
     mobile: '',
     email: '',
     areaOfInterest: activeTracks[0].title,
-    experience: '',
     message: '',
   });
   const [touched, setTouched] = useState<Partial<Record<JoinKey, boolean>>>({});
@@ -56,22 +203,26 @@ export function JoinPage() {
   const [serverError, setServerError] = useState<string | null>(null);
 
   const computeErrors = (nextForm: JoinFormState): JoinErrors => {
-    const basic = validateContactBasics({
-      name: nextForm.name,
-      phone: nextForm.mobile,
-      email: nextForm.email,
-      message: nextForm.message,
-    });
     const next: JoinErrors = {};
-    if (basic.name) next.name = basic.name;
-    if (basic.phone) next.mobile = basic.phone;
-    if (basic.email) next.email = basic.email;
-    if (basic.message) next.message = basic.message;
+    if (!nextForm.name.trim() || nextForm.name.trim().length < 2) {
+      next.name = 'Please enter your name.';
+    }
+    const cleanPhone = nextForm.mobile.replace(/[\s\-()]/g, '');
+    if (!cleanPhone || !/^\+?\d{10,15}$/.test(cleanPhone)) {
+      next.mobile = 'Please enter a valid 10-digit mobile number.';
+    }
+    const trimmedEmail = nextForm.email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      next.email = 'Please enter a valid email address.';
+    }
+    if (!nextForm.message.trim() || nextForm.message.trim().length < 5) {
+      next.message = 'Please enter your query or message.';
+    }
     return next;
   };
 
   const handleFieldChange = (field: keyof JoinFormState, value: string) => {
-    const nextForm = { ...form, [field]: value };
+    const nextForm = { ...form, [field]: value } as JoinFormState;
     setForm(nextForm);
     if (field === 'name' || field === 'mobile' || field === 'email' || field === 'message') {
       if (touched[field]) {
@@ -87,35 +238,64 @@ export function JoinPage() {
     setErrors((prev) => ({ ...prev, [field]: nextErrs[field] }));
   };
 
-  const buildJoinSummary = () =>
+  const handleSelectCadreForApply = (cadre: string) => {
+    setForm((prev) => ({ ...prev, preferredCadre: cadre }));
+    setSelectedStep(null);
+    const formEl = document.getElementById('join-guided-panel');
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const buildJoinWhatsAppMessage = (nextForm: JoinFormState) =>
     [
-      'Grace SRK — Join / Collaboration Enquiry',
-      `Name: ${form.name.trim()}`,
-      `Mobile: ${form.mobile.trim()}`,
-      `Email: ${form.email.trim()}`,
-      `Area of Interest: ${form.areaOfInterest}`,
-      `Experience / Background: ${form.experience.trim() || 'Not specified'}`,
-      `Message: ${form.message.trim()}`,
+      'Hi Grace SRK Builders & Developers, I have a query from the Join With Us page.',
+      ...(nextForm.areaOfInterest ? [`Topic: ${nextForm.areaOfInterest}`] : []),
+      ...(nextForm.preferredCadre ? [`Reference Cadre: ${nextForm.preferredCadre}`] : []),
+      `Name: ${nextForm.name.trim()}`,
+      `Phone: ${nextForm.mobile.trim()}`,
+      ...(nextForm.email.trim() ? [`Email: ${nextForm.email.trim()}`] : []),
+      `Query: ${nextForm.message.trim()}`,
     ].join('\n');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setTouched({ name: true, mobile: true, email: true, message: true });
+    setTouched({
+      name: true,
+      mobile: true,
+      email: Boolean(form.email.trim()),
+      message: true,
+    });
     const nextErrors = computeErrors(form);
     setErrors(nextErrors);
     setServerError(null);
     if (Object.keys(nextErrors).length > 0) return;
 
+    const waMessage = buildJoinWhatsAppMessage(form);
+    const waHref = formatDirectWhatsAppHref(activeWhatsappDigits, waMessage);
+    setLastWhatsappHref(waHref);
+
+    const openedTab = window.open(waHref, '_blank', 'noopener,noreferrer');
+    if (!openedTab) {
+      window.location.assign(waHref);
+    }
+
     setSubmitting(true);
     try {
-      const outcome = await dispatchEnquiryPayload({
+      await dispatchEnquiryPayload({
         formType: 'join-network',
-        ...form,
+        joinMode: 'Individual',
+        name: form.name.trim(),
+        mobile: form.mobile.trim(),
+        email: form.email.trim(),
+        areaOfInterest: form.areaOfInterest,
+        preferredCadre: form.preferredCadre,
+        message: form.message.trim(),
       });
-      setSubmitMode(outcome);
+      setSubmitMode('live-sent');
     } catch (err) {
       setSubmitMode('error');
-      setServerError(err instanceof Error ? err.message : 'Unable to send submission.');
+      setServerError(err instanceof Error ? err.message : 'Unable to record details.');
     } finally {
       setSubmitting(false);
     }
@@ -149,72 +329,271 @@ export function JoinPage() {
         </div>
       </section>
 
-      {/* Join Enquiry / Application Form */}
-      <section className="bg-[#F7F9FB] py-14 sm:py-16">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-white border border-[#E2E8EF] shadow-[0_12px_36px_-14px_rgba(18,52,90,0.12)] overflow-hidden">
+      {/* Ascending Staircase Hierarchy Section */}
+      {commissionSteps.length > 0 && (
+        <section
+          id="commission-hierarchy-section"
+          aria-labelledby="commission-hierarchy-heading"
+          className="scroll-mt-24 bg-gradient-to-b from-white via-[#F4F8FC] to-[#F7F9FB] border-b border-[#E2E8EF] py-12 sm:py-16"
+        >
+          <style>{`
+            .grace-stair-step {
+              width: 100%;
+              margin-left: 0;
+            }
+            @media (min-width: 640px) {
+              .grace-stair-step {
+                width: 56%;
+                margin-left: calc(var(--step-frac, 0) * 44%);
+              }
+            }
+            @media (min-width: 1024px) {
+              .grace-stair-step {
+                width: 34%;
+                margin-left: calc(var(--step-frac, 0) * 66%);
+              }
+            }
+            @media (min-width: 1280px) {
+              .grace-stair-step {
+                width: 28%;
+                margin-left: calc(var(--step-frac, 0) * 72%);
+              }
+            }
+          `}</style>
+
+          <div className="w-full px-3 sm:px-5 lg:px-8 space-y-6">
+            <div className="text-center space-y-2 max-w-4xl mx-auto">
+              <p className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.2em] text-[#1264A0]">
+                {commissionSubheading}
+              </p>
+              <h2
+                id="commission-hierarchy-heading"
+                className="font-heading text-2xl sm:text-3xl lg:text-[34px] font-extrabold tracking-[-0.02em] text-[#0B2545]"
+              >
+                {commissionHeading}
+              </h2>
+              <p className="text-[13.5px] text-[#55565A]">
+                Click the circular{' '}
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#1264A0] text-[#1264A0] align-middle mx-0.5 text-[11px] font-bold">
+                  i
+                </span>{' '}
+                information icon on any designation step to view its member directory.
+              </p>
+            </div>
+
+            {/* Full-Width Edge-to-Edge Staircase Stage: Step 1 Bottom-Left -> Step 8 Top-Right */}
+            <div className="w-full rounded-2xl bg-white border border-[#DCE6F2] shadow-[0_14px_38px_-20px_rgba(11,37,69,0.16)] py-5 sm:py-7 px-3 sm:px-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EAF1] pb-3 mb-5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#12345A]">
+                <span>S.No &amp; Designation Hierarchy</span>
+                <span className="sm:hidden text-[#708198] font-semibold tracking-normal normal-case text-[12px]">
+                  All {commissionSteps.length} Tiers · Step 1 to {commissionSteps.length}
+                </span>
+                <span className="hidden sm:inline text-[#708198] font-semibold tracking-normal normal-case text-[12px]">
+                  Ascending Staircase ({commissionSteps.length} Tiers · Step 1 Bottom-Left to Step{' '}
+                  {commissionSteps.length} Top-Right)
+                </span>
+              </div>
+
+              <div
+                data-testid="commission-staircase"
+                className="flex flex-col sm:flex-col-reverse gap-2.5 sm:gap-3 w-full"
+              >
+                {commissionSteps.map((step, idx) => {
+                  const total = commissionSteps.length;
+                  const frac = total > 1 ? idx / (total - 1) : 0;
+
+                  return (
+                    <div
+                      key={step.id}
+                      data-testid={`stair-step-${idx + 1}`}
+                      style={{ '--step-frac': frac } as React.CSSProperties}
+                      className="grace-stair-step transition-all duration-200"
+                    >
+                      <div className="relative flex items-center justify-between gap-2.5 rounded-lg border border-[#1A4B80] bg-[#12345A] hover:bg-[#164B78] px-3 sm:px-4 py-2.5 sm:py-3 shadow-[0_10px_22px_-12px_rgba(11,37,69,0.45)] transition-colors">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/18 border border-white/25 text-[12px] font-extrabold text-white">
+                            {step.sNo}
+                          </span>
+                          <span className="font-heading text-[12px] sm:text-[12.5px] xl:text-[13px] font-bold tracking-wide leading-tight break-words !text-white">
+                            {step.cadre}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedStep(step)}
+                          aria-label={`View members for ${step.cadre}`}
+                          title={`View ${step.cadre} members`}
+                          data-testid={`stair-info-btn-${idx + 1}`}
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/15 text-white hover:bg-white hover:text-[#12345A] focus:outline-none focus:ring-2 focus:ring-white/60 transition-all cursor-pointer"
+                        >
+                          <Info className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Join as Individual / Join as a Team + Direct & Guided WhatsApp Flow */}
+      <section id="join-application-form" className="bg-[#F7F9FB] py-14 sm:py-16 scroll-mt-24">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          {/* Two Top Collaboration Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Join as Individual */}
+            <div className="rounded-3xl bg-white border border-[#DCE6F2] p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEF6FC] text-[#1264A0]">
+                  <User className="w-5 h-5" />
+                </div>
+                <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                  Join as Individual
+                </h2>
+                <p className="text-[14.5px] text-[#55565A] leading-relaxed">
+                  Looking to start your journey solo? We provide the platform and mentorship you
+                  need to succeed.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href={directIndividualWhatsAppHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="direct-individual-whatsapp"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Join as Individual</span>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-85" />
+                </a>
+              </div>
+            </div>
+
+            {/* Join as a Team */}
+            <div className="rounded-3xl bg-white border border-[#DCE6F2] p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(18,52,90,0.12)] flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#12345A] text-white">
+                  <Users className="w-5 h-5" />
+                </div>
+                <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#1C2733]">
+                  Join as a Team
+                </h2>
+                <p className="text-[14.5px] text-[#55565A] leading-relaxed">
+                  Join in a team or bring your own team to discuss collaboration opportunities with Grace SRK.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={openJoinWithTeamPopup}
+                  data-testid="join-with-team-btn"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#12345A] hover:bg-[#0B2545] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition-colors cursor-pointer"
+                >
+                  <Users className="w-4 h-4" />
+                  <span>Join with Team</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Query Form Card */}
+          <div
+            id="join-guided-panel"
+            className="max-w-3xl mx-auto rounded-3xl bg-white border border-[#E2E8EF] shadow-[0_12px_36px_-14px_rgba(18,52,90,0.12)] overflow-hidden scroll-mt-24"
+          >
             <div
               className="h-1.5 bg-gradient-to-r from-[#1264A0] via-[#20B7D5] to-[#1264A0]"
               aria-hidden="true"
             />
             <div className="p-6 sm:p-10 space-y-6">
-              <div className="pb-5 border-b border-[#E2E8EF] space-y-2.5">
+              <div className="pb-5 border-b border-[#E2E8EF] space-y-2">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#20B7D5]" aria-hidden="true" />
-                  Collaboration Form
+                  Query Form
                 </span>
                 <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#1C2733]">
-                  Submit Your Profile or Proposal
+                  Submit Your Query
                 </h2>
+                <p className="text-[14px] text-[#55565A]">
+                  Have a question about joining, partnerships, or commissions? Send us your query and connect directly.
+                </p>
               </div>
 
               {!applicationsOpen ? (
                 <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 sm:p-8 text-[14px] text-[#55565A] leading-relaxed">
-                  Online collaboration applications are currently paused. Please reach out directly via
-                  the Contact page for enquiries.
+                  Online queries are currently paused. Please reach out directly via the Contact page or direct WhatsApp above.
                 </div>
-              ) : submitMode === 'live-sent' ? (
-                <div className="rounded-2xl bg-[#F7F9FB] border border-[#1264A0]/25 p-6 sm:p-8 space-y-4">
+              ) : submitMode === 'live-sent' && lastWhatsappHref ? (
+                <div
+                  data-testid="join-submit-success"
+                  className="rounded-2xl bg-[#F7F9FB] border border-[#1264A0]/25 p-6 sm:p-8 space-y-4"
+                >
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="w-6 h-6 text-[#1264A0] shrink-0 mt-0.5" />
                     <div>
                       <h3 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733]">
-                        Submission Received
+                        Query Submitted
                       </h3>
                       <p className="text-[14px] text-[#55565A] mt-1 leading-relaxed">
-                        Thank you, {form.name}. Your expression of interest under{' '}
-                        <strong>{form.areaOfInterest}</strong> has been recorded.
+                        Thank you, <strong>{form.name}</strong> ({form.mobile}). Your query has been recorded. You can also continue directly on WhatsApp below.
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSubmitMode(null);
-                      setTouched({});
-                      setForm((prev) => ({ ...prev, message: '' }));
-                    }}
-                    className="inline-flex items-center px-4 py-2 rounded-full border border-[#1264A0]/30 bg-white text-[13px] font-semibold text-[#1264A0] hover:bg-[#1264A0] hover:text-white transition-colors cursor-pointer"
-                  >
-                    Send another enquiry
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <a
+                      href={lastWhatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="join-whatsapp-redirect-link"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] px-5 py-2.5 text-[13.5px] font-semibold text-white transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Open WhatsApp Chat</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubmitMode(null);
+                        setTouched({});
+                        setForm((prev) => ({ ...prev, message: '' }));
+                      }}
+                      className="inline-flex items-center px-4 py-2 rounded-full border border-[#1264A0]/30 bg-white text-[13px] font-semibold text-[#1264A0] hover:bg-[#1264A0] hover:text-white transition-colors cursor-pointer"
+                    >
+                      Send Another Query
+                    </button>
+                  </div>
                 </div>
-              ) : submitMode === 'prepared-offline' ? (
-                <PreparedSubmissionCard
-                  title="Join Enquiry Prepared"
-                  summaryText={buildJoinSummary()}
-                  whatsappLabel="Join Grace SRK"
-                  onEdit={() => setSubmitMode(null)}
-                />
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-5">
                   {submitMode === 'error' && serverError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2.5 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-800"
+                      className="flex items-start gap-2.5 rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-800"
                     >
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>{serverError}</span>
+                    </div>
+                  )}
+
+                  {form.preferredCadre && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EEF6FC] border border-[#BAE6FD] px-4 py-2.5 text-[12.5px] text-[#12345A]">
+                      <span>
+                        Selected Reference Cadre: <strong>{form.preferredCadre}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, preferredCadre: '' }))}
+                        className="text-[12px] font-semibold text-[#1264A0] hover:underline cursor-pointer"
+                      >
+                        Clear
+                      </button>
                     </div>
                   )}
 
@@ -222,9 +601,9 @@ export function JoinPage() {
                     <div>
                       <label
                         htmlFor="join-name"
-                        className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                        className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
                       >
-                        Full Name <span className="text-[#1264A0]">*</span>
+                        Your Name <span className="text-[#1264A0]">*</span>
                       </label>
                       <input
                         id="join-name"
@@ -233,7 +612,7 @@ export function JoinPage() {
                         onChange={(e) => handleFieldChange('name', e.target.value)}
                         onBlur={() => handleFieldBlur('name')}
                         aria-invalid={Boolean(errors.name)}
-                        placeholder="Your full name"
+                        placeholder="Enter your full name"
                         className={getInputClass('name')}
                       />
                       {errors.name && (
@@ -246,20 +625,23 @@ export function JoinPage() {
                     <div>
                       <label
                         htmlFor="join-mobile"
-                        className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                        className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
                       >
-                        Mobile Number <span className="text-[#1264A0]">*</span>
+                        Phone Number <span className="text-[#1264A0]">*</span>
                       </label>
-                      <input
-                        id="join-mobile"
-                        type="tel"
-                        value={form.mobile}
-                        onChange={(e) => handleFieldChange('mobile', e.target.value)}
-                        onBlur={() => handleFieldBlur('mobile')}
-                        aria-invalid={Boolean(errors.mobile)}
-                        placeholder="+91 9XXXXXXXXX"
-                        className={getInputClass('mobile')}
-                      />
+                      <div className="relative">
+                        <Phone className="w-4 h-4 text-[#708198] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          id="join-mobile"
+                          type="tel"
+                          value={form.mobile}
+                          onChange={(e) => handleFieldChange('mobile', e.target.value)}
+                          onBlur={() => handleFieldBlur('mobile')}
+                          aria-invalid={Boolean(errors.mobile)}
+                          placeholder="+91 9XXXXXXXXX"
+                          className={`${getInputClass('mobile')} pl-10`}
+                        />
+                      </div>
                       {errors.mobile && (
                         <p role="alert" className="text-[12px] text-red-700 mt-1.5">
                           {errors.mobile}
@@ -272,9 +654,9 @@ export function JoinPage() {
                     <div>
                       <label
                         htmlFor="join-email"
-                        className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                        className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
                       >
-                        Email Address <span className="text-[#1264A0]">*</span>
+                        Email Address (Optional)
                       </label>
                       <input
                         id="join-email"
@@ -295,14 +677,14 @@ export function JoinPage() {
 
                     <div>
                       <label
-                        htmlFor="join-track"
-                        className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                        htmlFor="join-interest"
+                        className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
                       >
-                        Area of Interest
+                        Query Topic
                       </label>
                       <div className="relative">
                         <select
-                          id="join-track"
+                          id="join-interest"
                           value={form.areaOfInterest}
                           onChange={(e) => handleFieldChange('areaOfInterest', e.target.value)}
                           className={`${getInputClass()} appearance-none pr-10 cursor-pointer`}
@@ -312,9 +694,7 @@ export function JoinPage() {
                               {t.title}
                             </option>
                           ))}
-                          <option value="General Business Collaboration">
-                            General Business Collaboration
-                          </option>
+                          <option value="General Query">General Query</option>
                         </select>
                         <ChevronDown
                           className="w-4 h-4 text-[#55565A] pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
@@ -326,27 +706,10 @@ export function JoinPage() {
 
                   <div>
                     <label
-                      htmlFor="join-exp"
-                      className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
-                    >
-                      Experience / Background (Optional)
-                    </label>
-                    <input
-                      id="join-exp"
-                      type="text"
-                      value={form.experience}
-                      onChange={(e) => handleFieldChange('experience', e.target.value)}
-                      placeholder="e.g. Real estate advisory in Vizag, Landowner in Bheemunipatnam, Civil Engineering..."
-                      className={getInputClass()}
-                    />
-                  </div>
-
-                  <div>
-                    <label
                       htmlFor="join-msg"
-                      className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                      className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
                     >
-                      Message <span className="text-[#1264A0]">*</span>
+                      Your Query / Message <span className="text-[#1264A0]">*</span>
                     </label>
                     <textarea
                       id="join-msg"
@@ -355,8 +718,8 @@ export function JoinPage() {
                       onChange={(e) => handleFieldChange('message', e.target.value)}
                       onBlur={() => handleFieldBlur('message')}
                       aria-invalid={Boolean(errors.message)}
-                      placeholder="Share how you would like to collaborate or connect with Grace SRK..."
-                      className={`${getInputClass('message')} resize-y`}
+                      placeholder="Write your query, preferred Visakhapatnam location, or question for the Grace SRK team..."
+                      className={`${getInputClass('message')} rounded-2xl resize-y`}
                     />
                     {errors.message && (
                       <p role="alert" className="text-[12px] text-red-700 mt-1.5">
@@ -369,17 +732,18 @@ export function JoinPage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="group inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] disabled:opacity-60 text-white text-[14px] font-semibold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
+                      data-testid="join-submit-whatsapp-btn"
+                      className="group inline-flex w-full sm:w-auto items-center justify-center gap-2.5 px-7 py-3.5 bg-[#1264A0] hover:bg-[#164B78] active:scale-[0.98] disabled:opacity-60 text-white text-[14px] font-semibold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
                     >
                       {submitting ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          Validating...
+                          Sending Query...
                         </>
                       ) : (
                         <>
                           <Send className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                          Submit Application / Enquiry
+                          <span>Send Query &amp; Continue on WhatsApp</span>
                         </>
                       )}
                     </button>
@@ -390,6 +754,478 @@ export function JoinPage() {
           </div>
         </div>
       </section>
+
+      {/* Join with Team Modal Popup */}
+      {teamModalOpen && (
+        <div
+          data-testid="join-team-modal-backdrop"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2545]/65 backdrop-blur-xs p-4"
+          onClick={() => setTeamModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="join-team-modal-title"
+            data-testid="join-team-modal"
+            className="w-full max-w-2xl rounded-3xl bg-white border border-[#DCE6F2] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-[#0B2545] via-[#12345A] to-[#1677C8] px-6 py-4 text-white flex items-center justify-between gap-4 shrink-0">
+              <div className="space-y-1 min-w-0">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9DE0FF]">
+                  <Users className="w-3.5 h-3.5" />
+                  Join as a Team
+                </span>
+                <h3
+                  id="join-team-modal-title"
+                  className="font-heading text-lg sm:text-xl font-bold tracking-tight text-white"
+                >
+                  {teamModalStep === 'choose'
+                    ? 'Choose How You Want to Join'
+                    : teamModalStep === 'details'
+                      ? teamModalOption === 'own-team'
+                        ? 'Join With Your Own Team'
+                        : 'Join in a Team'
+                      : 'Request Ready on WhatsApp'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTeamModalOpen(false)}
+                aria-label="Close Join with Team popup"
+                data-testid="join-team-modal-close"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-7 overflow-y-auto flex-1">
+              {teamModalStep === 'choose' && (
+                <div className="space-y-5">
+                  <p className="text-[14.5px] text-[#55565A] leading-relaxed">
+                    Select whether you would like to join in an existing Grace SRK team or join
+                    alongside your own team.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button
+                      type="button"
+                      onClick={() => selectTeamPopupOption('join-in-team')}
+                      data-testid="popup-choice-join-in-team"
+                      className="group rounded-2xl border border-[#DCE6F2] bg-[#F8FBFF] hover:border-[#1264A0] hover:bg-white p-5 text-left transition-all shadow-xs hover:shadow-md cursor-pointer space-y-2.5"
+                    >
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#1264A0] text-white">
+                        <UserCheck className="w-5 h-5" />
+                      </span>
+                      <span className="block font-heading text-lg font-bold text-[#12345A]">
+                        Join in a Team
+                      </span>
+                      <span className="block text-[13px] text-[#55565A] leading-relaxed">
+                        Join under an existing team leader or designation from the Grace SRK roster.
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => selectTeamPopupOption('own-team')}
+                      data-testid="popup-choice-own-team"
+                      className="group rounded-2xl border border-[#DCE6F2] bg-[#F8FBFF] hover:border-[#12345A] hover:bg-white p-5 text-left transition-all shadow-xs hover:shadow-md cursor-pointer space-y-2.5"
+                    >
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#12345A] text-white">
+                        <Users className="w-5 h-5" />
+                      </span>
+                      <span className="block font-heading text-lg font-bold text-[#12345A]">
+                        Join With Your Own Team
+                      </span>
+                      <span className="block text-[13px] text-[#55565A] leading-relaxed">
+                        Collaborate with your own sales associates and choose any team member or
+                        designation to connect with.
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {teamModalStep === 'details' && (
+                <form onSubmit={handleTeamModalSubmit} noValidate className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F4F8FC] border border-[#DCE7F3] px-4 py-2.5">
+                    <span className="text-[13px] font-semibold text-[#12345A]">
+                      Selected:{' '}
+                      <strong>
+                        {teamModalOption === 'own-team'
+                          ? 'Join With Your Own Team'
+                          : 'Join in a Team'}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTeamModalStep('choose')}
+                      className="text-[12.5px] font-semibold text-[#1264A0] hover:underline cursor-pointer"
+                    >
+                      Change Option
+                    </button>
+                  </div>
+
+                  {/* Name & Number */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="team-modal-name"
+                        className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
+                      >
+                        Your Name <span className="text-[#1264A0]">*</span>
+                      </label>
+                      <input
+                        id="team-modal-name"
+                        type="text"
+                        value={teamModalName}
+                        onChange={(e) => {
+                          setTeamModalName(e.target.value);
+                          if (teamModalErrors.name) {
+                            setTeamModalErrors((prev) => ({ ...prev, name: undefined }));
+                          }
+                        }}
+                        placeholder="Enter your full name"
+                        className={`w-full px-4 py-2.5 bg-[#F9FBFD] border text-[#1C2733] text-[14px] rounded-xl focus:bg-white focus:outline-none focus:ring-2 ${
+                          teamModalErrors.name
+                            ? 'border-red-500 focus:border-red-600 focus:ring-red-500/15'
+                            : 'border-[#D4DDE7] focus:border-[#1264A0] focus:ring-[#1264A0]/15'
+                        }`}
+                      />
+                      {teamModalErrors.name && (
+                        <p role="alert" className="text-[12px] text-red-700 mt-1">
+                          {teamModalErrors.name}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="team-modal-mobile"
+                        className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
+                      >
+                        Phone Number <span className="text-[#1264A0]">*</span>
+                      </label>
+                      <div className="relative">
+                        <Phone className="w-4 h-4 text-[#708198] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          id="team-modal-mobile"
+                          type="tel"
+                          value={teamModalMobile}
+                          onChange={(e) => {
+                            setTeamModalMobile(e.target.value);
+                            if (teamModalErrors.mobile) {
+                              setTeamModalErrors((prev) => ({ ...prev, mobile: undefined }));
+                            }
+                          }}
+                          placeholder="+91 9XXXXXXXXX"
+                          className={`w-full pl-10 pr-4 py-2.5 bg-[#F9FBFD] border text-[#1C2733] text-[14px] rounded-xl focus:bg-white focus:outline-none focus:ring-2 ${
+                            teamModalErrors.mobile
+                              ? 'border-red-500 focus:border-red-600 focus:ring-red-500/15'
+                              : 'border-[#D4DDE7] focus:border-[#1264A0] focus:ring-[#1264A0]/15'
+                          }`}
+                        />
+                      </div>
+                      {teamModalErrors.mobile && (
+                        <p role="alert" className="text-[12px] text-red-700 mt-1">
+                          {teamModalErrors.mobile}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {teamModalOption === 'own-team' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor="team-modal-own-name"
+                          className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                        >
+                          Your Team / Agency Name (Optional)
+                        </label>
+                        <input
+                          id="team-modal-own-name"
+                          type="text"
+                          value={teamModalOwnTeamName}
+                          onChange={(e) => setTeamModalOwnTeamName(e.target.value)}
+                          placeholder="e.g. Vizag Property Team"
+                          className="w-full px-4 py-2.5 bg-[#F9FBFD] border border-[#D4DDE7] text-[#1C2733] text-[14px] rounded-xl focus:bg-white focus:border-[#1264A0] focus:outline-none focus:ring-2 focus:ring-[#1264A0]/15"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="team-modal-own-size"
+                          className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                        >
+                          Team Size (Optional)
+                        </label>
+                        <input
+                          id="team-modal-own-size"
+                          type="text"
+                          value={teamModalOwnTeamSize}
+                          onChange={(e) => setTeamModalOwnTeamSize(e.target.value)}
+                          placeholder="e.g. 5 members / 10+ associates"
+                          className="w-full px-4 py-2.5 bg-[#F9FBFD] border border-[#D4DDE7] text-[#1C2733] text-[14px] rounded-xl focus:bg-white focus:border-[#1264A0] focus:outline-none focus:ring-2 focus:ring-[#1264A0]/15"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Select Anyone From Given Team & Designation Data */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="block text-[13px] font-semibold text-[#1C2733]">
+                        Select Anyone From the Given Team &amp; Cadre Data{' '}
+                        <span className="text-[#1264A0]">*</span>
+                      </label>
+                      {teamModalSelected && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF6FC] border border-[#BAE6FD] px-3 py-0.5 text-[11.5px] font-semibold text-[#1264A0]">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span className="truncate max-w-[230px]">{teamModalSelected}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {teamModalErrors.selection && (
+                      <p role="alert" className="text-[12px] text-red-700">
+                        {teamModalErrors.selection}
+                      </p>
+                    )}
+
+                    <div
+                      data-testid="popup-directory-list"
+                      className="space-y-2.5 max-h-60 overflow-y-auto rounded-2xl border border-[#DCE6F2] bg-[#F8FBFF] p-3"
+                    >
+                      {commissionSteps.map((step) => {
+                        const cadreValue = `${step.sNo}. ${step.cadre}`;
+                        const isCadreSelected = teamModalSelected === cadreValue;
+                        return (
+                          <div
+                            key={step.id}
+                            className="rounded-xl bg-white border border-[#DCE6F2] p-3 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-heading text-[12.5px] font-bold text-[#12345A]">
+                                {step.sNo}. {step.cadre}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setTeamModalSelected(cadreValue);
+                                  setTeamModalErrors((prev) => ({
+                                    ...prev,
+                                    selection: undefined,
+                                  }));
+                                }}
+                                data-testid={`popup-select-cadre-${step.sNo}`}
+                                className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                                  isCadreSelected
+                                    ? 'bg-[#12345A] text-white'
+                                    : 'bg-[#EEF6FC] text-[#1264A0] hover:bg-[#1264A0] hover:text-white'
+                                }`}
+                              >
+                                {isCadreSelected ? 'Selected' : 'Select Cadre'}
+                              </button>
+                            </div>
+
+                            {step.employees.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {step.employees.map((emp) => {
+                                  const memberValue = `${emp.name} (${step.cadre})`;
+                                  const isMemberSelected = teamModalSelected === memberValue;
+                                  return (
+                                    <button
+                                      key={emp.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setTeamModalSelected(memberValue);
+                                        setTeamModalErrors((prev) => ({
+                                          ...prev,
+                                          selection: undefined,
+                                        }));
+                                      }}
+                                      data-testid={`popup-select-member-${step.sNo}-${emp.sNo}`}
+                                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold transition-all cursor-pointer ${
+                                        isMemberSelected
+                                          ? 'border-[#1264A0] bg-[#1264A0] text-white'
+                                          : 'border-[#DCE5EF] bg-[#F9FBFD] text-[#1C2733] hover:border-[#1264A0]'
+                                      }`}
+                                    >
+                                      <UserCheck className="w-3.5 h-3.5" />
+                                      <span>
+                                        {emp.sNo}. {emp.name}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-[#E4EAF1]">
+                    <button
+                      type="button"
+                      onClick={() => setTeamModalOpen(false)}
+                      className="px-4 py-2.5 rounded-full border border-[#D4DDE7] bg-white text-[13px] font-semibold text-[#55565A] hover:bg-[#F0F4F8] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={teamModalSubmitting}
+                      data-testid="popup-submit-whatsapp-btn"
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] disabled:opacity-60 px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-sm cursor-pointer transition-colors"
+                    >
+                      {teamModalSubmitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Opening WhatsApp...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" />
+                          <span>Submit &amp; Continue on WhatsApp</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {teamModalStep === 'submitted' && teamModalWhatsappHref && (
+                <div data-testid="popup-submit-success" className="space-y-4 py-2">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="w-6 h-6 text-[#1264A0] shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <h4 className="font-heading text-xl font-bold text-[#1C2733]">
+                        Details Sent &amp; WhatsApp Ready
+                      </h4>
+                      <p className="text-[14px] text-[#55565A] leading-relaxed">
+                        Thank you, <strong>{teamModalName}</strong> ({teamModalMobile}). Selection:{' '}
+                        <strong>{teamModalSelected}</strong>.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <a
+                      href={teamModalWhatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] px-5 py-2.5 text-[13.5px] font-semibold text-white transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Open WhatsApp Chat</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setTeamModalOpen(false)}
+                      className="inline-flex items-center px-4 py-2.5 rounded-full border border-[#DCE5EF] bg-white text-[13px] font-semibold text-[#1C2733] hover:bg-[#F4F8FC] cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Member Details Popup */}
+      {selectedStep && (
+        <div
+          data-testid="cadre-member-modal-backdrop"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2545]/60 backdrop-blur-xs p-4"
+          onClick={() => setSelectedStep(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cadre-modal-title"
+            data-testid="cadre-member-modal"
+            className="w-full max-w-lg rounded-2xl bg-white border border-[#DCE6F2] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-[#0B2545] via-[#12345A] to-[#1677C8] px-6 py-4 text-white flex items-center justify-between gap-4 shrink-0">
+              <div className="space-y-1 min-w-0">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9DE0FF]">
+                  <Award className="w-3.5 h-3.5" />
+                  Step {selectedStep.sNo} · Members Directory
+                </span>
+                <h3
+                  id="cadre-modal-title"
+                  className="font-heading text-lg sm:text-xl font-bold tracking-tight text-white"
+                >
+                  {selectedStep.cadre}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedStep(null)}
+                aria-label="Close member details popup"
+                data-testid="cadre-modal-close"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 overflow-y-auto flex-1">
+              {selectedStep.employees.length === 0 ? (
+                <div className="rounded-xl border border-[#E4EAF1] bg-[#F7FAFE] p-8 text-center">
+                  <p className="text-[14.5px] font-semibold text-[#172B42]">
+                    No members available
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-hidden rounded-xl border border-[#E2E8EF]">
+                  <table className="w-full text-left border-collapse text-[14px]">
+                    <thead>
+                      <tr className="bg-[#F4F8FC] border-b border-[#E2E8EF] text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#12345A]">
+                        <th className="py-3 px-4 w-24 border-r border-[#E2E8EF]">S.No</th>
+                        <th className="py-3 px-4">Name</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8EF]">
+                      {selectedStep.employees.map((emp, empIdx) => (
+                        <tr key={emp.id} className="hover:bg-[#F9FBFD]">
+                          <td className="py-3 px-4 font-bold text-[#1264A0] border-r border-[#E2E8EF]">
+                            {empIdx + 1}
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-[#1C2733]">{emp.name}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-[#E4EAF1] bg-[#F9FBFD] flex items-center justify-end gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSelectedStep(null)}
+                className="px-4 py-2 rounded-full border border-[#D4DDE7] bg-white text-[13px] font-semibold text-[#55565A] hover:bg-[#F0F4F8] cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectCadreForApply(selectedStep.cadre)}
+                className="px-5 py-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] text-white text-[13px] font-semibold cursor-pointer"
+              >
+                Apply Under This Cadre
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

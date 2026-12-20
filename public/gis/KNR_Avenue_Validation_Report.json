@@ -1,0 +1,118 @@
+{
+  "project": "KNR Avenue",
+  "generatedAt": "2026-12-19T00:19:48.047Z",
+  "validatorEngine": "Turf.js + Grace SRK validateVentureGeometry + parseVentureGeoJSON",
+  "overallValid": true,
+  "compoundWallExcludedConfirmed": true,
+  "dbBundleValidation": {
+    "isValid": true,
+    "plotPlotIntersections": [],
+    "plotRoadIntersections": [],
+    "outsideBoundaryPlots": [],
+    "invalidPlotIds": [],
+    "duplicatePlotIds": [],
+    "missingNumbers": [],
+    "outOfBoundsPlots": [],
+    "missingMetadataPlots": [],
+    "counts": {
+      "totalPlots": 202,
+      "validPlots": 202
+    }
+  },
+  "finalGeoJsonValidation": {
+    "isValid": true,
+    "plotPlotIntersections": [],
+    "plotRoadIntersections": [],
+    "outsideBoundaryPlots": [],
+    "invalidPlotIds": [],
+    "duplicatePlotIds": [],
+    "missingNumbers": [],
+    "outOfBoundsPlots": [],
+    "missingMetadataPlots": [],
+    "counts": {
+      "totalPlots": 202,
+      "validPlots": 202
+    }
+  },
+  "openSpaceAndUtilityContainment": [
+    {
+      "id": "KNR-POS-1",
+      "name": "Public Open Space - 1",
+      "featureType": "park",
+      "withinBoundary": true,
+      "turfAreaSqYards": 2537.11
+    },
+    {
+      "id": "KNR-POS-2",
+      "name": "Public Open Space - 2",
+      "featureType": "park",
+      "withinBoundary": true,
+      "turfAreaSqYards": 4100.55
+    },
+    {
+      "id": "KNR-UTILITY-01",
+      "name": "Utility Area",
+      "featureType": "utility_area",
+      "withinBoundary": true,
+      "turfAreaSqYards": 687.62
+    }
+  ],
+  "generatedFilesAudit": {
+    "KNR_Avenue_FINAL.geojson": {
+      "featureCount": 241,
+      "countsByType": {
+        "venture_boundary": 1,
+        "park": 2,
+        "utility_area": 1,
+        "road": 12,
+        "road_centerline": 12,
+        "external_road": 3,
+        "plot": 202,
+        "reference_point": 8
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "hasCompoundWall": false
+    },
+    "KNR_Avenue_Plots.geojson": {
+      "featureCount": 202,
+      "countsByType": {
+        "plot": 202
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "hasCompoundWall": false
+    },
+    "KNR_Avenue_Roads.geojson": {
+      "featureCount": 27,
+      "countsByType": {
+        "road": 12,
+        "road_centerline": 12,
+        "external_road": 3
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "hasCompoundWall": false
+    },
+    "KNR_Avenue_Boundary.geojson": {
+      "featureCount": 4,
+      "countsByType": {
+        "venture_boundary": 1,
+        "park": 2,
+        "utility_area": 1
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "hasCompoundWall": false
+    },
+    "KNR_Avenue_Individual_Walls.geojson": {
+      "featureCount": 202,
+      "countsByType": {
+        "individual_plot_side_wall": 202
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "hasCompoundWall": false
+    }
+  }
+}

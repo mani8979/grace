@@ -203,6 +203,7 @@ export function HomeLocationPinsOverlay({
 
   return (
     <div
+      role="region"
       className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
       aria-label="Interactive Project Locations"
     >

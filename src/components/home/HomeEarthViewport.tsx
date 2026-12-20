@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
@@ -13,19 +13,15 @@ import {
 } from '../../gis/utils/cesiumViewportGuard';
 import { buildEnuFrame } from '../../gis/utils/cesiumFrame';
 import {
-  computeLocalBounds,
-  deriveLayoutObjectPlacements,
-  reanchorPlotGeometry,
-} from '../../gis/utils/geojsonNormalizer';
-import {
   fetchPropertyGisLayout,
   mapPublicPlotRecordsToGis,
   PublicGisPayload,
   resolveVentureAnchor,
 } from '../../gis/utils/publicGisAdapter';
-import CesiumVentureLayer from '../../gis/components/CesiumVentureLayer';
 import { applyCesiumSatelliteLayers } from '../../gis/components/SatelliteLayer';
 import { applyCesiumTerrain } from '../../gis/components/TerrainLayer';
+
+const CesiumVentureLayer = lazy(() => import('../../gis/components/CesiumVentureLayer'));
 import { createEarthCloudCanvas } from './cloudTexture';
 import { HomeLocationPinsOverlay } from './HomeLocationPinsOverlay';
 import {
@@ -364,55 +360,72 @@ export function HomeEarthViewport({
     };
   }, [selectedLocation, liveGisPayload]);
 
+  const [normalizerMod, setNormalizerMod] = useState<
+    typeof import('../../gis/utils/geojsonNormalizer') | null
+  >(null);
+
+  useEffect(() => {
+    if (!selectedLocation || normalizerMod) return;
+    let active = true;
+    import('../../gis/utils/geojsonNormalizer').then((mod) => {
+      if (active) setNormalizerMod(mod);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedLocation, normalizerMod]);
+
   const ventureRoads = useMemo<VentureRoad[]>(() => {
+    if (!normalizerMod) return [];
     const rawRoads = (liveGisPayload?.ventureGeo?.roads || []) as VentureRoad[];
     return rawRoads.map((r) => ({
       ...r,
       bounds:
         r.bounds ||
-        computeLocalBounds(
+        normalizerMod.computeLocalBounds(
           (r.polygons || [])
             .map((poly) => (Array.isArray(poly) ? poly[0] : null))
             .filter(Boolean) as number[][][]
         ),
     }));
-  }, [liveGisPayload]);
+  }, [liveGisPayload, normalizerMod]);
 
   const ventureParks = useMemo<VenturePark[]>(() => {
+    if (!normalizerMod) return [];
     const rawParks = (liveGisPayload?.ventureGeo?.parks || []) as VenturePark[];
     return rawParks.map((p) => ({
       ...p,
       bounds:
         p.bounds ||
-        computeLocalBounds(
+        normalizerMod.computeLocalBounds(
           (p.polygons || [])
             .map((poly) => (Array.isArray(poly) ? poly[0] : null))
             .filter(Boolean) as number[][][]
         ),
     }));
-  }, [liveGisPayload]);
+  }, [liveGisPayload, normalizerMod]);
 
   const venturePlots = useMemo<GisPlot[]>(() => {
-    if (!selectedLocation || !activePropertyAnchor) return [];
+    if (!selectedLocation || !activePropertyAnchor || !normalizerMod) return [];
     const raw = mapPublicPlotRecordsToGis(liveGisPayload?.plots || []);
     if (!raw.length) return [];
     const enu = buildEnuFrame(0, activePropertyAnchor);
-    return raw.map((p) => reanchorPlotGeometry(p, activePropertyAnchor, enu));
-  }, [liveGisPayload, activePropertyAnchor, selectedLocation]);
+    return raw.map((p) => normalizerMod.reanchorPlotGeometry(p, activePropertyAnchor, enu));
+  }, [liveGisPayload, activePropertyAnchor, selectedLocation, normalizerMod]);
 
   const ventureBounds: LocalBounds | null =
     (liveGisPayload?.ventureGeo?.ventureBounds as LocalBounds | null) || null;
 
   const ventureLayoutObjects = useMemo(() => {
-    if (!venturePlots.length) return null;
-    return deriveLayoutObjectPlacements({
+    if (!venturePlots.length || !normalizerMod) return null;
+    return normalizerMod.deriveLayoutObjectPlacements({
       plots: venturePlots,
       roads: ventureRoads,
       parks: ventureParks,
       amenities: (liveGisPayload?.ventureGeo?.amenities || []) as any[],
       ventureBounds,
     });
-  }, [venturePlots, ventureRoads, ventureParks, liveGisPayload, ventureBounds]);
+  }, [venturePlots, ventureRoads, ventureParks, liveGisPayload, ventureBounds, normalizerMod]);
 
   useEffect(() => {
     const map = new Map<string, GisPlot>();
@@ -1240,6 +1253,7 @@ export function HomeEarthViewport({
     >
       <div
         ref={containerRef}
+        role="region"
         style={{ touchAction: canvasInteractive ? 'none' : 'pan-y' }}
         className={`h-full w-full ${canvasInteractive ? 'pointer-events-auto' : 'pointer-events-none'}`}
         aria-label="GRACE SRK Interactive 3D Earth and Venture Map"
@@ -1270,21 +1284,23 @@ export function HomeEarthViewport({
 
       {/* Live 3D Venture & Plots Render STRICTLY after clicking a Location Pin */}
       {viewerInstance && selectedLocation && activePropertyAnchor && venturePlots.length > 0 && (
-        <CesiumVentureLayer
-          viewer={viewerInstance}
-          propertyAnchor={activePropertyAnchor}
-          plots={venturePlots}
-          roads={ventureRoads}
-          parks={ventureParks}
-          ventureBounds={ventureBounds}
-          layoutObjects={ventureLayoutObjects}
-          selectedPlotNumber={selectedPlot?.plotNumber || null}
-          hoveredPlotNumber={hoveredPlot?.plotNumber || null}
-          matchingPlotSet={null}
-          isFilterActive={false}
-          detailTier="near"
-          onTerrainInfoChange={() => {}}
-        />
+        <Suspense fallback={null}>
+          <CesiumVentureLayer
+            viewer={viewerInstance}
+            propertyAnchor={activePropertyAnchor}
+            plots={venturePlots}
+            roads={ventureRoads}
+            parks={ventureParks}
+            ventureBounds={ventureBounds}
+            layoutObjects={ventureLayoutObjects}
+            selectedPlotNumber={selectedPlot?.plotNumber || null}
+            hoveredPlotNumber={hoveredPlot?.plotNumber || null}
+            matchingPlotSet={null}
+            isFilterActive={false}
+            detailTier="near"
+            onTerrainInfoChange={() => {}}
+          />
+        </Suspense>
       )}
 
       {/* Corridor Land Click Loading Transition Overlay */}

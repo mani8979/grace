@@ -18,6 +18,12 @@ export const LOCAL_RESPONSIVE_IMAGES: Record<string, LocalImageEntry> = {
     widths: [640, 1024, 1600],
     base: '/images/responsive/hero-landscape',
   },
+  '/images/hero-sunrise-clouds.jpg': {
+    width: 2400,
+    height: 897,
+    widths: [800, 1280, 1920],
+    base: '/images/responsive/hero-sunrise-clouds',
+  },
   '/images/hero-plotted-layout.jpg': {
     width: 1344,
     height: 756,
@@ -123,7 +129,7 @@ export const LOCAL_RESPONSIVE_IMAGES: Record<string, LocalImageEntry> = {
   '/images/cumulus-veil.webp': {
     width: 1280,
     height: 534,
-    widths: [640, 1280],
+    widths: [640, 960, 1280],
     base: '/images/responsive/cumulus-veil',
   },
   '/images/cumulus-bank.webp': {

@@ -275,9 +275,14 @@ function sanitizePropertyInput(
     const cleanedAmenityItems = body.amenityItems
       .map((item: unknown) => {
         const row = (item || {}) as Record<string, unknown>;
+        const rawImg = row.imageUrl ? String(row.imageUrl).trim() : '';
+        if (rawImg && !isValidPropertyImageUrl(rawImg)) {
+          throw new Error(`Invalid amenity photo URL "${rawImg}". Upload or pick a valid image.`);
+        }
         return {
           label: String(row.label || '').trim(),
           icon: normalizeAmenityIconKey(row.icon),
+          imageUrl: rawImg,
         };
       })
       .filter((row) => row.label);
@@ -286,7 +291,7 @@ function sanitizePropertyInput(
   } else if (body.amenities !== undefined) {
     const labels = parseStringArray(body.amenities);
     out.amenities = labels;
-    out.amenityItems = labels.map((label) => ({ label, icon: 'auto' }));
+    out.amenityItems = labels.map((label) => ({ label, icon: 'auto', imageUrl: '' }));
   }
   if (Array.isArray(body.infrastructureDetails)) {
     out.infrastructureDetails = body.infrastructureDetails

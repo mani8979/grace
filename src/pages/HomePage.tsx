@@ -123,37 +123,40 @@ export function HomePage() {
     isInteractingFree: false,
   });
 
-  // Defer heavy Cesium 3D globe initialization until intro finishes (idle/interaction)
-  // so initial Hero paint, FCP, and LCP are never blocked by WebGL shaders or ArcGIS tiles.
+  // Defer heavy Cesium 3D globe initialization strictly until real scroll/navigation intent
+  // so initial Hero paint, FCP, LCP, TBT, and initial bundle weight remain fast without blocking.
   useEffect(() => {
-    if (earthMounted || introActive) return;
+    if (earthMounted) return;
+
+    if (window.scrollY > 2) {
+      setEarthMounted(true);
+      return;
+    }
 
     const mountNow = () => setEarthMounted(true);
-    window.addEventListener('wheel', mountNow, { passive: true, once: true });
-    window.addEventListener('touchstart', mountNow, { passive: true, once: true });
-
-    let idleId: number | undefined;
-    let timerId: number | undefined;
-    const win = window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
+    const onScroll = () => {
+      if (window.scrollY > 2) mountNow();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'End' || e.key === ' ') {
+        mountNow();
+      }
     };
 
-    if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(mountNow, { timeout: 1200 });
-    } else {
-      timerId = window.setTimeout(mountNow, 650);
-    }
+    window.addEventListener('wheel', mountNow, { passive: true, once: true });
+    window.addEventListener('touchstart', mountNow, { passive: true, once: true });
+    window.addEventListener('touchmove', mountNow, { passive: true, once: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('keydown', onKeyDown, { passive: true });
 
     return () => {
       window.removeEventListener('wheel', mountNow);
       window.removeEventListener('touchstart', mountNow);
-      if (idleId !== undefined && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(idleId);
-      }
-      if (timerId !== undefined) window.clearTimeout(timerId);
+      window.removeEventListener('touchmove', mountNow);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [earthMounted, introActive]);
+  }, [earthMounted]);
 
   // Sync default highlighted pin once MongoDB properties finish loading
   useEffect(() => {
@@ -180,6 +183,7 @@ export function HomePage() {
   }, []);
 
   useEffect(() => {
+    let rafId = 0;
     if (introActive) {
       document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
@@ -188,21 +192,29 @@ export function HomePage() {
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
       lenisRef.current?.start();
-      ScrollTrigger.refresh();
+      rafId = window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
     }
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     };
   }, [introActive]);
 
-  const measureScrollMetrics = useCallback(() => {
+  const measureScrollMetrics = useCallback((): boolean => {
     const track = journeyTrackRef.current;
-    if (!track) return;
+    if (!track) return false;
     const viewH = viewportStageRef.current?.clientHeight || window.innerHeight;
     const maxJourneyY = Math.max(1, track.offsetHeight - viewH);
+    const prev = scrollMetricsRef.current;
+    if (prev.viewH === viewH && prev.maxJourneyY === maxJourneyY) {
+      return false;
+    }
     scrollMetricsRef.current = { viewH, maxJourneyY };
     lastSyncScrollYRef.current = -1;
+    return true;
   }, []);
 
   const syncScrollLayout = useCallback((explicitY?: number) => {
@@ -271,22 +283,31 @@ export function HomePage() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    let refreshRaf = 0;
     const handleNativeScroll = () => syncScrollLayout();
     const handleResize = () => {
-      measureScrollMetrics();
-      syncScrollLayout();
+      if (refreshRaf) return;
+      refreshRaf = window.requestAnimationFrame(() => {
+        refreshRaf = 0;
+        measureScrollMetrics();
+        syncScrollLayout();
+      });
     };
     const refreshTrigger = () => {
-      measureScrollMetrics();
-      ScrollTrigger.refresh();
-      syncScrollLayout();
+      if (refreshRaf) return;
+      refreshRaf = window.requestAnimationFrame(() => {
+        refreshRaf = 0;
+        if (measureScrollMetrics()) {
+          ScrollTrigger.refresh();
+        }
+        syncScrollLayout();
+      });
     };
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
-            measureScrollMetrics();
-            syncScrollLayout();
+            handleResize();
           })
         : null;
     if (resizeObserver) {
@@ -299,10 +320,14 @@ export function HomePage() {
     window.addEventListener('grace:scroll-trigger-refresh', refreshTrigger);
     window.addEventListener('load', refreshTrigger);
     document.fonts?.ready?.then(refreshTrigger);
-    measureScrollMetrics();
-    syncScrollLayout();
+    const initialMeasureRaf = window.requestAnimationFrame(() => {
+      measureScrollMetrics();
+      syncScrollLayout();
+    });
 
     return () => {
+      window.cancelAnimationFrame(initialMeasureRaf);
+      if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
       resizeObserver?.disconnect();
       window.removeEventListener('scroll', handleNativeScroll);
       window.removeEventListener('resize', handleResize);

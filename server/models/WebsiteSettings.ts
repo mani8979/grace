@@ -361,6 +361,31 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
           'Connect with Grace SRK and explore opportunities to build meaningful relationships in land development across Visakhapatnam.',
       },
       isApplicationsOpen: { type: Boolean, default: true },
+      commissionSubheading: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.join.commissionSubheading,
+      },
+      commissionHeading: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.join.commissionHeading,
+      },
+      commissionStepsConfigured: { type: Boolean, default: false },
+      commissionSteps: [
+        {
+          id: { type: String, required: true, trim: true },
+          sNo: { type: String, required: true, trim: true },
+          cadre: { type: String, required: true, trim: true },
+          employees: [
+            {
+              id: { type: String, required: true, trim: true },
+              sNo: { type: String, required: true, trim: true },
+              name: { type: String, required: true, trim: true },
+            },
+          ],
+        },
+      ],
       tracks: [
         {
           id: { type: String, required: true },

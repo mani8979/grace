@@ -86,7 +86,7 @@ export default function MapLibreMap({
   const lastSyncEmitRef = useRef(0);
   const lastUserInputMsRef = useRef(0);
   const lastAppliedSeqRef = useRef(0);
-  const initialStyleAppliedRef = useRef(false);
+  const appliedStyleModeRef = useRef<string | null>(null);
   const dragSessionRef = useRef<{
     startLng: number;
     startLat: number;
@@ -156,6 +156,7 @@ export default function MapLibreMap({
     if (!containerRef.current || mapRef.current) return;
 
     const mobilePerf = isCoarseOrMobileViewport();
+    appliedStyleModeRef.current = mapStyleMode;
     const mapOptions: any = {
       container: containerRef.current,
       style: buildMapLibreSatelliteStyle(mapStyleMode),
@@ -407,6 +408,7 @@ export default function MapLibreMap({
       selMarker.remove();
       map.remove();
       mapRef.current = null;
+      appliedStyleModeRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -419,11 +421,8 @@ export default function MapLibreMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    if (!initialStyleAppliedRef.current) {
-      initialStyleAppliedRef.current = true;
-      return;
-    }
+    if (!map || appliedStyleModeRef.current === mapStyleMode) return;
+    appliedStyleModeRef.current = mapStyleMode;
     setTileNotice(null);
     setIsLoadingTiles(true);
     map.setStyle(buildMapLibreSatelliteStyle(mapStyleMode), { diff: false });

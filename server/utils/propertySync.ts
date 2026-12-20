@@ -249,8 +249,9 @@ export function serializePublicProperty(
             .map((item) => ({
               label: item.label,
               icon: normalizeAmenityIconKey(item.icon),
+              imageUrl: item.imageUrl ? String(item.imageUrl).trim() : '',
             }))
-        : (p.amenities || []).map((label) => ({ label, icon: 'auto' })),
+        : (p.amenities || []).map((label) => ({ label, icon: 'auto', imageUrl: '' })),
     infrastructureDetails: p.infrastructureDetails || [],
     approvalDetails: {
       authority: p.approvalDetails?.authority || 'Details Coming Soon',

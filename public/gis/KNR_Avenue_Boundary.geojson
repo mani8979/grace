@@ -1,0 +1,585 @@
+{
+  "type": "FeatureCollection",
+  "name": "KNR Avenue - Outer Boundary, Open Spaces & Utility",
+  "bbox": [
+    82.8496373,
+    17.5695191,
+    82.8519627,
+    17.5722809
+  ],
+  "metadata": {
+    "projectName": "KNR Avenue",
+    "developer": "Grace SRK Builders & Developers",
+    "brochurePartner": "Srirama Estates & Developers",
+    "approvals": {
+      "vmrda": "LP NO.51/2023/1167",
+      "apRera": "P03410014341"
+    },
+    "location": {
+      "village": "Kokkirapalli",
+      "mandal": "Yelamanchili",
+      "district": "Anakapalli",
+      "state": "Andhra Pradesh",
+      "highwayAccess": "Off NH-16 (6-Lane National Highway, Vijayawada to Visakhapatnam) near Elamanchili",
+      "surveyNumbers": [
+        "57/2P",
+        "61/1",
+        "61/2"
+      ]
+    },
+    "sourceDocuments": [
+      "File Scan12-18-2026 11.44.pdf (Page 1 cover & approvals, Page 2 proposed layout plan, Page 3 plotwise area statement, Page 4 amenities & route map)"
+    ],
+    "crs": "EPSG:4326 / OGC:CRS84",
+    "coordinateOrder": "[longitude, latitude]",
+    "compassConvention": "Brochure Page 2 North arrow points straight up (+Y = True North, +X = East; bearingDeg = 0). Local metric storage uses [x=East_m, z=-North_m] centered on the venture boundary bounding box.",
+    "compoundWallIncluded": false,
+    "compoundWallNote": "Excluded by user instruction (no outer compound wall geometry generated or attached).",
+    "totalPlots": 202,
+    "mortgagePlotNumbers": [
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      188,
+      189,
+      190,
+      191,
+      192
+    ],
+    "internalRoadWidthFt": 40,
+    "publishedTotalPlotAreaSqYards": 37964.05,
+    "computedTotalPlotAreaSqYards": 37925.42,
+    "generatedAt": "2026-12-19T00:19:42.512604+00:00",
+    "calibration": {
+      "anchorLat": 17.5709,
+      "anchorLng": 82.8508,
+      "bearingDeg": 0.0,
+      "scaleFactor": 1.0,
+      "isCalibrated": false,
+      "accuracyLabel": "approximate_uncalibrated",
+      "note": "Layout geometry is reconstructed to architectural scale from brochure Pages 2\u20133 in local metric coordinates and provisionally anchored near Kokkirapalli village (17.5709\u00b0 N, 82.8508\u00b0 E). Refine translation, rotation, and scale in Admin using satellite-identifiable control points before treating coordinates as survey-accurate.",
+      "rmsErrorMeters": null,
+      "controlPointPresets": [
+        {
+          "id": "CP-01",
+          "label": "Plot 1 North-East Corner (North/East Road Junction)",
+          "localX": 106.1913,
+          "localZ": -152.835
+        },
+        {
+          "id": "CP-03",
+          "label": "Public Open Space - 2 South-West Corner",
+          "localX": -28.5115,
+          "localZ": 152.835
+        },
+        {
+          "id": "CP-04",
+          "label": "Public Open Space - 1 South-East Bend",
+          "localX": 98.4682,
+          "localZ": 118.8498
+        },
+        {
+          "id": "CP-05",
+          "label": "Plot 117 North-West Corner (Mortgage Block)",
+          "localX": -112.3061,
+          "localZ": -106.6514
+        },
+        {
+          "id": "CP-06",
+          "label": "Plot 128 South-West Corner (Western Boundary)",
+          "localX": -122.6693,
+          "localZ": 39.7542
+        }
+      ],
+      "controlPoints": []
+    },
+    "amenitiesFromBrochurePage4": [
+      "Grand Entrance Arch",
+      "40' Internal BT Road",
+      "Numbering for each plot",
+      "Compound wall for entire site",
+      "Childrens park & Play Area",
+      "Drainage System",
+      "Avenue Plantation",
+      "Transformer & Electricity with street light",
+      "Jogging & Reflexology path",
+      "Water supply to each plot",
+      "100% Vastu & Clear Title",
+      "24x7 Security"
+    ],
+    "marketingOffice": "D.No 11-1-2/6, Kailash Nagar, Vantillu Junction, Near Anna Canteen, Chinagantyada, Gajuwaka Mandalam, Visakhapatnam-530026"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "KNR-BOUNDARY",
+      "properties": {
+        "featureType": "venture_boundary",
+        "name": "KNR Avenue Outer Venture Boundary",
+        "areaSqYards": 63971.63,
+        "areaAcres": 13.217,
+        "compoundWall": false,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              82.8505314,
+              17.5695191
+            ],
+            [
+              82.8510411,
+              17.5696405
+            ],
+            [
+              82.8511559,
+              17.5696733
+            ],
+            [
+              82.8514717,
+              17.5697631
+            ],
+            [
+              82.8515866,
+              17.5697958
+            ],
+            [
+              82.8517003,
+              17.5698154
+            ],
+            [
+              82.8517276,
+              17.5698261
+            ],
+            [
+              82.8519627,
+              17.5703618
+            ],
+            [
+              82.851918,
+              17.570472
+            ],
+            [
+              82.8519192,
+              17.5705546
+            ],
+            [
+              82.8519204,
+              17.5706372
+            ],
+            [
+              82.8519216,
+              17.5707198
+            ],
+            [
+              82.851923,
+              17.5708024
+            ],
+            [
+              82.8519247,
+              17.5709291
+            ],
+            [
+              82.8519263,
+              17.5710393
+            ],
+            [
+              82.851928,
+              17.5711494
+            ],
+            [
+              82.8519268,
+              17.5712321
+            ],
+            [
+              82.8519168,
+              17.5713147
+            ],
+            [
+              82.851907,
+              17.5713973
+            ],
+            [
+              82.8518969,
+              17.5714799
+            ],
+            [
+              82.8518869,
+              17.5715625
+            ],
+            [
+              82.8518771,
+              17.5716452
+            ],
+            [
+              82.851867,
+              17.5717278
+            ],
+            [
+              82.8518572,
+              17.5718104
+            ],
+            [
+              82.8518472,
+              17.571893
+            ],
+            [
+              82.8518371,
+              17.5719756
+            ],
+            [
+              82.8518283,
+              17.57205
+            ],
+            [
+              82.8518003,
+              17.5722809
+            ],
+            [
+              82.8517158,
+              17.5722219
+            ],
+            [
+              82.8515866,
+              17.5722017
+            ],
+            [
+              82.8514717,
+              17.5721838
+            ],
+            [
+              82.8512995,
+              17.5721569
+            ],
+            [
+              82.8511559,
+              17.5721347
+            ],
+            [
+              82.8510411,
+              17.572117
+            ],
+            [
+              82.8508831,
+              17.5720915
+            ],
+            [
+              82.8507539,
+              17.5720709
+            ],
+            [
+              82.8506391,
+              17.5720525
+            ],
+            [
+              82.8504812,
+              17.572027
+            ],
+            [
+              82.850352,
+              17.5720064
+            ],
+            [
+              82.8502371,
+              17.571988
+            ],
+            [
+              82.8502371,
+              17.5718242
+            ],
+            [
+              82.8500936,
+              17.5718356
+            ],
+            [
+              82.8499787,
+              17.5718446
+            ],
+            [
+              82.8498639,
+              17.5718538
+            ],
+            [
+              82.8497421,
+              17.5718636
+            ],
+            [
+              82.849738,
+              17.5717278
+            ],
+            [
+              82.8497351,
+              17.5716452
+            ],
+            [
+              82.8497323,
+              17.5715625
+            ],
+            [
+              82.8497296,
+              17.5714799
+            ],
+            [
+              82.8497268,
+              17.5713973
+            ],
+            [
+              82.8497239,
+              17.5713147
+            ],
+            [
+              82.8497213,
+              17.5712321
+            ],
+            [
+              82.8497184,
+              17.5711494
+            ],
+            [
+              82.8497147,
+              17.5710393
+            ],
+            [
+              82.849711,
+              17.5710393
+            ],
+            [
+              82.849711,
+              17.5709291
+            ],
+            [
+              82.849711,
+              17.5708949
+            ],
+            [
+              82.8496373,
+              17.5708949
+            ],
+            [
+              82.8496373,
+              17.5707942
+            ],
+            [
+              82.8496418,
+              17.570684
+            ],
+            [
+              82.8496445,
+              17.5705408
+            ],
+            [
+              82.8498639,
+              17.5705706
+            ],
+            [
+              82.8499787,
+              17.5705945
+            ],
+            [
+              82.8500936,
+              17.5705945
+            ],
+            [
+              82.8501412,
+              17.5702792
+            ],
+            [
+              82.8501567,
+              17.5701993
+            ],
+            [
+              82.8506018,
+              17.5701745
+            ],
+            [
+              82.8505314,
+              17.5695191
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "KNR-POS-1",
+      "properties": {
+        "featureType": "park",
+        "name": "Public Open Space - 1",
+        "areaSqYards": 2528.52,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              82.8515866,
+              17.570472
+            ],
+            [
+              82.8515866,
+              17.5697958
+            ],
+            [
+              82.8517003,
+              17.5698154
+            ],
+            [
+              82.8517276,
+              17.5698261
+            ],
+            [
+              82.8519627,
+              17.5703618
+            ],
+            [
+              82.851918,
+              17.570472
+            ],
+            [
+              82.8515866,
+              17.570472
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "KNR-POS-2",
+      "properties": {
+        "featureType": "park",
+        "name": "Public Open Space - 2",
+        "areaSqYards": 4086.71,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              82.8501412,
+              17.5702792
+            ],
+            [
+              82.8501567,
+              17.5701993
+            ],
+            [
+              82.8506018,
+              17.5701745
+            ],
+            [
+              82.8505314,
+              17.5695191
+            ],
+            [
+              82.8510411,
+              17.5696405
+            ],
+            [
+              82.8510411,
+              17.569833
+            ],
+            [
+              82.8508688,
+              17.569833
+            ],
+            [
+              82.8508688,
+              17.5702792
+            ],
+            [
+              82.8501412,
+              17.5702792
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "KNR-UTILITY-01",
+      "properties": {
+        "featureType": "utility_area",
+        "name": "Utility Area",
+        "areaSqYards": 685.52,
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              82.8499787,
+              17.5706372
+            ],
+            [
+              82.8499787,
+              17.5705945
+            ],
+            [
+              82.8500936,
+              17.5705945
+            ],
+            [
+              82.8501412,
+              17.5702792
+            ],
+            [
+              82.8502371,
+              17.5702792
+            ],
+            [
+              82.8502371,
+              17.5706372
+            ],
+            [
+              82.8499787,
+              17.5706372
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

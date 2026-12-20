@@ -7,7 +7,6 @@ import { LandMarqueeShowcase } from '../LandMarqueeShowcase';
 import { useWhatsApp } from '../WhatsAppWidget';
 import { cleanPublicText } from '../../utils/cleanPublicCopy';
 import { ResponsivePicture } from '../ResponsivePicture';
-import { SocialChannelButtons } from '../SocialChannelButtons';
 import { isValidGoogleMapsUrl } from '../../../lib/propertyMediaValidation';
 import { buildTelHref, formatIndianPhoneDisplay } from '../../../lib/phoneUtils';
 
@@ -30,7 +29,6 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
   const mapHostRef = useRef<HTMLDivElement | null>(null);
   const [mapActive, setMapActive] = useState(false);
 
-  const brand = settings?.brand;
   const homeCms = settings?.home;
   const contactInfo = settings?.contact;
   const phone = contactInfo?.phone || siteConfig.contact.phone;
@@ -267,57 +265,6 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
           </div>
         </div>
       </section>
-
-      {/* 4. Minimal Dark Footer */}
-      <footer className="home-cinematic-shell border-t border-white/10 bg-[#050505] pt-14 pb-28 text-white md:py-14">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-6 sm:flex-row sm:items-center lg:px-10">
-          <div>
-            <Link to="/" aria-label="Grace SRK Builders & Developers" className="inline-block">
-              <ResponsivePicture
-                src="/brand/grace-srk-logo-transparent.png"
-                alt="GRACE SRK Builders & Developers"
-                sizes="190px"
-                loading="lazy"
-                className="h-16 sm:h-20 w-auto object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
-              />
-            </Link>
-            <p className="mt-3 max-w-md text-xs text-white/55">
-              {brand?.legalName || 'GRACE SRK Builders & Developers'} ·{' '}
-              {brand?.primaryMarket || 'Visakhapatnam'}, {brand?.state || 'Andhra Pradesh'}.{' '}
-              {homeCms?.footerDarkDescription ||
-                'Geospatial 3D Real-Estate & Survey-Led Residential Layouts.'}
-            </p>
-          </div>
-
-          <div className="flex flex-col items-start gap-5 sm:items-end">
-            <div className="flex flex-wrap gap-5 text-xs text-white/65">
-              <Link to="/" className="hover:text-[#31C6E8]">
-                Home
-              </Link>
-              <Link to="/about" className="hover:text-[#31C6E8]">
-                About
-              </Link>
-              <Link to="/projects" className="hover:text-[#31C6E8]">
-                Projects
-              </Link>
-              <Link to="/join" className="hover:text-[#31C6E8]">
-                Join With Us
-              </Link>
-              <Link to="/contact" className="hover:text-[#31C6E8]">
-                Contact
-              </Link>
-              <Link to="/land-development" className="hover:text-[#31C6E8]">
-                Engineering
-              </Link>
-              <Link to="/gallery" className="hover:text-[#31C6E8]">
-                Gallery
-              </Link>
-            </div>
-
-            <SocialChannelButtons variant="dark" monochrome whatsappMessage={whatsappDefault} />
-          </div>
-        </div>
-      </footer>
     </div>
   );
 });

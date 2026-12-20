@@ -18,6 +18,7 @@ import {
 import { apiRequest } from '../../admin/adminApi';
 import { WebsiteSettingsData, useSiteData } from '../../context/SiteDataContext';
 import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
+import { JoinCommissionAdminPanel } from '../../admin/components/JoinCommissionAdminPanel';
 import { usePageMeta } from '../../utils/usePageMeta';
 import {
   DEFAULT_HOME_HERO_BG,
@@ -2530,10 +2531,27 @@ export function AdminWebsiteContentPage() {
             </label>
           </div>
 
+          <JoinCommissionAdminPanel
+            commissionSubheading={settings.join.commissionSubheading}
+            commissionHeading={settings.join.commissionHeading}
+            commissionSteps={settings.join.commissionSteps}
+            onHeadingsChange={(field, value) =>
+              setSettings({
+                ...settings,
+                join: { ...settings.join, [field]: value },
+              })
+            }
+            onSettingsSynced={async (rawSettings) => {
+              setSettings(mergeWebsiteSettings(rawSettings as Partial<WebsiteSettingsData>));
+              await refreshSiteData(true);
+            }}
+            onNotify={(type, message) => setFeedback({ type, text: message })}
+          />
+
           <div className={cardCls}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8EF] pb-3">
               <h2 className="admin-section-heading text-xl text-[#1C2733]">
-                2. Collaboration Tracks ({settings.join.tracks.length})
+                3. Collaboration Tracks ({settings.join.tracks.length})
               </h2>
               <button
                 type="button"

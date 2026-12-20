@@ -493,20 +493,73 @@ html.lenis body {
 }
 
 .hero-sunrise-bg {
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
+  object-fit: cover;
+  object-position: center center;
 }
 
 @media (max-width: 1023px) {
   .hero-sunrise-bg {
-    background-position: 25% center;
+    object-position: 25% center;
   }
 }
 
 @media (max-width: 639px) {
   .hero-sunrise-bg {
-    background-position: 22% center;
+    object-position: 22% center;
+  }
+}
+
+/* Decorative cloud layers use CSS image-set instead of stretched object-fill <img> tags */
+.cloud-tex-cumulus-veil {
+  background-image: url('/images/cumulus-veil.webp');
+  background-image: image-set(
+    url('/images/responsive/cumulus-veil-960w.avif') type('image/avif'),
+    url('/images/responsive/cumulus-veil-960w.webp') type('image/webp')
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.cloud-tex-valley-mist {
+  background-image: url('/images/valley-mist-warm.webp');
+  background-image: image-set(
+    url('/images/responsive/valley-mist-warm-1280w.avif') type('image/avif'),
+    url('/images/responsive/valley-mist-warm-1280w.webp') type('image/webp')
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.cloud-tex-valley-cloud {
+  background-image: url('/images/valley-cloud-warm.webp');
+  background-image: image-set(
+    url('/images/responsive/valley-cloud-warm-1240w.avif') type('image/avif'),
+    url('/images/responsive/valley-cloud-warm-1240w.webp') type('image/webp')
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+@media (max-width: 639px) {
+  .cloud-tex-cumulus-veil {
+    background-image: image-set(
+      url('/images/responsive/cumulus-veil-640w.avif') type('image/avif'),
+      url('/images/responsive/cumulus-veil-640w.webp') type('image/webp')
+    );
+  }
+
+  .cloud-tex-valley-mist {
+    background-image: image-set(
+      url('/images/responsive/valley-mist-warm-640w.avif') type('image/avif'),
+      url('/images/responsive/valley-mist-warm-640w.webp') type('image/webp')
+    );
+  }
+
+  .cloud-tex-valley-cloud {
+    background-image: image-set(
+      url('/images/responsive/valley-cloud-warm-640w.avif') type('image/avif'),
+      url('/images/responsive/valley-cloud-warm-640w.webp') type('image/webp')
+    );
   }
 }
 

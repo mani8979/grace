@@ -1,0 +1,3660 @@
+{
+  "project": "KNR Avenue",
+  "developer": "Grace SRK Builders & Developers",
+  "brochurePartner": "Srirama Estates & Developers",
+  "approvals": {
+    "vmrda": "LP NO.51/2023/1167",
+    "apRera": "P03410014341"
+  },
+  "location": {
+    "village": "Kokkirapalli",
+    "mandal": "Yelamanchili",
+    "district": "Anakapalli",
+    "state": "Andhra Pradesh",
+    "highwayAccess": "Off NH-16 (6-Lane National Highway, Vijayawada to Visakhapatnam) near Elamanchili",
+    "surveyNumbers": [
+      "57/2P",
+      "61/1",
+      "61/2"
+    ]
+  },
+  "sourceDocuments": [
+    "File Scan12-18-2026 11.44.pdf (Page 1 cover & approvals, Page 2 proposed layout plan, Page 3 plotwise area statement, Page 4 amenities & route map)"
+  ],
+  "totalPlotsExtracted": 202,
+  "uniquePlotNumbers": 202,
+  "mortgagePlotsCount": 41,
+  "mortgagePlotNumbers": [
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    188,
+    189,
+    190,
+    191,
+    192
+  ],
+  "publishedTotalAreaSqYards": 37964.05,
+  "computedTotalAreaSqYards": 37925.42,
+  "totalAreaDeltaSqYards": -38.63,
+  "openSpacesAndUtility": {
+    "publicOpenSpace1SqYards": 2528.52,
+    "publicOpenSpace2SqYards": 4086.71,
+    "utilityAreaSqYards": 685.52,
+    "outerVentureBoundarySqYards": 63971.63,
+    "outerVentureBoundaryAcres": 13.217
+  },
+  "sourceDiscrepancies": [
+    {
+      "plots": [
+        169,
+        170,
+        171
+      ],
+      "summary": "Brochure Page 2 prints 28' x 50' (155.56 sq.yd. each, matching Block-11 printed total 4741 sq.yd. and collinear Road-3 frontage); Page 3 plotwise statement prints 166.66 sq.yd. Both values are preserved verbatim (metadata areaSqYards=166.66, polygon computedAreaSqYards=155.56)."
+    },
+    {
+      "plots": [
+        128
+      ],
+      "summary": "Brochure Page 2 prints 40'-2\"/53'-6\" x 77'-4\"/76'-5\"; Page 3 prints 398.68 sq.yd. Reconstructed SW edge aligns with Page 2 scan (-161.0' CAD), yielding 393.88 sq.yd. (-1.20%)."
+    }
+  ],
+  "blockTotalsComparison": [
+    {
+      "block": "Block-1 (Plots 1-27)",
+      "plotCount": 27,
+      "page2PrintedTotalSqYards": 4843,
+      "page3SumSqYards": 4845.16,
+      "computedPolygonSumSqYards": 4844.85,
+      "page3VsPage2Delta": 2.16,
+      "computedVsPage2Delta": 1.85
+    },
+    {
+      "block": "Block-2 (Plots 28-52)",
+      "plotCount": 25,
+      "page2PrintedTotalSqYards": 4971,
+      "page3SumSqYards": 4970.89,
+      "computedPolygonSumSqYards": 4969.99,
+      "page3VsPage2Delta": -0.11,
+      "computedVsPage2Delta": -1.01
+    },
+    {
+      "block": "Block-3 (Plots 53-76)",
+      "plotCount": 24,
+      "page2PrintedTotalSqYards": 4154,
+      "page3SumSqYards": 4254.87,
+      "computedPolygonSumSqYards": 4254.85,
+      "page3VsPage2Delta": 100.87,
+      "computedVsPage2Delta": 100.85
+    },
+    {
+      "block": "Block-4 (Plots 77-98)",
+      "plotCount": 22,
+      "page2PrintedTotalSqYards": 3994,
+      "page3SumSqYards": 3994.59,
+      "computedPolygonSumSqYards": 3994.66,
+      "page3VsPage2Delta": 0.59,
+      "computedVsPage2Delta": 0.66
+    },
+    {
+      "block": "Block-5 Mortgage (Plots 99-116)",
+      "plotCount": 18,
+      "page2PrintedTotalSqYards": 2886,
+      "page3SumSqYards": 2886.22,
+      "computedPolygonSumSqYards": 2887.32,
+      "page3VsPage2Delta": 0.22,
+      "computedVsPage2Delta": 1.32
+    },
+    {
+      "block": "Block-6 Mortgage (Plots 117-125)",
+      "plotCount": 9,
+      "page2PrintedTotalSqYards": 1557,
+      "page3SumSqYards": 1557.64,
+      "computedPolygonSumSqYards": 1558.8,
+      "page3VsPage2Delta": 0.64,
+      "computedVsPage2Delta": 1.8
+    },
+    {
+      "block": "Block-7 Mortgage (Plots 126-128)",
+      "plotCount": 3,
+      "page2PrintedTotalSqYards": 1143,
+      "page3SumSqYards": 1144.87,
+      "computedPolygonSumSqYards": 1139.64,
+      "page3VsPage2Delta": 1.87,
+      "computedVsPage2Delta": -3.36
+    },
+    {
+      "block": "Block-8 (Plots 129-134 & Utility)",
+      "plotCount": 6,
+      "page2PrintedTotalSqYards": 1060,
+      "page3SumSqYards": 1060.0,
+      "computedPolygonSumSqYards": 1060.0,
+      "page3VsPage2Delta": 0.0,
+      "computedVsPage2Delta": 0.0
+    },
+    {
+      "block": "Block-9 (Plots 135-148)",
+      "plotCount": 14,
+      "page2PrintedTotalSqYards": 2622,
+      "page3SumSqYards": 2622.2,
+      "computedPolygonSumSqYards": 2622.2,
+      "page3VsPage2Delta": 0.2,
+      "computedVsPage2Delta": 0.2
+    },
+    {
+      "block": "Block-10 (Plots 149-167)",
+      "plotCount": 19,
+      "page2PrintedTotalSqYards": 3702,
+      "page3SumSqYards": 3702.2,
+      "computedPolygonSumSqYards": 3702.2,
+      "page3VsPage2Delta": 0.2,
+      "computedVsPage2Delta": 0.2
+    },
+    {
+      "block": "Block-11 (Plots 168-192)",
+      "plotCount": 25,
+      "page2PrintedTotalSqYards": 4741,
+      "page3SumSqYards": 4774.8,
+      "computedPolygonSumSqYards": 4740.45,
+      "page3VsPage2Delta": 33.8,
+      "computedVsPage2Delta": -0.55
+    },
+    {
+      "block": "Block-12 (Plots 193-202)",
+      "plotCount": 10,
+      "page2PrintedTotalSqYards": 2150,
+      "page3SumSqYards": 2150.61,
+      "computedPolygonSumSqYards": 2150.46,
+      "page3VsPage2Delta": 0.61,
+      "computedVsPage2Delta": 0.46
+    }
+  ],
+  "amenitiesFromBrochurePage4": [
+    "Grand Entrance Arch",
+    "40' Internal BT Road",
+    "Numbering for each plot",
+    "Compound wall for entire site",
+    "Childrens park & Play Area",
+    "Drainage System",
+    "Avenue Plantation",
+    "Transformer & Electricity with street light",
+    "Jogging & Reflexology path",
+    "Water supply to each plot",
+    "100% Vastu & Clear Title",
+    "24x7 Security"
+  ],
+  "marketingOffice": "D.No 11-1-2/6, Kailash Nagar, Vantillu Junction, Near Anna Canteen, Chinagantyada, Gajuwaka Mandalam, Visakhapatnam-530026",
+  "calibrationStatus": "approximate_uncalibrated",
+  "compoundWallIncluded": false,
+  "generatedAt": "2026-12-19T00:19:42.512604+00:00",
+  "plots": [
+    {
+      "plotId": "KNR-001",
+      "plotNumber": 1,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "62'-5\"/84'-5\" x 39'-2\"/36'-5\"",
+      "roadWidthFt": 20,
+      "areaSqYardsPage3": 284.59,
+      "computedAreaSqYards": 284.54,
+      "areaDeltaSqYards": -0.05,
+      "anchorCentroid": [
+        82.851768,
+        17.5721475
+      ],
+      "note": "NE corner resolved via exact two-circle intersection of printed side lengths (36'-5\" & 84'-5\")."
+    },
+    {
+      "plotId": "KNR-002",
+      "plotNumber": 2,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "27' x 42'-3\"/39'-2\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 122.15,
+      "computedAreaSqYards": 122.13,
+      "areaDeltaSqYards": -0.02,
+      "anchorCentroid": [
+        82.8517743,
+        17.5720123
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-003",
+      "plotNumber": 3,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 45'-9\"/42'-3\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 146.7,
+      "computedAreaSqYards": 146.67,
+      "areaDeltaSqYards": -0.03,
+      "anchorCentroid": [
+        82.851779,
+        17.5719338
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-004",
+      "plotNumber": 4,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 49'-3\"/45'-9\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 158.27,
+      "computedAreaSqYards": 158.33,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.851784,
+        17.5718512
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-005",
+      "plotNumber": 5,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 52'-8\"/49'-3\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 169.83,
+      "computedAreaSqYards": 169.86,
+      "areaDeltaSqYards": 0.03,
+      "anchorCentroid": [
+        82.851789,
+        17.5717686
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-006",
+      "plotNumber": 6,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 56'-2\"/52'-8\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 181.4,
+      "computedAreaSqYards": 181.39,
+      "areaDeltaSqYards": -0.01,
+      "anchorCentroid": [
+        82.8517939,
+        17.571686
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-007",
+      "plotNumber": 7,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 59'-7\"/56'-2\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 192.96,
+      "computedAreaSqYards": 192.92,
+      "areaDeltaSqYards": -0.04,
+      "anchorCentroid": [
+        82.8517989,
+        17.5716034
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-008",
+      "plotNumber": 8,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 63'-1\"/59'-7\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 204.53,
+      "computedAreaSqYards": 204.44,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8518039,
+        17.5715208
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-009",
+      "plotNumber": 9,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 66'-7\"/63'-1\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 216.08,
+      "computedAreaSqYards": 216.11,
+      "areaDeltaSqYards": 0.03,
+      "anchorCentroid": [
+        82.8518089,
+        17.5714382
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-010",
+      "plotNumber": 10,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'/56'-7\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 194.31,
+      "computedAreaSqYards": 194.31,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8518282,
+        17.5713556
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-011",
+      "plotNumber": 11,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 63'-6\"/60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 205.88,
+      "computedAreaSqYards": 205.83,
+      "areaDeltaSqYards": -0.05,
+      "anchorCentroid": [
+        82.8518332,
+        17.571273
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-012",
+      "plotNumber": 12,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 63'-11\"/63'-6\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 212.36,
+      "computedAreaSqYards": 212.36,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.851836,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-013",
+      "plotNumber": 13,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "40' x 63'-4\"/63'-11\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 282.82,
+      "computedAreaSqYards": 282.78,
+      "areaDeltaSqYards": -0.04,
+      "anchorCentroid": [
+        82.8518358,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-014",
+      "plotNumber": 14,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "South-West Corner",
+      "dimensionsPage2": "40' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 244.45,
+      "computedAreaSqYards": 244.44,
+      "areaDeltaSqYards": -0.01,
+      "anchorCentroid": [
+        82.8516655,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-015",
+      "plotNumber": 15,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516655,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-016",
+      "plotNumber": 16,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516655,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-017",
+      "plotNumber": 17,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516655,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-018",
+      "plotNumber": 18,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-019",
+      "plotNumber": 19,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-020",
+      "plotNumber": 20,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-021",
+      "plotNumber": 21,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-022",
+      "plotNumber": 22,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5717691
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-023",
+      "plotNumber": 23,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5718517
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-024",
+      "plotNumber": 24,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5719343
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-025",
+      "plotNumber": 25,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "27' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 135.0,
+      "computedAreaSqYards": 135.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5720128
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-026",
+      "plotNumber": 26,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "27' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 135.0,
+      "computedAreaSqYards": 135.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516512,
+        17.5720872
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-027",
+      "plotNumber": 27,
+      "blockId": "Block-1 (Plots 1-27)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "28'-1\"/35'-5\" x 45'/45'-7\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 158.84,
+      "computedAreaSqYards": 158.75,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8516537,
+        17.5721683
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-028",
+      "plotNumber": 28,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "35'-9\"/45'-7\" x 60'/60'-10\"",
+      "roadWidthFt": 20,
+      "areaSqYardsPage3": 271.48,
+      "computedAreaSqYards": 271.11,
+      "areaDeltaSqYards": -0.37,
+      "anchorCentroid": [
+        82.8513891,
+        17.5721145
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-029",
+      "plotNumber": 29,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5720169
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-030",
+      "plotNumber": 30,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5719343
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-031",
+      "plotNumber": 31,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5718517
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-032",
+      "plotNumber": 32,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5717691
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-033",
+      "plotNumber": 33,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-034",
+      "plotNumber": 34,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-035",
+      "plotNumber": 35,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-036",
+      "plotNumber": 36,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-037",
+      "plotNumber": 37,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-038",
+      "plotNumber": 38,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-039",
+      "plotNumber": 39,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-040",
+      "plotNumber": 40,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "40' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 266.78,
+      "computedAreaSqYards": 266.67,
+      "areaDeltaSqYards": -0.11,
+      "anchorCentroid": [
+        82.8513856,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-041",
+      "plotNumber": 41,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "South-West Corner",
+      "dimensionsPage2": "40' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 221.63,
+      "computedAreaSqYards": 222.22,
+      "areaDeltaSqYards": 0.59,
+      "anchorCentroid": [
+        82.8512277,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-042",
+      "plotNumber": 42,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-043",
+      "plotNumber": 43,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-044",
+      "plotNumber": 44,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-045",
+      "plotNumber": 45,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-046",
+      "plotNumber": 46,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-047",
+      "plotNumber": 47,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-048",
+      "plotNumber": 48,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-049",
+      "plotNumber": 49,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5717691
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-050",
+      "plotNumber": 50,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5718517
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-051",
+      "plotNumber": 51,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5719343
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-052",
+      "plotNumber": 52,
+      "blockId": "Block-2 (Plots 28-52)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "57'-9\"/65'-10\" x 50'/50'-8\"",
+      "roadWidthFt": 20,
+      "areaSqYardsPage3": 343.41,
+      "computedAreaSqYards": 343.29,
+      "areaDeltaSqYards": -0.12,
+      "anchorCentroid": [
+        82.8512293,
+        17.5720608
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-053",
+      "plotNumber": 53,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "42'-1\"/51'-4\" x 55'/55'-9\"",
+      "roadWidthFt": 20,
+      "areaSqYardsPage3": 285.43,
+      "computedAreaSqYards": 285.44,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8509647,
+        17.5720402
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-054",
+      "plotNumber": 54,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5719343
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-055",
+      "plotNumber": 55,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5718517
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-056",
+      "plotNumber": 56,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5717691
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-057",
+      "plotNumber": 57,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-058",
+      "plotNumber": 58,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-059",
+      "plotNumber": 59,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-060",
+      "plotNumber": 60,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-061",
+      "plotNumber": 61,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-062",
+      "plotNumber": 62,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-063",
+      "plotNumber": 63,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-064",
+      "plotNumber": 64,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "40' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 244.45,
+      "computedAreaSqYards": 244.44,
+      "areaDeltaSqYards": -0.01,
+      "anchorCentroid": [
+        82.8509621,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-065",
+      "plotNumber": 65,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "South-West Corner",
+      "dimensionsPage2": "40' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.0,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-066",
+      "plotNumber": 66,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-067",
+      "plotNumber": 67,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-068",
+      "plotNumber": 68,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-069",
+      "plotNumber": 69,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-070",
+      "plotNumber": 70,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-071",
+      "plotNumber": 71,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-072",
+      "plotNumber": 72,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-073",
+      "plotNumber": 73,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5717691
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-074",
+      "plotNumber": 74,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5718517
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-075",
+      "plotNumber": 75,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5719343
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-076",
+      "plotNumber": 76,
+      "blockId": "Block-3 (Plots 53-76)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "34'-7\"/42'-1\" x 45'/45'-8\"",
+      "roadWidthFt": 20,
+      "areaSqYardsPage3": 191.69,
+      "computedAreaSqYards": 191.67,
+      "areaDeltaSqYards": -0.02,
+      "anchorCentroid": [
+        82.8508206,
+        17.5720286
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-077",
+      "plotNumber": 77,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "48'-8\"/57'-11\" x 55'/55'-9\"",
+      "roadWidthFt": 20,
+      "areaSqYardsPage3": 325.6,
+      "computedAreaSqYards": 325.67,
+      "areaDeltaSqYards": 0.07,
+      "anchorCentroid": [
+        82.8505624,
+        17.5719666
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-078",
+      "plotNumber": 78,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5718517
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-079",
+      "plotNumber": 79,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5717691
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-080",
+      "plotNumber": 80,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-081",
+      "plotNumber": 81,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-082",
+      "plotNumber": 82,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-083",
+      "plotNumber": 83,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-084",
+      "plotNumber": 84,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-085",
+      "plotNumber": 85,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-086",
+      "plotNumber": 86,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-087",
+      "plotNumber": 87,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "40' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 244.45,
+      "computedAreaSqYards": 244.44,
+      "areaDeltaSqYards": -0.01,
+      "anchorCentroid": [
+        82.8505601,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-088",
+      "plotNumber": 88,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "South-West Corner",
+      "dimensionsPage2": "40' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.0,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-089",
+      "plotNumber": 89,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-090",
+      "plotNumber": 90,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-091",
+      "plotNumber": 91,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-092",
+      "plotNumber": 92,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-093",
+      "plotNumber": 93,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-094",
+      "plotNumber": 94,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-095",
+      "plotNumber": 95,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-096",
+      "plotNumber": 96,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5717691
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-097",
+      "plotNumber": 97,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5718517
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-098",
+      "plotNumber": 98,
+      "blockId": "Block-4 (Plots 77-98)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "41'-2\"/48'-8\" x 45'/45'-8\"",
+      "roadWidthFt": 20,
+      "areaSqYardsPage3": 224.57,
+      "computedAreaSqYards": 224.58,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8504184,
+        17.571955
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-099",
+      "plotNumber": 99,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "39'-2\"/35' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 205.9,
+      "computedAreaSqYards": 206.02,
+      "areaDeltaSqYards": 0.12,
+      "anchorCentroid": [
+        82.850164,
+        17.5717789
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-100",
+      "plotNumber": 100,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.59,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.08,
+      "anchorCentroid": [
+        82.8501653,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-101",
+      "plotNumber": 101,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.59,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.08,
+      "anchorCentroid": [
+        82.8501653,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-102",
+      "plotNumber": 102,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.59,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.08,
+      "anchorCentroid": [
+        82.8501653,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-103",
+      "plotNumber": 103,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.59,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.08,
+      "anchorCentroid": [
+        82.8501653,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-104",
+      "plotNumber": 104,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.59,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.08,
+      "anchorCentroid": [
+        82.8501653,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-105",
+      "plotNumber": 105,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.59,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.08,
+      "anchorCentroid": [
+        82.8501653,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-106",
+      "plotNumber": 106,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.59,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.08,
+      "anchorCentroid": [
+        82.8501653,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-107",
+      "plotNumber": 107,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "40' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 222.23,
+      "computedAreaSqYards": 222.22,
+      "areaDeltaSqYards": -0.01,
+      "anchorCentroid": [
+        82.8501653,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-108",
+      "plotNumber": 108,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "South-West Corner",
+      "dimensionsPage2": "40' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 177.77,
+      "computedAreaSqYards": 177.78,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8500361,
+        17.5710944
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-109",
+      "plotNumber": 109,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 133.27,
+      "computedAreaSqYards": 133.33,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.8500361,
+        17.5711907
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-110",
+      "plotNumber": 110,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 133.27,
+      "computedAreaSqYards": 133.33,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.8500361,
+        17.5712734
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-111",
+      "plotNumber": 111,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 133.27,
+      "computedAreaSqYards": 133.33,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.8500361,
+        17.571356
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-112",
+      "plotNumber": 112,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 133.27,
+      "computedAreaSqYards": 133.33,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.8500361,
+        17.5714386
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-113",
+      "plotNumber": 113,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 133.27,
+      "computedAreaSqYards": 133.33,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.8500361,
+        17.5715212
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-114",
+      "plotNumber": 114,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 133.27,
+      "computedAreaSqYards": 133.33,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.8500361,
+        17.5716038
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-115",
+      "plotNumber": 115,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 133.27,
+      "computedAreaSqYards": 133.33,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.8500361,
+        17.5716865
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-116",
+      "plotNumber": 116,
+      "blockId": "Block-5 Mortgage (Plots 99-116)",
+      "isMortgagePlot": true,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "42'-5\"/39'-2\" x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 181.3,
+      "computedAreaSqYards": 181.3,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8500354,
+        17.571784
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-117",
+      "plotNumber": 117,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "45'-9\"/49'-4\" x 43'-10\"/42'-5\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 227.53,
+      "computedAreaSqYards": 227.94,
+      "areaDeltaSqYards": 0.41,
+      "anchorCentroid": [
+        82.8498012,
+        17.5717929
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-118",
+      "plotNumber": 118,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 44'-10\"/43'-10\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 147.74,
+      "computedAreaSqYards": 147.78,
+      "areaDeltaSqYards": 0.04,
+      "anchorCentroid": [
+        82.8498002,
+        17.5716863
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-119",
+      "plotNumber": 119,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 45'-10\"/44'-10\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.97,
+      "computedAreaSqYards": 151.11,
+      "areaDeltaSqYards": 0.14,
+      "anchorCentroid": [
+        82.8497988,
+        17.5716037
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-120",
+      "plotNumber": 120,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 46'-9\"/45'-10\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 154.21,
+      "computedAreaSqYards": 154.31,
+      "areaDeltaSqYards": 0.1,
+      "anchorCentroid": [
+        82.8497974,
+        17.5715211
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-121",
+      "plotNumber": 121,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 47'-9\"/46'-9\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 157.44,
+      "computedAreaSqYards": 157.5,
+      "areaDeltaSqYards": 0.06,
+      "anchorCentroid": [
+        82.849796,
+        17.5714385
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-122",
+      "plotNumber": 122,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 48'-9\"/47'-9\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 160.68,
+      "computedAreaSqYards": 160.83,
+      "areaDeltaSqYards": 0.15,
+      "anchorCentroid": [
+        82.8497946,
+        17.5713558
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-123",
+      "plotNumber": 123,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 49'-8\"/48'-9\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 163.91,
+      "computedAreaSqYards": 164.03,
+      "areaDeltaSqYards": 0.12,
+      "anchorCentroid": [
+        82.8497932,
+        17.5712732
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-124",
+      "plotNumber": 124,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 50'-8\"/49'-8\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 167.17,
+      "computedAreaSqYards": 167.22,
+      "areaDeltaSqYards": 0.05,
+      "anchorCentroid": [
+        82.8497918,
+        17.5711906
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-125",
+      "plotNumber": 125,
+      "blockId": "Block-6 Mortgage (Plots 117-125)",
+      "isMortgagePlot": true,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "40' x 50'-8\"/52'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 227.99,
+      "computedAreaSqYards": 228.08,
+      "areaDeltaSqYards": 0.09,
+      "anchorCentroid": [
+        82.8497902,
+        17.5710941
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-126",
+      "plotNumber": 126,
+      "blockId": "Block-7 Mortgage (Plots 126-128)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "50' x 53'-3\"/78'-11\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 398.94,
+      "computedAreaSqYards": 398.63,
+      "areaDeltaSqYards": -0.31,
+      "anchorCentroid": [
+        82.8497578,
+        17.5708564
+      ],
+      "note": "West stepped corner matches brochure Page 2 notch (12'-5\")."
+    },
+    {
+      "plotId": "KNR-127",
+      "plotNumber": 127,
+      "blockId": "Block-7 Mortgage (Plots 126-128)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "40' x 78'-11\"/77'-4\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 347.25,
+      "computedAreaSqYards": 347.13,
+      "areaDeltaSqYards": -0.12,
+      "anchorCentroid": [
+        82.8497517,
+        17.5707379
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-128",
+      "plotNumber": 128,
+      "blockId": "Block-7 Mortgage (Plots 126-128)",
+      "isMortgagePlot": true,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "40'-2\"/53'-6\" x 77'-4\"/76'-5\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 398.68,
+      "computedAreaSqYards": 393.88,
+      "areaDeltaSqYards": -4.8,
+      "anchorCentroid": [
+        82.8497488,
+        17.570619
+      ],
+      "note": "SW boundary angle aligned to Page 2 scan and Page 3 area (398.68 sq.yd.)."
+    },
+    {
+      "plotId": "KNR-129",
+      "plotNumber": 129,
+      "blockId": "Block-8 (Plots 129-134 & Utility)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "33' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 146.67,
+      "computedAreaSqYards": 146.67,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8500361,
+        17.5706826
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-130",
+      "plotNumber": 130,
+      "blockId": "Block-8 (Plots 129-134 & Utility)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "33' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 146.67,
+      "computedAreaSqYards": 146.67,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8500361,
+        17.5707735
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-131",
+      "plotNumber": 131,
+      "blockId": "Block-8 (Plots 129-134 & Utility)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "40' x 40'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 177.77,
+      "computedAreaSqYards": 177.78,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8500361,
+        17.570874
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-132",
+      "plotNumber": 132,
+      "blockId": "Block-8 (Plots 129-134 & Utility)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "40' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 222.23,
+      "computedAreaSqYards": 222.22,
+      "areaDeltaSqYards": -0.01,
+      "anchorCentroid": [
+        82.8501653,
+        17.570874
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-133",
+      "plotNumber": 133,
+      "blockId": "Block-8 (Plots 129-134 & Utility)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "33' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8501653,
+        17.5707735
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-134",
+      "plotNumber": 134,
+      "blockId": "Block-8 (Plots 129-134 & Utility)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "33' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8501653,
+        17.5706826
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-135",
+      "plotNumber": 135,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5703205
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-136",
+      "plotNumber": 136,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5704031
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-137",
+      "plotNumber": 137,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5704857
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-138",
+      "plotNumber": 138,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5705683
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-139",
+      "plotNumber": 139,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.570651
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-140",
+      "plotNumber": 140,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.5707336
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-141",
+      "plotNumber": 141,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "56' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 280.0,
+      "computedAreaSqYards": 280.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8504166,
+        17.570852
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-142",
+      "plotNumber": 142,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "56' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 342.22,
+      "computedAreaSqYards": 342.22,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.570852
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-143",
+      "plotNumber": 143,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5707336
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-144",
+      "plotNumber": 144,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.570651
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-145",
+      "plotNumber": 145,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5705683
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-146",
+      "plotNumber": 146,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5704857
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-147",
+      "plotNumber": 147,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5704031
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-148",
+      "plotNumber": 148,
+      "blockId": "Block-9 (Plots 135-148)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8505601,
+        17.5703205
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-149",
+      "plotNumber": 149,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5703205
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-150",
+      "plotNumber": 150,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5704031
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-151",
+      "plotNumber": 151,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5704857
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-152",
+      "plotNumber": 152,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5705683
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-153",
+      "plotNumber": 153,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.570651
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-154",
+      "plotNumber": 154,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 150.0,
+      "computedAreaSqYards": 150.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.5707336
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-155",
+      "plotNumber": 155,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "56' x 45'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 280.0,
+      "computedAreaSqYards": 280.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8508185,
+        17.570852
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-156",
+      "plotNumber": 156,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "56' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 342.22,
+      "computedAreaSqYards": 342.22,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.570852
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-157",
+      "plotNumber": 157,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5707336
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-158",
+      "plotNumber": 158,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.570651
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-159",
+      "plotNumber": 159,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5705683
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-160",
+      "plotNumber": 160,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5704857
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-161",
+      "plotNumber": 161,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5704031
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-162",
+      "plotNumber": 162,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509621,
+        17.5703205
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-163",
+      "plotNumber": 163,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 199.91,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": 0.09,
+      "anchorCentroid": [
+        82.8509549,
+        17.5702379
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-164",
+      "plotNumber": 164,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "33' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 220.0,
+      "computedAreaSqYards": 220.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509549,
+        17.5701511
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-165",
+      "plotNumber": 165,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "33' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 220.0,
+      "computedAreaSqYards": 220.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509549,
+        17.5700602
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-166",
+      "plotNumber": 166,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "33' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 220.0,
+      "computedAreaSqYards": 220.0,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8509549,
+        17.5699693
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-167",
+      "plotNumber": 167,
+      "blockId": "Block-10 (Plots 149-167)",
+      "isMortgagePlot": false,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "33' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 220.09,
+      "computedAreaSqYards": 220.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8509549,
+        17.5698785
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-168",
+      "plotNumber": 168,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "South-West Corner",
+      "dimensionsPage2": "34'-5\"/24'-10\" x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 164.58,
+      "computedAreaSqYards": 164.58,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8512238,
+        17.5698855
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-169",
+      "plotNumber": 169,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "28' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 155.56,
+      "areaDeltaSqYards": -11.1,
+      "anchorCentroid": [
+        82.8512277,
+        17.5699652
+      ],
+      "note": "Source discrepancy preserved: Page 2 plan labels 28' x 50' (155.56 sq.yd., matching block total 4741 sq.yd. & Road-3 alignment); Page 3 plotwise statement prints 166.66 sq.yd."
+    },
+    {
+      "plotId": "KNR-170",
+      "plotNumber": 170,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "28' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 155.56,
+      "areaDeltaSqYards": -11.1,
+      "anchorCentroid": [
+        82.8512277,
+        17.5700423
+      ],
+      "note": "Source discrepancy preserved: Page 2 plan labels 28' x 50' (155.56 sq.yd., matching block total 4741 sq.yd. & Road-3 alignment); Page 3 plotwise statement prints 166.66 sq.yd."
+    },
+    {
+      "plotId": "KNR-171",
+      "plotNumber": 171,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "28' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 155.56,
+      "areaDeltaSqYards": -11.1,
+      "anchorCentroid": [
+        82.8512277,
+        17.5701194
+      ],
+      "note": "Source discrepancy preserved: Page 2 plan labels 28' x 50' (155.56 sq.yd., matching block total 4741 sq.yd. & Road-3 alignment); Page 3 plotwise statement prints 166.66 sq.yd."
+    },
+    {
+      "plotId": "KNR-172",
+      "plotNumber": 172,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5701993
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-173",
+      "plotNumber": 173,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5702819
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-174",
+      "plotNumber": 174,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5703645
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-175",
+      "plotNumber": 175,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5704472
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-176",
+      "plotNumber": 176,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5705298
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-177",
+      "plotNumber": 177,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5706124
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-178",
+      "plotNumber": 178,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.570695
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-179",
+      "plotNumber": 179,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 166.66,
+      "computedAreaSqYards": 166.67,
+      "areaDeltaSqYards": 0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.5707776
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-180",
+      "plotNumber": 180,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "40' x 50'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 222.23,
+      "computedAreaSqYards": 222.22,
+      "areaDeltaSqYards": -0.01,
+      "anchorCentroid": [
+        82.8512277,
+        17.570874
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-181",
+      "plotNumber": 181,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "40' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 266.78,
+      "computedAreaSqYards": 266.67,
+      "areaDeltaSqYards": -0.11,
+      "anchorCentroid": [
+        82.8513856,
+        17.570874
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-182",
+      "plotNumber": 182,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5707776
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-183",
+      "plotNumber": 183,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.570695
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-184",
+      "plotNumber": 184,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5706124
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-185",
+      "plotNumber": 185,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5705298
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-186",
+      "plotNumber": 186,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5704472
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-187",
+      "plotNumber": 187,
+      "blockId": "Block-11 (Plots 168-192)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5703645
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-188",
+      "plotNumber": 188,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5702819
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-189",
+      "plotNumber": 189,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5701993
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-190",
+      "plotNumber": 190,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5701167
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-191",
+      "plotNumber": 191,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 200.09,
+      "computedAreaSqYards": 200.0,
+      "areaDeltaSqYards": -0.09,
+      "anchorCentroid": [
+        82.8513856,
+        17.5700341
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-192",
+      "plotNumber": 192,
+      "blockId": "Block-11M Mortgage (Plots 168-173 & 188-192)",
+      "isMortgagePlot": true,
+      "facing": "South-East Corner",
+      "dimensionsPage2": "48'-10\"/37'-3\" x 60'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 287.05,
+      "computedAreaSqYards": 286.94,
+      "areaDeltaSqYards": -0.11,
+      "anchorCentroid": [
+        82.8513817,
+        17.5699331
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-193",
+      "plotNumber": 193,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516655,
+        17.5705133
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-194",
+      "plotNumber": 194,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516655,
+        17.5705959
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-195",
+      "plotNumber": 195,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516655,
+        17.5706785
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-196",
+      "plotNumber": 196,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "West",
+      "dimensionsPage2": "30' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 183.33,
+      "computedAreaSqYards": 183.33,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516655,
+        17.5707611
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-197",
+      "plotNumber": 197,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "North-West Corner",
+      "dimensionsPage2": "46' x 55'",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 281.11,
+      "computedAreaSqYards": 281.11,
+      "areaDeltaSqYards": 0.0,
+      "anchorCentroid": [
+        82.8516655,
+        17.5708658
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-198",
+      "plotNumber": 198,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "North-East Corner",
+      "dimensionsPage2": "46' x 62'-9\"/62'-2\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 319.2,
+      "computedAreaSqYards": 319.23,
+      "areaDeltaSqYards": 0.03,
+      "anchorCentroid": [
+        82.8518342,
+        17.5708659
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-199",
+      "plotNumber": 199,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 62'-2\"/61'-8\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 206.37,
+      "computedAreaSqYards": 206.39,
+      "areaDeltaSqYards": 0.02,
+      "anchorCentroid": [
+        82.8518334,
+        17.5707612
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-200",
+      "plotNumber": 200,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 61'-8\"/61'-3\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 204.96,
+      "computedAreaSqYards": 204.86,
+      "areaDeltaSqYards": -0.1,
+      "anchorCentroid": [
+        82.8518327,
+        17.5706785
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-201",
+      "plotNumber": 201,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 61'-3\"/60'-10\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 203.54,
+      "computedAreaSqYards": 203.47,
+      "areaDeltaSqYards": -0.07,
+      "anchorCentroid": [
+        82.8518321,
+        17.5705959
+      ],
+      "note": null
+    },
+    {
+      "plotId": "KNR-202",
+      "plotNumber": 202,
+      "blockId": "Block-12 (Plots 193-202)",
+      "isMortgagePlot": false,
+      "facing": "East",
+      "dimensionsPage2": "30' x 60'-10\"/60'-5\"",
+      "roadWidthFt": 40,
+      "areaSqYardsPage3": 202.11,
+      "computedAreaSqYards": 202.08,
+      "areaDeltaSqYards": -0.03,
+      "anchorCentroid": [
+        82.8518315,
+        17.5705133
+      ],
+      "note": null
+    }
+  ]
+}

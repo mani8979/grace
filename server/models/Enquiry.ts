@@ -21,6 +21,10 @@ export interface IEnquiry extends Document {
   preferredPlotSize: string;
   areaOfInterest: string;
   experience: string;
+  joinMode?: 'Individual' | 'Team' | '';
+  teamName?: string;
+  teamSize?: string;
+  preferredCadre?: string;
   message: string;
   enquiryDate: Date;
   status: EnquiryStatus;
@@ -37,10 +41,14 @@ const EnquirySchema = new Schema<IEnquiry>(
     phone: { type: String, required: true, trim: true, maxlength: 24 },
     email: {
       type: String,
-      required: true,
+      required: false,
+      default: '',
       trim: true,
       lowercase: true,
-      match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+      validate: {
+        validator: (v: string) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+        message: 'Invalid email address.',
+      },
     },
     interestedPropertyId: {
       type: Schema.Types.ObjectId,
@@ -66,6 +74,10 @@ const EnquirySchema = new Schema<IEnquiry>(
     preferredPlotSize: { type: String, trim: true, default: '' },
     areaOfInterest: { type: String, trim: true, default: '' },
     experience: { type: String, trim: true, default: '' },
+    joinMode: { type: String, enum: ['Individual', 'Team', ''], default: '' },
+    teamName: { type: String, trim: true, default: '' },
+    teamSize: { type: String, trim: true, default: '' },
+    preferredCadre: { type: String, trim: true, default: '' },
     message: { type: String, required: true, trim: true, minlength: 4, maxlength: 2500 },
     enquiryDate: { type: Date, default: () => new Date(), index: true },
     status: {

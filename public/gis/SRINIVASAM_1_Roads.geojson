@@ -1,0 +1,1116 @@
+{
+  "type": "FeatureCollection",
+  "name": "Sreedeni's SRINIVASAM-1 - Internal & Existing Roads",
+  "bbox": [
+    -0.00114132,
+    -0.00084074,
+    0.00181853,
+    0.00084074
+  ],
+  "metadata": {
+    "projectName": "Sreedeni's SRINIVASAM-1",
+    "developer": "Grace SRK Builders & Developers",
+    "layoutPartner": "SDB Sree Devi Builders",
+    "approvals": {
+      "vmrda": "VMRDA Approved (Number not printed on brochure)",
+      "apRera": "AP RERA Approved (Number not printed on brochure)"
+    },
+    "location": {
+      "village": "Akkivaram",
+      "mandal": "Denkada",
+      "district": "Vizianagaram",
+      "state": "Andhra Pradesh",
+      "brochureSubtitle": "@Akkivaram, Bhogapuram",
+      "surveyNumbers": [
+        "38/P",
+        "42/P",
+        "43/P"
+      ],
+      "adjoiningSurveyNumbers": [
+        "S.No:37 (Ref 11)",
+        "S.No:38",
+        "S.No:42 (Ref 10)",
+        "S.No:43 (Ref 11, 13)",
+        "S.No:49 (Ref 12)"
+      ],
+      "totalExtentAcres": 6.5
+    },
+    "sourceDocuments": [
+      "File Scan12-18-2026 12.14.pdf (Page 1 branding, Page 2 main layout, Page 3 north compass + road connections + highlights, Page 4 location map & highlights)"
+    ],
+    "coordinateSystem": "Local Metric Reconstructed Geometry centered at (0, 0) in synthetic local degrees (properties.localMetricXZ_m stores exact meters); separate satellite control points in SRINIVASAM_1_Control_Points.json.",
+    "crs": "Local-Metric / Synthetic-NearZero-CRS84 (Uncalibrated)",
+    "isCalibrated": false,
+    "geometryAccuracy": "approximate_uncalibrated",
+    "noteOnGPS": "No surveyed GPS coordinates exist in the brochure. Coordinates in GeoJSON are reconstructed purely in local metric frame without fabricating real-world longitude/latitude.",
+    "compassConvention": "Page 3 North arrow points straight up (+Y = North, +X = East; bearingDeg = 0). Local metric storage uses [x=East_m, z=-North_m].",
+    "totalPlots": 78,
+    "utilityParcels": 1,
+    "mortgagePlotNumbers": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "netPlottedAreaSqYardsPrinted": 16569.89,
+    "netPlottedAreaSqYardsComputed": 16564.4,
+    "projectHighlightsFromPage3": [
+      "100% Vaastu Compliant",
+      "Clear Title & Bank Loan Facility Available",
+      "Beautiful Entrance Gate with Arch",
+      "40 & 30 Ft. Internal BT Roads",
+      "Avenue Plantation",
+      "All-Around Compound Wall",
+      "Footpath with KERB Stones",
+      "Water Harvesting",
+      "Elegant Street Lights & Electricity",
+      "UGD & Underground Water Supply",
+      "Children's Park"
+    ],
+    "locationHighlightsFromPage4": [
+      "Ready to Construction",
+      "Direct access to NH-16 (AH-45) (Chennai - Kolkata National Highway)",
+      "Just 10 minutes drive to Bhogapuram International Airport",
+      "Close to IT SEZ in Gambhiram, Rushikonda IT SEZ, and upcoming Knowledge City & Google AI Data Centre",
+      "Close Proximity to VZM RTC Complex and Railway Station",
+      "Short drive to Beach",
+      "Very Near to Coastal Corridor and APIIC Industrial Park",
+      "Near Avanthi, Maharaja, LENDI, Raghu Engineering College, Oakridge School & many more"
+    ],
+    "generatedAt": "2026-12-19T01:06:42.983710+00:00"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "SS1-RD-01",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_12m_road",
+        "name": "Proposed 12m Road (East-West Spine)",
+        "surface": "blacktop",
+        "roadWidthFt": 40,
+        "orientation": "horizontal",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            -127.0513,
+            20.2692
+          ],
+          [
+            113.6401,
+            20.2692
+          ],
+          [
+            113.6401,
+            8.0772
+          ],
+          [
+            -127.0513,
+            8.0772
+          ],
+          [
+            -127.0513,
+            20.2692
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.00114132,
+              -0.00018331
+            ],
+            [
+              0.00102085,
+              -0.00018331
+            ],
+            [
+              0.00102085,
+              -7.305e-05
+            ],
+            [
+              -0.00114132,
+              -7.305e-05
+            ],
+            [
+              -0.00114132,
+              -0.00018331
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-02",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_12m_road",
+        "name": "Proposed 12m Road (North-South Approach)",
+        "surface": "blacktop",
+        "roadWidthFt": 40,
+        "orientation": "vertical",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            101.4481,
+            8.0772
+          ],
+          [
+            113.6401,
+            8.0772
+          ],
+          [
+            113.6401,
+            -18.5136
+          ],
+          [
+            101.4481,
+            -20.4978
+          ],
+          [
+            101.4481,
+            8.0772
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.00091132,
+              -7.305e-05
+            ],
+            [
+              0.00102085,
+              -7.305e-05
+            ],
+            [
+              0.00102085,
+              0.00016743
+            ],
+            [
+              0.00091132,
+              0.00018538
+            ],
+            [
+              0.00091132,
+              -7.305e-05
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-03",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_approach_road",
+        "name": "Proposed 40' Wide Approach Road",
+        "surface": "blacktop",
+        "roadWidthFt": 40,
+        "orientation": "vertical",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            101.4481,
+            -20.4978
+          ],
+          [
+            113.6401,
+            -18.5136
+          ],
+          [
+            119.5319,
+            -32.4612
+          ],
+          [
+            107.3399,
+            -34.29
+          ],
+          [
+            101.4481,
+            -20.4978
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.00091132,
+              0.00018538
+            ],
+            [
+              0.00102085,
+              0.00016743
+            ],
+            [
+              0.00107377,
+              0.00029357
+            ],
+            [
+              0.00096425,
+              0.00031011
+            ],
+            [
+              0.00091132,
+              0.00018538
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-04",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_9m_road",
+        "name": "Proposed 9m Road - West (East of Plots 75-78)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "orientation": "vertical",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            -101.7529,
+            8.0772
+          ],
+          [
+            -92.6089,
+            8.0772
+          ],
+          [
+            -92.6089,
+            -92.6592
+          ],
+          [
+            -101.7529,
+            -92.964
+          ],
+          [
+            -101.7529,
+            8.0772
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.00091406,
+              -7.305e-05
+            ],
+            [
+              -0.00083192,
+              -7.305e-05
+            ],
+            [
+              -0.00083192,
+              0.00083798
+            ],
+            [
+              -0.00091406,
+              0.00084074
+            ],
+            [
+              -0.00091406,
+              -7.305e-05
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-05",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_9m_road",
+        "name": "Proposed 9m Road - Central (Between Plots 55-64 and 45-54)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "orientation": "vertical",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            -62.1289,
+            8.0772
+          ],
+          [
+            -52.9849,
+            8.0772
+          ],
+          [
+            -52.9849,
+            -90.9828
+          ],
+          [
+            -62.1289,
+            -92.1258
+          ],
+          [
+            -62.1289,
+            8.0772
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.00055811,
+              -7.305e-05
+            ],
+            [
+              -0.00047597,
+              -7.305e-05
+            ],
+            [
+              -0.00047597,
+              0.00082282
+            ],
+            [
+              -0.00055811,
+              0.00083316
+            ],
+            [
+              -0.00055811,
+              -7.305e-05
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-06",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_9m_road",
+        "name": "Proposed 9m Road - East North (East of Plots 35-44)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "orientation": "vertical",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            -22.5049,
+            8.0772
+          ],
+          [
+            -13.3609,
+            8.0772
+          ],
+          [
+            -13.3609,
+            -86.7156
+          ],
+          [
+            -22.5049,
+            -87.249
+          ],
+          [
+            -22.5049,
+            8.0772
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.00020216,
+              -7.305e-05
+            ],
+            [
+              -0.00012002,
+              -7.305e-05
+            ],
+            [
+              -0.00012002,
+              0.00078423
+            ],
+            [
+              -0.00020216,
+              0.00078905
+            ],
+            [
+              -0.00020216,
+              -7.305e-05
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-07",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_9m_road",
+        "name": "Proposed 9m Road - East South (West of Plots 28-34)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "orientation": "vertical",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            -22.5049,
+            87.4776
+          ],
+          [
+            -13.3609,
+            88.5444
+          ],
+          [
+            -13.3609,
+            20.2692
+          ],
+          [
+            -22.5049,
+            20.2692
+          ],
+          [
+            -22.5049,
+            87.4776
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.00020216,
+              -0.00079112
+            ],
+            [
+              -0.00012002,
+              -0.00080077
+            ],
+            [
+              -0.00012002,
+              -0.00018331
+            ],
+            [
+              -0.00020216,
+              -0.00018331
+            ],
+            [
+              -0.00020216,
+              -0.00079112
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-08",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_9m_road",
+        "name": "Proposed 9m Road - Between Plots 22-27 and Mortgage Block",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "orientation": "vertical",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            17.1191,
+            92.964
+          ],
+          [
+            26.2631,
+            92.964
+          ],
+          [
+            26.2631,
+            20.2692
+          ],
+          [
+            17.1191,
+            20.2692
+          ],
+          [
+            17.1191,
+            92.964
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.00015378,
+              -0.00084074
+            ],
+            [
+              0.00023593,
+              -0.00084074
+            ],
+            [
+              0.00023593,
+              -0.00018331
+            ],
+            [
+              0.00015378,
+              -0.00018331
+            ],
+            [
+              0.00015378,
+              -0.00084074
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-09",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_9m_road",
+        "name": "Prop 9m Road (Between Mortgage Block and Plots 9-11)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "orientation": "vertical",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            56.7431,
+            50.2158
+          ],
+          [
+            65.8871,
+            50.2158
+          ],
+          [
+            65.8871,
+            20.2692
+          ],
+          [
+            56.7431,
+            20.2692
+          ],
+          [
+            56.7431,
+            50.2158
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.00050973,
+              -0.00045413
+            ],
+            [
+              0.00059187,
+              -0.00045413
+            ],
+            [
+              0.00059187,
+              -0.00018331
+            ],
+            [
+              0.00050973,
+              -0.00018331
+            ],
+            [
+              0.00050973,
+              -0.00045413
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-RD-10",
+      "properties": {
+        "featureType": "road",
+        "roadCategory": "proposed_9m_road",
+        "name": "Proposed 9m Road - South (Below Plots 19-21)",
+        "surface": "blacktop",
+        "roadWidthFt": 30,
+        "orientation": "horizontal",
+        "isExternal": false,
+        "localMetricXZ_m": [
+          [
+            26.2631,
+            92.964
+          ],
+          [
+            56.7431,
+            92.964
+          ],
+          [
+            56.7431,
+            83.5762
+          ],
+          [
+            26.2631,
+            83.5762
+          ],
+          [
+            26.2631,
+            92.964
+          ]
+        ],
+        "geometrySource": "brochure_pages2_3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.00023593,
+              -0.00084074
+            ],
+            [
+              0.00050973,
+              -0.00084074
+            ],
+            [
+              0.00050973,
+              -0.00075584
+            ],
+            [
+              0.00023593,
+              -0.00075584
+            ],
+            [
+              0.00023593,
+              -0.00084074
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-01",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 12m Road (East-West Spine)",
+        "roadWidthFt": 40,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -0.00114132,
+            -0.00012818
+          ],
+          [
+            0.00102085,
+            -0.00012818
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-02",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 12m Road (North-South Approach)",
+        "roadWidthFt": 40,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0.00096609,
+            -7.305e-05
+          ],
+          [
+            0.00096609,
+            0.00017642
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-03",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 40' Wide Approach Road",
+        "roadWidthFt": 40,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0.00096609,
+            0.00017642
+          ],
+          [
+            0.00101901,
+            0.00030184
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-04",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 9m Road - West (East of Plots 75-78)",
+        "roadWidthFt": 30,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -0.00087299,
+            -7.305e-05
+          ],
+          [
+            -0.00087299,
+            0.00083936
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-05",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 9m Road - Central (Between Plots 55-64 and 45-54)",
+        "roadWidthFt": 30,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -0.00051704,
+            -7.305e-05
+          ],
+          [
+            -0.00051704,
+            0.000828
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-06",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 9m Road - East North (East of Plots 35-44)",
+        "roadWidthFt": 30,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -0.00016109,
+            -7.305e-05
+          ],
+          [
+            -0.00016109,
+            0.00078665
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-07",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 9m Road - East South (West of Plots 28-34)",
+        "roadWidthFt": 30,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -0.00016109,
+            -0.00079594
+          ],
+          [
+            -0.00016109,
+            -0.00018331
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-08",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 9m Road - Between Plots 22-27 and Mortgage Block",
+        "roadWidthFt": 30,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0.00019485,
+            -0.00084074
+          ],
+          [
+            0.00019485,
+            -0.00018331
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-09",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Prop 9m Road (Between Mortgage Block and Plots 9-11)",
+        "roadWidthFt": 30,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0.0005508,
+            -0.00045413
+          ],
+          [
+            0.0005508,
+            -0.00018331
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-CL-10",
+      "properties": {
+        "featureType": "road_centerline",
+        "name": "Proposed 9m Road - South (Below Plots 19-21)",
+        "roadWidthFt": 30,
+        "isExternal": false,
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            0.00023593,
+            -0.00079829
+          ],
+          [
+            0.00050973,
+            -0.00079829
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-EXT-RD-01",
+      "properties": {
+        "featureType": "external_road",
+        "roadCategory": "existing_cc_road",
+        "name": "Existing CC Road",
+        "surface": "cc_road",
+        "roadWidthFt": 30,
+        "orientation": "horizontal",
+        "isExternal": true,
+        "localMetricXZ_m": [
+          [
+            84.1751,
+            -28.194
+          ],
+          [
+            186.2831,
+            -19.9644
+          ],
+          [
+            186.2831,
+            -29.1084
+          ],
+          [
+            84.1751,
+            -37.338
+          ],
+          [
+            84.1751,
+            -28.194
+          ]
+        ],
+        "geometrySource": "brochure_page3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.00075616,
+              0.00025498
+            ],
+            [
+              0.00167341,
+              0.00018055
+            ],
+            [
+              0.00167341,
+              0.00026325
+            ],
+            [
+              0.00075616,
+              0.00033767
+            ],
+            [
+              0.00075616,
+              0.00025498
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-EXT-RD-02",
+      "properties": {
+        "featureType": "external_road",
+        "roadCategory": "existing_village_road",
+        "name": "Existing 40' Wide Village Road (To Belam Village / To NH-16)",
+        "surface": "village_road",
+        "roadWidthFt": 40,
+        "orientation": "vertical",
+        "isExternal": true,
+        "localMetricXZ_m": [
+          [
+            181.1015,
+            38.5572
+          ],
+          [
+            190.8551,
+            88.8492
+          ],
+          [
+            202.4375,
+            87.3252
+          ],
+          [
+            193.2935,
+            38.5572
+          ],
+          [
+            197.5607,
+            -68.1228
+          ],
+          [
+            185.3687,
+            -68.1228
+          ],
+          [
+            181.1015,
+            38.5572
+          ]
+        ],
+        "geometrySource": "brochure_page3_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.00162686,
+              -0.0003487
+            ],
+            [
+              0.00171448,
+              -0.00080352
+            ],
+            [
+              0.00181853,
+              -0.00078974
+            ],
+            [
+              0.00173639,
+              -0.0003487
+            ],
+            [
+              0.00177472,
+              0.00061608
+            ],
+            [
+              0.0016652,
+              0.00061608
+            ],
+            [
+              0.00162686,
+              -0.0003487
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

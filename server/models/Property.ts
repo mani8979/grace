@@ -104,7 +104,7 @@ export interface IProperty extends Document {
   gallery: IPropertyGalleryItem[];
   beforeAfterComparisons: IPropertyBeforeAfterItem[];
   amenities: string[];
-  amenityItems?: { label: string; icon: string }[];
+  amenityItems?: { label: string; icon: string; imageUrl?: string }[];
   infrastructureDetails: IPropertyInfrastructure[];
   approvalDetails: {
     authority: string;
@@ -283,6 +283,7 @@ const PropertySchema = new Schema<IProperty>(
       {
         label: { type: String, required: true, trim: true },
         icon: { type: String, trim: true, default: 'auto' },
+        imageUrl: { type: String, trim: true, default: '' },
       },
     ],
     infrastructureDetails: [

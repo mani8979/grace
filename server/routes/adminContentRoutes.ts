@@ -592,6 +592,36 @@ router.put(
               }))
               .filter((tr) => tr.title && tr.summary)
           : current.join.tracks,
+        commissionSubheading:
+          j.commissionSubheading !== undefined
+            ? String(j.commissionSubheading).trim() || current.join.commissionSubheading
+            : current.join.commissionSubheading,
+        commissionHeading:
+          j.commissionHeading !== undefined
+            ? String(j.commissionHeading).trim() || current.join.commissionHeading
+            : current.join.commissionHeading,
+        commissionStepsConfigured:
+          j.commissionStepsConfigured !== undefined || Array.isArray(j.commissionSteps)
+            ? true
+            : current.join.commissionStepsConfigured,
+        commissionSteps: Array.isArray(j.commissionSteps)
+          ? (j.commissionSteps as Record<string, unknown>[])
+              .map((st, idx) => ({
+                id: String(st?.id || `cadre-${Date.now()}-${idx}`).trim(),
+                sNo: String(st?.sNo ?? idx + 1).trim(),
+                cadre: String(st?.cadre || '').trim(),
+                employees: Array.isArray(st?.employees)
+                  ? (st.employees as Record<string, unknown>[])
+                      .map((emp, eIdx) => ({
+                        id: String(emp?.id || `emp-${Date.now()}-${idx}-${eIdx}`).trim(),
+                        sNo: String(emp?.sNo ?? eIdx + 1).trim(),
+                        name: String(emp?.name || '').trim(),
+                      }))
+                      .filter((emp) => emp.name)
+                  : [],
+              }))
+              .filter((st) => st.cadre)
+          : current.join.commissionSteps,
       };
     }
 
@@ -696,6 +726,399 @@ router.put(
         settings.toObject() as unknown as Partial<WebsiteSettingsShape>
       ),
       message: 'Website content and settings updated.',
+    });
+  })
+);
+
+// ================= JOIN COMMISSION STRUCTURE & EMPLOYEE DIRECTORY CRUD =================
+
+async function getHydratedSettingsDoc() {
+  let doc = await WebsiteSettings.findOne({ key: 'main' });
+  if (!doc) {
+    doc = new WebsiteSettings({ key: 'main' });
+  }
+  const merged = mergeWebsiteSettings(
+    doc.toObject() as unknown as Partial<WebsiteSettingsShape>
+  );
+  return { doc, merged };
+}
+
+router.get(
+  '/join-commission',
+  asyncHandler(async (_req, res) => {
+    const { merged } = await getHydratedSettingsDoc();
+    res.json({
+      commissionSubheading: merged.join.commissionSubheading,
+      commissionHeading: merged.join.commissionHeading,
+      commissionSteps: merged.join.commissionSteps,
+    });
+  })
+);
+
+router.put(
+  '/join-commission/headings',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { doc, merged } = await getHydratedSettingsDoc();
+    const subheading = String(req.body?.commissionSubheading ?? '').trim();
+    const heading = String(req.body?.commissionHeading ?? '').trim();
+
+    doc.join = {
+      ...merged.join,
+      commissionSubheading: subheading || merged.join.commissionSubheading,
+      commissionHeading: heading || merged.join.commissionHeading,
+      commissionStepsConfigured: true,
+    };
+    doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
+    await doc.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'WebsiteSettings',
+      recordId: doc._id,
+      recordLabel: 'Commission Structure Headings',
+      summary: `${req.admin!.name} updated Join Commission Structure titles`,
+    });
+
+    const next = mergeWebsiteSettings(doc.toObject() as unknown as Partial<WebsiteSettingsShape>);
+    res.json({
+      commissionSubheading: next.join.commissionSubheading,
+      commissionHeading: next.join.commissionHeading,
+      commissionSteps: next.join.commissionSteps,
+      settings: next,
+      message: 'Commission Structure headings updated.',
+    });
+  })
+);
+
+router.post(
+  '/join-commission/steps',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { doc, merged } = await getHydratedSettingsDoc();
+    const cadre = String(req.body?.cadre || '').trim();
+    const sNo = String(req.body?.sNo ?? merged.join.commissionSteps.length + 1).trim();
+    if (!cadre) {
+      res.status(400).json({ error: 'Cadre name is required.' });
+      return;
+    }
+
+    const employees = Array.isArray(req.body?.employees)
+      ? (req.body.employees as Record<string, unknown>[])
+          .map((emp, idx) => ({
+            id: String(emp?.id || `emp-${Date.now()}-${idx}`).trim(),
+            sNo: String(emp?.sNo ?? idx + 1).trim(),
+            name: String(emp?.name || '').trim(),
+          }))
+          .filter((emp) => emp.name)
+      : [];
+
+    const newStep = {
+      id: `cadre-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      sNo: sNo || String(merged.join.commissionSteps.length + 1),
+      cadre,
+      employees,
+    };
+
+    doc.join = {
+      ...merged.join,
+      commissionStepsConfigured: true,
+      commissionSteps: [...merged.join.commissionSteps, newStep],
+    };
+    doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
+    await doc.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'CREATE',
+      collectionName: 'WebsiteSettings',
+      recordId: doc._id,
+      recordLabel: newStep.cadre,
+      summary: `Added commission cadre step "${newStep.cadre}" (S.No ${newStep.sNo})`,
+    });
+
+    const next = mergeWebsiteSettings(doc.toObject() as unknown as Partial<WebsiteSettingsShape>);
+    res.status(201).json({
+      step: newStep,
+      commissionSteps: next.join.commissionSteps,
+      settings: next,
+      message: `Added cadre "${newStep.cadre}".`,
+    });
+  })
+);
+
+router.put(
+  '/join-commission/steps/:stepId',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { doc, merged } = await getHydratedSettingsDoc();
+    const stepId = String(req.params.stepId || '').trim();
+    const steps = [...merged.join.commissionSteps];
+    const idx = steps.findIndex((s) => s.id === stepId);
+    if (idx < 0) {
+      res.status(404).json({ error: 'Commission cadre step not found.' });
+      return;
+    }
+
+    const direction = req.body?.direction;
+    if (direction === 'up' || direction === 'down') {
+      const target = direction === 'up' ? idx - 1 : idx + 1;
+      if (target >= 0 && target < steps.length) {
+        [steps[idx], steps[target]] = [steps[target], steps[idx]];
+      }
+    } else {
+      const nextCadre =
+        req.body?.cadre !== undefined ? String(req.body.cadre).trim() : steps[idx].cadre;
+      if (!nextCadre) {
+        res.status(400).json({ error: 'Cadre name cannot be empty.' });
+        return;
+      }
+      const nextSNo =
+        req.body?.sNo !== undefined ? String(req.body.sNo).trim() : steps[idx].sNo;
+      const nextEmployees = Array.isArray(req.body?.employees)
+        ? (req.body.employees as Record<string, unknown>[])
+            .map((emp, eIdx) => ({
+              id: String(emp?.id || `emp-${Date.now()}-${eIdx}`).trim(),
+              sNo: String(emp?.sNo ?? eIdx + 1).trim(),
+              name: String(emp?.name || '').trim(),
+            }))
+            .filter((emp) => emp.name)
+        : steps[idx].employees;
+      steps[idx] = {
+        ...steps[idx],
+        sNo: nextSNo || steps[idx].sNo,
+        cadre: nextCadre,
+        employees: nextEmployees,
+      };
+    }
+
+    doc.join = {
+      ...merged.join,
+      commissionStepsConfigured: true,
+      commissionSteps: steps,
+    };
+    doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
+    await doc.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'WebsiteSettings',
+      recordId: doc._id,
+      recordLabel: steps[idx]?.cadre || stepId,
+      summary: `Updated commission cadre step "${steps[idx]?.cadre || stepId}"`,
+    });
+
+    const next = mergeWebsiteSettings(doc.toObject() as unknown as Partial<WebsiteSettingsShape>);
+    res.json({
+      commissionSteps: next.join.commissionSteps,
+      settings: next,
+      message: 'Commission cadre step updated.',
+    });
+  })
+);
+
+router.delete(
+  '/join-commission/steps/:stepId',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { doc, merged } = await getHydratedSettingsDoc();
+    const stepId = String(req.params.stepId || '').trim();
+    const existing = merged.join.commissionSteps.find((s) => s.id === stepId);
+    if (!existing) {
+      res.status(404).json({ error: 'Commission cadre step not found.' });
+      return;
+    }
+
+    const remaining = merged.join.commissionSteps.filter((s) => s.id !== stepId);
+    doc.join = {
+      ...merged.join,
+      commissionStepsConfigured: true,
+      commissionSteps: remaining,
+    };
+    doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
+    await doc.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'DELETE',
+      collectionName: 'WebsiteSettings',
+      recordId: doc._id,
+      recordLabel: existing.cadre,
+      summary: `Deleted commission cadre step "${existing.cadre}"`,
+    });
+
+    const next = mergeWebsiteSettings(doc.toObject() as unknown as Partial<WebsiteSettingsShape>);
+    res.json({
+      commissionSteps: next.join.commissionSteps,
+      settings: next,
+      message: `Removed cadre "${existing.cadre}".`,
+    });
+  })
+);
+
+router.post(
+  '/join-commission/steps/:stepId/employees',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { doc, merged } = await getHydratedSettingsDoc();
+    const stepId = String(req.params.stepId || '').trim();
+    const steps = [...merged.join.commissionSteps];
+    const idx = steps.findIndex((s) => s.id === stepId);
+    if (idx < 0) {
+      res.status(404).json({ error: 'Commission cadre step not found.' });
+      return;
+    }
+
+    const name = String(req.body?.name || '').trim();
+    const sNo = String(req.body?.sNo ?? steps[idx].employees.length + 1).trim();
+    if (!name) {
+      res.status(400).json({ error: 'Employee name is required.' });
+      return;
+    }
+
+    const newEmployee = {
+      id: `emp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      sNo: sNo || String(steps[idx].employees.length + 1),
+      name,
+    };
+    steps[idx] = {
+      ...steps[idx],
+      employees: [...steps[idx].employees, newEmployee],
+    };
+
+    doc.join = {
+      ...merged.join,
+      commissionStepsConfigured: true,
+      commissionSteps: steps,
+    };
+    doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
+    await doc.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'CREATE',
+      collectionName: 'WebsiteSettings',
+      recordId: doc._id,
+      recordLabel: `${steps[idx].cadre} · ${newEmployee.name}`,
+      summary: `Added employee "${newEmployee.name}" (S.No ${newEmployee.sNo}) under ${steps[idx].cadre}`,
+    });
+
+    const next = mergeWebsiteSettings(doc.toObject() as unknown as Partial<WebsiteSettingsShape>);
+    res.status(201).json({
+      employee: newEmployee,
+      commissionSteps: next.join.commissionSteps,
+      settings: next,
+      message: `Added "${newEmployee.name}" to ${steps[idx].cadre}.`,
+    });
+  })
+);
+
+router.put(
+  '/join-commission/steps/:stepId/employees/:empId',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { doc, merged } = await getHydratedSettingsDoc();
+    const stepId = String(req.params.stepId || '').trim();
+    const empId = String(req.params.empId || '').trim();
+    const steps = [...merged.join.commissionSteps];
+    const stepIdx = steps.findIndex((s) => s.id === stepId);
+    if (stepIdx < 0) {
+      res.status(404).json({ error: 'Commission cadre step not found.' });
+      return;
+    }
+
+    const employees = [...steps[stepIdx].employees];
+    const empIdx = employees.findIndex((e) => e.id === empId);
+    if (empIdx < 0) {
+      res.status(404).json({ error: 'Employee record not found in this cadre.' });
+      return;
+    }
+
+    const nextName =
+      req.body?.name !== undefined ? String(req.body.name).trim() : employees[empIdx].name;
+    if (!nextName) {
+      res.status(400).json({ error: 'Employee name cannot be empty.' });
+      return;
+    }
+    const nextSNo =
+      req.body?.sNo !== undefined ? String(req.body.sNo).trim() : employees[empIdx].sNo;
+
+    employees[empIdx] = {
+      ...employees[empIdx],
+      sNo: nextSNo || employees[empIdx].sNo,
+      name: nextName,
+    };
+    steps[stepIdx] = { ...steps[stepIdx], employees };
+
+    doc.join = {
+      ...merged.join,
+      commissionStepsConfigured: true,
+      commissionSteps: steps,
+    };
+    doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
+    await doc.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'WebsiteSettings',
+      recordId: doc._id,
+      recordLabel: `${steps[stepIdx].cadre} · ${nextName}`,
+      summary: `Updated employee "${nextName}" (S.No ${employees[empIdx].sNo}) under ${steps[stepIdx].cadre}`,
+    });
+
+    const next = mergeWebsiteSettings(doc.toObject() as unknown as Partial<WebsiteSettingsShape>);
+    res.json({
+      employee: employees[empIdx],
+      commissionSteps: next.join.commissionSteps,
+      settings: next,
+      message: `Updated "${nextName}".`,
+    });
+  })
+);
+
+router.delete(
+  '/join-commission/steps/:stepId/employees/:empId',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { doc, merged } = await getHydratedSettingsDoc();
+    const stepId = String(req.params.stepId || '').trim();
+    const empId = String(req.params.empId || '').trim();
+    const steps = [...merged.join.commissionSteps];
+    const stepIdx = steps.findIndex((s) => s.id === stepId);
+    if (stepIdx < 0) {
+      res.status(404).json({ error: 'Commission cadre step not found.' });
+      return;
+    }
+
+    const removed = steps[stepIdx].employees.find((e) => e.id === empId);
+    if (!removed) {
+      res.status(404).json({ error: 'Employee record not found in this cadre.' });
+      return;
+    }
+
+    steps[stepIdx] = {
+      ...steps[stepIdx],
+      employees: steps[stepIdx].employees.filter((e) => e.id !== empId),
+    };
+
+    doc.join = {
+      ...merged.join,
+      commissionStepsConfigured: true,
+      commissionSteps: steps,
+    };
+    doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
+    await doc.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'DELETE',
+      collectionName: 'WebsiteSettings',
+      recordId: doc._id,
+      recordLabel: `${steps[stepIdx].cadre} · ${removed.name}`,
+      summary: `Removed employee "${removed.name}" from ${steps[stepIdx].cadre}`,
+    });
+
+    const next = mergeWebsiteSettings(doc.toObject() as unknown as Partial<WebsiteSettingsShape>);
+    res.json({
+      commissionSteps: next.join.commissionSteps,
+      settings: next,
+      message: `Removed "${removed.name}".`,
     });
   })
 );

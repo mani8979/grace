@@ -33,6 +33,7 @@ export type AmenityIconKey = 'auto' | ExplicitAmenityIconKey;
 export interface AmenityItemConfig {
   label: string;
   icon: AmenityIconKey;
+  imageUrl?: string;
 }
 
 const VALID_EXPLICIT_SET = new Set<string>(AMENITY_ICON_OPTIONS.map((opt) => opt.key));

@@ -1,0 +1,228 @@
+{
+  "project": "Sreedeni's SRINIVASAM-1",
+  "generatedAt": "2026-12-19T01:06:49.270Z",
+  "validatorEngine": "Turf.js + Grace SRK validateVentureGeometry + parseVentureGeoJSON",
+  "overallValid": true,
+  "isCalibrated": false,
+  "geometryAccuracy": "approximate_uncalibrated",
+  "dbBundleValidation": {
+    "isValid": true,
+    "plotPlotIntersections": [],
+    "plotRoadIntersections": [],
+    "outsideBoundaryPlots": [],
+    "invalidPlotIds": [],
+    "duplicatePlotIds": [],
+    "missingNumbers": [],
+    "outOfBoundsPlots": [],
+    "missingMetadataPlots": [],
+    "counts": {
+      "totalPlots": 78,
+      "validPlots": 78
+    }
+  },
+  "finalGeoJsonRoundtripValidation": {
+    "isValid": true,
+    "plotPlotIntersections": [],
+    "plotRoadIntersections": [],
+    "outsideBoundaryPlots": [],
+    "invalidPlotIds": [],
+    "duplicatePlotIds": [],
+    "missingNumbers": [],
+    "outOfBoundsPlots": [],
+    "missingMetadataPlots": [],
+    "counts": {
+      "totalPlots": 78,
+      "validPlots": 78
+    }
+  },
+  "containmentAndEntranceAudit": {
+    "openSpacesAndUtilityInsideBoundary": [
+      {
+        "id": "SS1-OSA-1",
+        "name": "Open Space Area - 1",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-OSA-2",
+        "name": "Open Space Area - 2",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-UTILITY-79",
+        "name": "Utility 79",
+        "withinBoundary": true
+      }
+    ],
+    "internalRoadsInsideBoundary": [
+      {
+        "id": "SS1-RD-01",
+        "name": "Proposed 12m Road (East-West Spine)",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-02",
+        "name": "Proposed 12m Road (North-South Approach)",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-03",
+        "name": "Proposed 40' Wide Approach Road",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-04",
+        "name": "Proposed 9m Road - West (East of Plots 75-78)",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-05",
+        "name": "Proposed 9m Road - Central (Between Plots 55-64 and 45-54)",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-06",
+        "name": "Proposed 9m Road - East North (East of Plots 35-44)",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-07",
+        "name": "Proposed 9m Road - East South (West of Plots 28-34)",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-08",
+        "name": "Proposed 9m Road - Between Plots 22-27 and Mortgage Block",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-09",
+        "name": "Prop 9m Road (Between Mortgage Block and Plots 9-11)",
+        "withinBoundary": true
+      },
+      {
+        "id": "SS1-RD-10",
+        "name": "Proposed 9m Road - South (Below Plots 19-21)",
+        "withinBoundary": true
+      }
+    ],
+    "compoundWallOpenEntranceVerified": true
+  },
+  "generatedFilesAudit": {
+    "SRINIVASAM_1_FINAL.geojson": {
+      "featureCount": 120,
+      "countsByType": {
+        "venture_boundary": 1,
+        "park": 2,
+        "utility_area": 1,
+        "other_land": 3,
+        "road": 10,
+        "road_centerline": 10,
+        "external_road": 2,
+        "plot": 78,
+        "reference_point": 13
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "isCalibrated": false,
+      "bbox": [
+        -0.00143429,
+        -0.00103783,
+        0.00181853,
+        0.00084074
+      ]
+    },
+    "SRINIVASAM_1_Plots.geojson": {
+      "featureCount": 78,
+      "countsByType": {
+        "plot": 78
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "isCalibrated": false,
+      "bbox": [
+        -0.00118513,
+        -0.00081731,
+        0.00118513,
+        0.00083798
+      ]
+    },
+    "SRINIVASAM_1_Roads.geojson": {
+      "featureCount": 22,
+      "countsByType": {
+        "road": 10,
+        "road_centerline": 10,
+        "external_road": 2
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "isCalibrated": false,
+      "bbox": [
+        -0.00114132,
+        -0.00084074,
+        0.00181853,
+        0.00084074
+      ]
+    },
+    "SRINIVASAM_1_Boundary.geojson": {
+      "featureCount": 1,
+      "countsByType": {
+        "venture_boundary": 1
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "isCalibrated": false,
+      "bbox": [
+        -0.00118513,
+        -0.00084074,
+        0.00118513,
+        0.00084074
+      ]
+    },
+    "SRINIVASAM_1_Open_Spaces.geojson": {
+      "featureCount": 3,
+      "countsByType": {
+        "park": 2,
+        "utility_area": 1
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "isCalibrated": false,
+      "bbox": [
+        -0.00084698,
+        -0.00083247,
+        0.00015378,
+        0.00078423
+      ]
+    },
+    "SRINIVASAM_1_Individual_Walls.geojson": {
+      "featureCount": 78,
+      "countsByType": {
+        "individual_plot_side_wall": 78
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "isCalibrated": false,
+      "bbox": [
+        -0.00118513,
+        -0.00081731,
+        0.00118513,
+        0.00083798
+      ]
+    },
+    "SRINIVASAM_1_Compound_Wall.geojson": {
+      "featureCount": 1,
+      "countsByType": {
+        "compound_wall": 1
+      },
+      "invalidPolygonIds": [],
+      "kinkPolygonIds": [],
+      "isCalibrated": false,
+      "bbox": [
+        -0.00118513,
+        -0.00084074,
+        0.00118513,
+        0.00084074
+      ]
+    }
+  }
+}

@@ -3,7 +3,6 @@ import { useParams, Link, useSearchParams, useLocation, useNavigate } from 'reac
 import {
   MapPin,
   MessageCircle,
-  ShieldCheck,
   ArrowLeft,
   ArrowRight,
   Maximize2,
@@ -25,7 +24,6 @@ import {
 import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
 import { CloudOfferTag } from '../components/CloudOfferTag';
-import { resolveAmenityIconComponent } from '../utils/amenityIcons';
 import {
   fetchPropertyGisLayout,
   mapPublicPlotRecordsToGis,
@@ -678,12 +676,6 @@ export function PropertyDetailPage() {
   const cleanPriceDisplay = cleanPublicPrice(project.priceDisplay);
   const cleanRegionSummary =
     cleanPublicText(project.mapIntegration.regionSummary) || `${project.location}`;
-  const cleanInfrastructure = project.infrastructureDetails
-    .map((infra) => ({
-      title: infra.title,
-      specification: cleanPublicText(infra.specification),
-    }))
-    .filter((infra) => !isPlaceholderCopy(infra.specification));
   const realPlotRows = project.plots
     .filter((p) => !isPlaceholderPlotRow(p.plotNo))
     .slice()
@@ -713,9 +705,6 @@ export function PropertyDetailPage() {
   };
 
   const quickSpecs = [
-    { label: 'Plot Dimensions', value: cleanPublicText(project.plotDimensionsSummary), accent: false },
-    { label: 'Available Sizes', value: cleanPublicText(project.availablePlotSizes), accent: false },
-    { label: 'Site Extent', value: cleanPublicText(project.totalExtentNote), accent: false },
     { label: 'Approval Status', value: cleanPublicText(project.approvalDetails.verificationStatus), accent: true },
   ].filter((item) => Boolean(item.value));
 
@@ -1079,7 +1068,7 @@ export function PropertyDetailPage() {
           )}
 
           {quickSpecs.length > 0 && (
-            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-2xl border border-[#E2E8EF] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8EF] bg-[#F5F7FA] overflow-hidden">
+            <dl className="grid grid-cols-1 max-w-sm rounded-2xl border border-[#E2E8EF] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8EF] bg-[#F5F7FA] overflow-hidden">
               {quickSpecs.map((spec) => (
                 <div key={spec.label} className="p-4 sm:p-5">
                   <dt className="font-heading text-[12px] font-medium text-[#55565A]">
@@ -1205,94 +1194,27 @@ export function PropertyDetailPage() {
         onOpenLightbox={openLightbox}
       />
 
-      {/* Full-Width Project Details Band (Direct Desk sidebar removed) */}
+      {/* Full-Width Project Details Band */}
       <section className="bg-[#F7F9FB] py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            <ScrollReveal className="lg:col-span-7 flex">
-              <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4 shadow-xs">
-                <p className="font-heading text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
-                  Project Overview
-                </p>
-                <h2 className="font-heading text-2xl sm:text-[26px] font-bold tracking-[-0.018em] text-[#173B70]">
-                  About {project.title}
-                </h2>
-                <div className="space-y-4 text-[15px] leading-[1.78] text-[#55565A]">
-                  {(cleanOverviewParagraphs.length > 0
-                    ? cleanOverviewParagraphs
-                    : [project.shortIntro]
-                  ).map((para, i) => (
-                    <p key={i}>{para}</p>
-                  ))}
-                </div>
+          <ScrollReveal>
+            <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 space-y-4 shadow-xs">
+              <p className="font-heading text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
+                Project Overview
+              </p>
+              <h2 className="font-heading text-2xl sm:text-[26px] font-bold tracking-[-0.018em] text-[#173B70]">
+                About {project.title}
+              </h2>
+              <div className="space-y-4 text-[15px] leading-[1.78] text-[#55565A]">
+                {(cleanOverviewParagraphs.length > 0
+                  ? cleanOverviewParagraphs
+                  : [project.shortIntro]
+                ).map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
               </div>
-            </ScrollReveal>
-
-            {/* Verified Approval Information */}
-            <ScrollReveal className="lg:col-span-5 flex">
-              <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-6 sm:p-8 flex flex-col justify-between gap-5 shadow-xs">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#DDF5FA]/70 text-[#173B70]">
-                      <ShieldCheck className="w-5 h-5 text-[#1264A0]" />
-                    </span>
-                    <div>
-                      <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
-                        Regulatory Brief
-                      </p>
-                      <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-[-0.018em] text-[#173B70]">
-                        Approval &amp; Governance
-                      </h2>
-                    </div>
-                  </div>
-
-                  <dl className="grid grid-cols-1 gap-3.5 rounded-xl bg-[#F5F7FA] border border-[#E2E8EF] p-4 text-[13px]">
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#55565A]">
-                        Planning Authority
-                      </dt>
-                      <dd className="text-[#202A35] font-semibold mt-1">
-                        {project.approvalDetails.authority}
-                      </dd>
-                    </div>
-                    <div className="border-t border-[#E2E8EF] pt-3">
-                      <dt className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#55565A]">
-                        Verification &amp; Permit Ref.
-                      </dt>
-                      <dd className="text-[#1264A0] font-semibold mt-1">
-                        {project.approvalDetails.approvalNumber ||
-                          project.approvalDetails.verificationStatus}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {cleanPublicText(project.approvalDetails.note) && (
-                    <p className="text-[13.5px] text-[#55565A] leading-relaxed">
-                      {cleanPublicText(project.approvalDetails.note)}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 border-t border-[#E2E8EF] pt-4">
-                  <Link
-                    to={`/contact?intent=site-visit&project=${encodeURIComponent(project.slug)}`}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#176BA0] hover:bg-[#173B70] px-4 py-2.5 font-heading text-[13px] font-semibold text-white transition-colors"
-                  >
-                    <span>Book Guided Site Visit</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleWhatsAppEnquiry}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#176BA0]/30 bg-white hover:bg-[#DDF5FA] px-4 py-2.5 font-heading text-[13px] font-semibold text-[#173B70] transition-colors cursor-pointer"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5 text-[#176BA0]" />
-                    <span>Ask on WhatsApp</span>
-                  </button>
-                </div>
-              </div>
-            </ScrollReveal>
-          </div>
+            </div>
+          </ScrollReveal>
 
           {/* Plot Dimensions & Interactive Inventory Filter */}
           <ScrollReveal>
@@ -1620,11 +1542,11 @@ export function PropertyDetailPage() {
               Array.isArray(project.amenityItems) && project.amenityItems.length > 0
                 ? project.amenityItems
                 : project.amenities.length > 0
-                ? project.amenities.map((label) => ({ label, icon: 'auto' as const }))
+                ? project.amenities.map((label) => ({ label, icon: 'auto' as const, imageUrl: '' }))
                 : [
-                    { label: 'Planned Internal Road Network', icon: 'auto' as const },
-                    { label: 'Street Lighting Infrastructure', icon: 'auto' as const },
-                    { label: 'Demarcated Plot Boundaries', icon: 'auto' as const },
+                    { label: 'Planned Internal Road Network', icon: 'auto' as const, imageUrl: '' },
+                    { label: 'Street Lighting Infrastructure', icon: 'auto' as const, imageUrl: '' },
+                    { label: 'Demarcated Plot Boundaries', icon: 'auto' as const, imageUrl: '' },
                   ];
             const gridColsClass =
               amenityList.length === 3
@@ -1634,23 +1556,26 @@ export function PropertyDetailPage() {
               <div className={`mt-10 grid ${gridColsClass} gap-5`}>
                 {amenityList.map((item, idx) => {
                   const displayAmenity = cleanPublicCaption(item.label) || item.label;
-                  const { Icon: IconComponent, resolvedKey } = resolveAmenityIconComponent(
-                    item.icon,
-                    displayAmenity
-                  );
+                  const amenityPhoto = item.imageUrl ? String(item.imageUrl).trim() : '';
                   return (
                     <ScrollReveal key={`${displayAmenity}-${idx}`}>
                       <div
                         data-testid={`public-amenity-card-${idx}`}
-                        data-amenity-icon={resolvedKey}
-                        className="group h-full min-h-[172px] rounded-2xl bg-white border border-[#E2E8EF] p-7 sm:p-8 flex flex-col items-center justify-center text-center gap-4 shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] hover:border-[#176BA0]/45 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(23,107,160,0.32)] transition-all duration-200"
+                        className="group h-full rounded-2xl bg-white border border-[#E2E8EF] p-5 sm:p-6 flex flex-col justify-between text-center gap-4 shadow-[0_14px_34px_-24px_rgba(23,59,112,0.28)] hover:border-[#176BA0]/45 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(23,107,160,0.32)] transition-all duration-200 overflow-hidden"
                       >
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F7FA] border border-[#E2E8EF] text-[#173B70] group-hover:bg-[#DDF5FA]/70 group-hover:border-[#20B7D5]/45 group-hover:text-[#1264A0] transition-colors">
-                          <IconComponent className="w-8 h-8 stroke-[1.7]" />
-                        </div>
-                        <h3 className="font-heading text-[15px] font-semibold text-[#202A35] leading-snug">
+                        <h3 className="font-heading text-[15px] font-semibold text-[#202A35] leading-snug pt-1">
                           {displayAmenity}
                         </h3>
+                        {amenityPhoto && (
+                          <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#F5F7FA]">
+                            <ResponsivePicture
+                              src={amenityPhoto}
+                              alt={displayAmenity}
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                            />
+                          </div>
+                        )}
                       </div>
                     </ScrollReveal>
                   );
@@ -1658,31 +1583,6 @@ export function PropertyDetailPage() {
               </div>
             );
           })()}
-
-          {cleanInfrastructure.length > 0 && (
-            <ScrollReveal>
-              <div className="mt-10 rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 sm:p-8">
-                <p className="font-heading text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0] mb-4">
-                  Engineering &amp; Site Specifications
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  {cleanInfrastructure.map((infra) => (
-                    <div
-                      key={infra.title}
-                      className="rounded-xl bg-white border border-[#E2E8EF] p-4 sm:p-5 space-y-1.5"
-                    >
-                      <h3 className="font-heading text-[14px] font-semibold text-[#173B70]">
-                        {infra.title}
-                      </h3>
-                      <p className="text-[13px] text-[#55565A] leading-relaxed">
-                        {infra.specification}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </ScrollReveal>
-          )}
         </div>
       </section>
 

@@ -323,10 +323,21 @@ router.post(
   publicFormRateLimiter,
   asyncHandler(async (req, res) => {
     const body = req.body || {};
+    const isJoinNetwork = body.formType === 'join-network';
     const customerName = String(body.customerName || body.fullName || body.name || '').trim();
     const phone = String(body.phone || body.mobile || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
-    const message = String(body.message || '').trim();
+    const rawMessage = String(body.message || '').trim();
+    const fallbackJoinMsg = isJoinNetwork
+      ? [
+          `Join application (${body.joinMode === 'Team' ? 'Join as a Team' : 'Join as Individual'})`,
+          body.preferredCadre ? `Selection: ${String(body.preferredCadre).trim()}` : '',
+          body.teamName ? `Team: ${String(body.teamName).trim()}` : '',
+        ]
+          .filter(Boolean)
+          .join(' — ')
+      : '';
+    const message = rawMessage || fallbackJoinMsg;
 
     if (customerName.length < 2) {
       res.status(400).json({ error: 'Please provide your full name.' });
@@ -336,7 +347,12 @@ router.post(
       res.status(400).json({ error: 'Please enter a valid 10-15 digit phone number.' });
       return;
     }
-    if (!isValidEmail(email)) {
+    if (isJoinNetwork) {
+      if (email && !isValidEmail(email)) {
+        res.status(400).json({ error: 'Please provide a valid email address.' });
+        return;
+      }
+    } else if (!isValidEmail(email)) {
       res.status(400).json({ error: 'Please provide a valid email address.' });
       return;
     }
@@ -372,6 +388,11 @@ router.post(
       preferredPlotSize: String(body.preferredPlotSize || '').trim(),
       areaOfInterest: String(body.areaOfInterest || '').trim(),
       experience: String(body.experience || '').trim(),
+      joinMode:
+        body.joinMode === 'Team' || body.joinMode === 'Individual' ? body.joinMode : '',
+      teamName: String(body.teamName || '').trim(),
+      teamSize: String(body.teamSize || '').trim(),
+      preferredCadre: String(body.preferredCadre || '').trim(),
       message,
       enquiryDate: new Date(),
       status: 'New',

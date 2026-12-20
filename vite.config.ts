@@ -62,7 +62,7 @@ export default defineConfig(({ command }) => {
       CESIUM_BASE_URL: JSON.stringify('/cesium'),
       ...(isBuild ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {}),
     },
-    ...(isBuild ? { esbuild: { jsxDev: false } } : {}),
+    ...(isBuild ? { esbuild: { jsxDev: false, legalComments: 'external' as const } } : {}),
     plugins: [
       {
         name: 'force-prod-react-build',

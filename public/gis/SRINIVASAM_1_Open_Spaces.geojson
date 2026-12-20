@@ -1,0 +1,304 @@
+{
+  "type": "FeatureCollection",
+  "name": "Sreedeni's SRINIVASAM-1 - Open Spaces & Utility 79",
+  "bbox": [
+    -0.00084698,
+    -0.00083247,
+    0.00015378,
+    0.00078423
+  ],
+  "metadata": {
+    "projectName": "Sreedeni's SRINIVASAM-1",
+    "developer": "Grace SRK Builders & Developers",
+    "layoutPartner": "SDB Sree Devi Builders",
+    "approvals": {
+      "vmrda": "VMRDA Approved (Number not printed on brochure)",
+      "apRera": "AP RERA Approved (Number not printed on brochure)"
+    },
+    "location": {
+      "village": "Akkivaram",
+      "mandal": "Denkada",
+      "district": "Vizianagaram",
+      "state": "Andhra Pradesh",
+      "brochureSubtitle": "@Akkivaram, Bhogapuram",
+      "surveyNumbers": [
+        "38/P",
+        "42/P",
+        "43/P"
+      ],
+      "adjoiningSurveyNumbers": [
+        "S.No:37 (Ref 11)",
+        "S.No:38",
+        "S.No:42 (Ref 10)",
+        "S.No:43 (Ref 11, 13)",
+        "S.No:49 (Ref 12)"
+      ],
+      "totalExtentAcres": 6.5
+    },
+    "sourceDocuments": [
+      "File Scan12-18-2026 12.14.pdf (Page 1 branding, Page 2 main layout, Page 3 north compass + road connections + highlights, Page 4 location map & highlights)"
+    ],
+    "coordinateSystem": "Local Metric Reconstructed Geometry centered at (0, 0) in synthetic local degrees (properties.localMetricXZ_m stores exact meters); separate satellite control points in SRINIVASAM_1_Control_Points.json.",
+    "crs": "Local-Metric / Synthetic-NearZero-CRS84 (Uncalibrated)",
+    "isCalibrated": false,
+    "geometryAccuracy": "approximate_uncalibrated",
+    "noteOnGPS": "No surveyed GPS coordinates exist in the brochure. Coordinates in GeoJSON are reconstructed purely in local metric frame without fabricating real-world longitude/latitude.",
+    "compassConvention": "Page 3 North arrow points straight up (+Y = North, +X = East; bearingDeg = 0). Local metric storage uses [x=East_m, z=-North_m].",
+    "totalPlots": 78,
+    "utilityParcels": 1,
+    "mortgagePlotNumbers": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "netPlottedAreaSqYardsPrinted": 16569.89,
+    "netPlottedAreaSqYardsComputed": 16564.4,
+    "projectHighlightsFromPage3": [
+      "100% Vaastu Compliant",
+      "Clear Title & Bank Loan Facility Available",
+      "Beautiful Entrance Gate with Arch",
+      "40 & 30 Ft. Internal BT Roads",
+      "Avenue Plantation",
+      "All-Around Compound Wall",
+      "Footpath with KERB Stones",
+      "Water Harvesting",
+      "Elegant Street Lights & Electricity",
+      "UGD & Underground Water Supply",
+      "Children's Park"
+    ],
+    "locationHighlightsFromPage4": [
+      "Ready to Construction",
+      "Direct access to NH-16 (AH-45) (Chennai - Kolkata National Highway)",
+      "Just 10 minutes drive to Bhogapuram International Airport",
+      "Close to IT SEZ in Gambhiram, Rushikonda IT SEZ, and upcoming Knowledge City & Google AI Data Centre",
+      "Close Proximity to VZM RTC Complex and Railway Station",
+      "Short drive to Beach",
+      "Very Near to Coastal Corridor and APIIC Industrial Park",
+      "Near Avanthi, Maharaja, LENDI, Raghu Engineering College, Oakridge School & many more"
+    ],
+    "generatedAt": "2026-12-19T01:06:42.983710+00:00"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "SS1-OSA-1",
+      "properties": {
+        "featureType": "park",
+        "name": "Open Space Area - 1",
+        "areaSqYards": 526.67,
+        "localMetricXZ_m": [
+          [
+            -13.3609,
+            -26.0604
+          ],
+          [
+            -6.0457,
+            -59.2836
+          ],
+          [
+            3.0983,
+            -84.7344
+          ],
+          [
+            -13.3609,
+            -86.7156
+          ],
+          [
+            -13.3609,
+            -26.0604
+          ]
+        ],
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.00012002,
+              0.00023568
+            ],
+            [
+              -5.431e-05,
+              0.00053614
+            ],
+            [
+              2.783e-05,
+              0.00076631
+            ],
+            [
+              -0.00012002,
+              0.00078423
+            ],
+            [
+              -0.00012002,
+              0.00023568
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-OSA-2",
+      "properties": {
+        "featureType": "park",
+        "name": "Open Space Area - 2",
+        "areaSqYards": 1859.58,
+        "localMetricXZ_m": [
+          [
+            -94.2853,
+            20.8788
+          ],
+          [
+            -94.2853,
+            22.86
+          ],
+          [
+            -87.1225,
+            28.6512
+          ],
+          [
+            -35.3065,
+            30.6324
+          ],
+          [
+            -47.1937,
+            84.2772
+          ],
+          [
+            -26.7721,
+            86.5632
+          ],
+          [
+            -22.5049,
+            20.2692
+          ],
+          [
+            -94.2853,
+            20.2692
+          ],
+          [
+            -94.2853,
+            20.8788
+          ]
+        ],
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.00084698,
+              -0.00018882
+            ],
+            [
+              -0.00084698,
+              -0.00020674
+            ],
+            [
+              -0.00078263,
+              -0.00025911
+            ],
+            [
+              -0.00031716,
+              -0.00027703
+            ],
+            [
+              -0.00042395,
+              -0.00076217
+            ],
+            [
+              -0.0002405,
+              -0.00078285
+            ],
+            [
+              -0.00020216,
+              -0.00018331
+            ],
+            [
+              -0.00084698,
+              -0.00018331
+            ],
+            [
+              -0.00084698,
+              -0.00018882
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "SS1-UTILITY-79",
+      "properties": {
+        "featureType": "utility_area",
+        "name": "Utility 79",
+        "areaSqYards": 148.61,
+        "localMetricXZ_m": [
+          [
+            1.8791,
+            90.3732
+          ],
+          [
+            17.1191,
+            92.0496
+          ],
+          [
+            17.1191,
+            83.058
+          ],
+          [
+            1.8791,
+            83.058
+          ],
+          [
+            1.8791,
+            90.3732
+          ]
+        ],
+        "geometrySource": "brochure_page2_reconstructed",
+        "geometryAccuracy": "approximate_uncalibrated"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.688e-05,
+              -0.00081731
+            ],
+            [
+              0.00015378,
+              -0.00083247
+            ],
+            [
+              0.00015378,
+              -0.00075115
+            ],
+            [
+              1.688e-05,
+              -0.00075115
+            ],
+            [
+              1.688e-05,
+              -0.00081731
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

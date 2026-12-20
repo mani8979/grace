@@ -37,6 +37,7 @@ export async function dispatchEnquiryPayload(
   const res = await fetch(resolveApiUrl(endpoint), {
     method: 'POST',
     credentials: 'include',
+    keepalive: true,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(payload),
   });

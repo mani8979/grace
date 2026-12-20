@@ -34,7 +34,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-white border-t border-[#E2E8EF]">
+    <footer className="bg-white text-[#55565A] border-t border-[#E2E8EF]">
       {/* Subtle Cyan + Lime dual brand hairline echoing the official logo */}
       <div className="brand-rule-pair" aria-hidden="true">
         <span />
@@ -194,7 +194,7 @@ export function Footer() {
             <button
               type="button"
               onClick={handleReplayIntro}
-              className="inline-flex items-center gap-1.5 text-[#20B7D5] hover:text-white transition-colors font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[#7CE7FA] hover:text-white transition-colors font-medium cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               Replay Intro

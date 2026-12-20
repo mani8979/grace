@@ -43,10 +43,13 @@ export default function VizagOfficeMap({
   const markerRef = useRef<Marker | null>(null);
   const [mapStyle, setMapStyle] = useState<'streets' | 'satellite'>('satellite');
 
+  const appliedStyleRef = useRef<'streets' | 'satellite'>('satellite');
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
+    appliedStyleRef.current = mapStyle;
     const map = new MapLibreInstance({
       container: el,
       style: buildMapLibreSatelliteStyle(mapStyle),
@@ -79,8 +82,9 @@ export default function VizagOfficeMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    map.setStyle(buildMapLibreSatelliteStyle(mapStyle));
+    if (!map || appliedStyleRef.current === mapStyle) return;
+    appliedStyleRef.current = mapStyle;
+    map.setStyle(buildMapLibreSatelliteStyle(mapStyle), { diff: false });
   }, [mapStyle]);
 
   return (

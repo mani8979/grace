@@ -52,6 +52,10 @@ interface EnquiryRow {
   preferredPlotSize: string;
   areaOfInterest: string;
   experience: string;
+  joinMode?: 'Individual' | 'Team' | '';
+  teamName?: string;
+  teamSize?: string;
+  preferredCadre?: string;
   message: string;
   enquiryDate: string;
   status: 'New' | 'Contacted' | 'Follow-up' | 'Converted' | 'Closed';
@@ -383,7 +387,31 @@ export function AdminEnquiriesPage() {
                           </AdminBadge>
                         )}
                       </td>
-                      <td className="py-3.5 px-3 text-[#708198]">{row.enquiryType}</td>
+                      <td className="py-3.5 px-3 text-[#708198]">
+                        <span className="block">{row.enquiryType}</span>
+                        {row.joinMode && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            <AdminBadge variant={row.joinMode === 'Team' ? 'warning' : 'success'}>
+                              {row.joinMode === 'Team' ? 'Join With Team' : 'Individual'}
+                            </AdminBadge>
+                            {row.teamSize && (
+                              <span className="text-[11px] font-medium text-[#172B42]">
+                                ({row.teamSize} members)
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {row.teamName && (
+                          <span className="block text-[11.5px] font-medium text-[#12345A] mt-0.5">
+                            Team: {row.teamName}
+                          </span>
+                        )}
+                        {row.preferredCadre && (
+                          <span className="block text-[11px] text-[#708198] mt-0.5">
+                            Cadre: {row.preferredCadre}
+                          </span>
+                        )}
+                      </td>
                       <td className="py-3.5 px-3 admin-num text-[12px] text-[#708198] whitespace-nowrap">
                         {new Date(row.enquiryDate).toLocaleDateString('en-IN')}
                       </td>
@@ -460,6 +488,15 @@ export function AdminEnquiriesPage() {
                     {row.interestedPropertyId?.title || row.interestedPropertyTitle}
                     {row.interestedPlotNumber ? ` · Plot ${row.interestedPlotNumber}` : ''}
                   </p>
+                  {row.joinMode && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                      <AdminBadge variant={row.joinMode === 'Team' ? 'warning' : 'success'}>
+                        {row.joinMode === 'Team' ? 'Join With Team' : 'Join Individually'}
+                      </AdminBadge>
+                      {row.teamName && <span className="font-medium text-[#12345A]">{row.teamName}</span>}
+                      {row.teamSize && <span className="text-[#708198]">({row.teamSize})</span>}
+                    </div>
+                  )}
                   <div className="flex items-center justify-between pt-1">
                     <span className="admin-num text-[11px] text-[#708198]">
                       {new Date(row.enquiryDate).toLocaleDateString('en-IN')} · {row.enquiryType}
@@ -536,6 +573,32 @@ export function AdminEnquiriesPage() {
                   <p>
                     <strong className="text-[#172B42]">Preferred Size:</strong>{' '}
                     <span className="text-[#708198]">{activeRow.preferredPlotSize}</span>
+                  </p>
+                )}
+                {activeRow.joinMode && (
+                  <p>
+                    <strong className="text-[#172B42]">Application Mode:</strong>{' '}
+                    <span className="text-[#12345A] font-semibold">
+                      {activeRow.joinMode === 'Team' ? 'Join With Team' : 'Join Individually'}
+                    </span>
+                  </p>
+                )}
+                {activeRow.teamName && (
+                  <p>
+                    <strong className="text-[#172B42]">Team / Agency Name:</strong>{' '}
+                    <span className="text-[#708198]">{activeRow.teamName}</span>
+                  </p>
+                )}
+                {activeRow.teamSize && (
+                  <p>
+                    <strong className="text-[#172B42]">Team Size:</strong>{' '}
+                    <span className="text-[#708198]">{activeRow.teamSize}</span>
+                  </p>
+                )}
+                {activeRow.preferredCadre && (
+                  <p>
+                    <strong className="text-[#172B42]">Preferred Cadre:</strong>{' '}
+                    <span className="text-[#708198]">{activeRow.preferredCadre}</span>
                   </p>
                 )}
                 {activeRow.areaOfInterest && (

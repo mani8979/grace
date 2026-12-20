@@ -333,7 +333,10 @@ export function LandMarqueeShowcase() {
                     src={item.image}
                     alt={item.title}
                     sizes="(max-width: 640px) 84vw, (max-width: 1024px) 46vw, 440px"
+                    cloudinaryWidths={[400, 680, 1024]}
                     loading="lazy"
+                    defaultWidth={1280}
+                    defaultHeight={720}
                     className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05] ${
                       item.hasOffer ? 'brightness-[1.06] contrast-[1.03] saturate-[1.06]' : ''
                     }`}

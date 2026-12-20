@@ -58,6 +58,19 @@ export interface EarthPinLabelItem {
   label: string;
 }
 
+export interface CommissionEmployeeItem {
+  id: string;
+  sNo: string;
+  name: string;
+}
+
+export interface CommissionCadreStepItem {
+  id: string;
+  sNo: string;
+  cadre: string;
+  employees: CommissionEmployeeItem[];
+}
+
 export interface WebsiteSettingsShape {
   home: {
     heroLocationLabel: string;
@@ -161,6 +174,10 @@ export interface WebsiteSettingsShape {
     supportingText: string;
     isApplicationsOpen: boolean;
     tracks: JoinTrackItem[];
+    commissionSubheading: string;
+    commissionHeading: string;
+    commissionStepsConfigured: boolean;
+    commissionSteps: CommissionCadreStepItem[];
   };
   brand: {
     legalName: string;
@@ -524,6 +541,17 @@ export const DEFAULT_JOIN_TRACKS: JoinTrackItem[] = [
   },
 ];
 
+export const DEFAULT_COMMISSION_STEPS: CommissionCadreStepItem[] = [
+  { id: 'cadre-1', sNo: '1', cadre: 'SALES MANAGER (S.M)', employees: [] },
+  { id: 'cadre-2', sNo: '2', cadre: 'MARKETING EXECUTIVE (M.E)', employees: [] },
+  { id: 'cadre-3', sNo: '3', cadre: 'ASST. GENERAL MANAGER (A.G.M)', employees: [] },
+  { id: 'cadre-4', sNo: '4', cadre: 'GENERAL MANAGER (G.M)', employees: [] },
+  { id: 'cadre-5', sNo: '5', cadre: 'SENIOR GENERAL MANAGER (S.G.M)', employees: [] },
+  { id: 'cadre-6', sNo: '6', cadre: 'PROJECT DIRECTOR (P.D)', employees: [] },
+  { id: 'cadre-7', sNo: '7', cadre: 'SENIOR PROJECT DIRECTOR (S.P.D)', employees: [] },
+  { id: 'cadre-8', sNo: '8', cadre: 'EXECUTIVE DIRECTOR (E.D)', employees: [] },
+];
+
 export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
   home: {
     heroLocationLabel: 'Visakhapatnam, Andhra Pradesh',
@@ -648,6 +676,10 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
       'Connect with Grace SRK and explore opportunities to build meaningful relationships in land development across Visakhapatnam.',
     isApplicationsOpen: true,
     tracks: DEFAULT_JOIN_TRACKS,
+    commissionSubheading: 'GRACE SRK BUILDERS AND DEVELOPERS',
+    commissionHeading: 'COMMISSION STRUCTURE',
+    commissionStepsConfigured: false,
+    commissionSteps: DEFAULT_COMMISSION_STEPS,
   },
   brand: {
     legalName: 'Grace SRK Builders & Developers',
@@ -811,6 +843,31 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
           ? rj.isApplicationsOpen
           : DEFAULT_WEBSITE_SETTINGS.join.isApplicationsOpen,
       tracks: nonEmptyArray(rj.tracks, DEFAULT_JOIN_TRACKS),
+      commissionSubheading:
+        rj.commissionSubheading || DEFAULT_WEBSITE_SETTINGS.join.commissionSubheading,
+      commissionHeading:
+        rj.commissionHeading || DEFAULT_WEBSITE_SETTINGS.join.commissionHeading,
+      commissionStepsConfigured: Boolean(rj.commissionStepsConfigured),
+      commissionSteps: (() => {
+        const useSaved =
+          Boolean(rj.commissionStepsConfigured) ||
+          (Array.isArray(rj.commissionSteps) && rj.commissionSteps.length > 0);
+        const rawSteps = useSaved
+          ? (Array.isArray(rj.commissionSteps) ? rj.commissionSteps : [])
+          : DEFAULT_COMMISSION_STEPS;
+        return rawSteps.map((step, idx) => ({
+          id: String(step?.id || `cadre-${idx + 1}`).trim(),
+          sNo: String(step?.sNo ?? idx + 1).trim(),
+          cadre: String(step?.cadre || '').trim(),
+          employees: Array.isArray(step?.employees)
+            ? step.employees.map((emp, eIdx) => ({
+                id: String(emp?.id || `emp-${idx + 1}-${eIdx + 1}`).trim(),
+                sNo: String(emp?.sNo ?? eIdx + 1).trim(),
+                name: String(emp?.name || '').trim(),
+              }))
+            : [],
+        }));
+      })(),
     },
     brand: {
       ...DEFAULT_WEBSITE_SETTINGS.brand,

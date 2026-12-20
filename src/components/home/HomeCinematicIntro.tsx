@@ -188,6 +188,7 @@ export function HomeCinematicIntro({
   return (
     <div
       ref={containerRef}
+      role="region"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-visible bg-[#000000] select-none"
       aria-label="GRACE SRK Builders & Developers Introduction"
     >

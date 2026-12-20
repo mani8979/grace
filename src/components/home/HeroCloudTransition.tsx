@@ -2,7 +2,6 @@ import { memo, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/all';
 import { CLOUD_WIPE_END_P, CLOUD_WIPE_START_P } from './homeJourneyConfig';
-import { ResponsivePicture } from '../ResponsivePicture';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -210,191 +209,126 @@ export const HeroCloudTransition = memo(function HeroCloudTransition({ triggerSe
       <div className="scloud-descend-group absolute inset-x-0 top-[-14vh] h-[130vh] will-change-transform">
         {/* Depth Layer (desktop/tablet): Soft trailing warm mist veils (already soft-feathered image) */}
         <div className="scloud-left-depth absolute left-[-10%] top-[4%] hidden w-[82vw] max-w-[1140px] opacity-0 will-change-transform sm:block">
-          <ResponsivePicture
-            src="/images/valley-mist-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 82vw, 1140px"
-            className="h-auto w-full object-contain opacity-95"
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-mist aspect-[1280/534] w-full opacity-95"
+            style={{ backgroundSize: 'contain' }}
           />
-          <ResponsivePicture
-            src="/images/valley-mist-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 82vw, 1140px"
-            className="-mt-[18%] h-auto w-full object-contain opacity-95"
-            style={{ transform: 'scaleY(-1)' }}
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-mist -mt-[18%] aspect-[1280/534] w-full opacity-95"
+            style={{ backgroundSize: 'contain', transform: 'scaleY(-1)' }}
           />
         </div>
         <div className="scloud-right-depth absolute right-[-10%] top-[4%] hidden w-[82vw] max-w-[1140px] opacity-0 will-change-transform sm:block">
-          <ResponsivePicture
-            src="/images/valley-mist-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 82vw, 1140px"
-            className="h-auto w-full object-contain opacity-95"
-            style={{ transform: 'scaleX(-1)' }}
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-mist aspect-[1280/534] w-full opacity-95"
+            style={{ backgroundSize: 'contain', transform: 'scaleX(-1)' }}
           />
-          <ResponsivePicture
-            src="/images/valley-mist-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 82vw, 1140px"
-            className="-mt-[18%] h-auto w-full object-contain opacity-95"
-            style={{ transform: 'scale(-1, -1)' }}
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-mist -mt-[18%] aspect-[1280/534] w-full opacity-95"
+            style={{ backgroundSize: 'contain', transform: 'scale(-1, -1)' }}
           />
         </div>
 
         {/* Center merge cushion (seamless continuous cloud blanket on mobile; full layers on sm+) */}
         <div className="scloud-merge-core absolute left-1/2 top-[-2%] h-[104%] w-[260vw] max-w-[1560px] -translate-x-1/2 opacity-0 will-change-transform sm:top-[10%] sm:h-[82%] sm:w-[98vw]">
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 top-[-6%] h-[58%] w-full object-fill sm:hidden"
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-[-6%] h-[58%] w-full sm:hidden"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 top-[14%] h-[58%] w-full object-fill sm:hidden"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-[14%] h-[58%] w-full sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
-            decoding="async"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 top-[30%] h-[58%] w-full object-fill sm:hidden"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-[30%] h-[58%] w-full sm:hidden"
             style={{ transform: 'scaleY(-1)' }}
-            decoding="async"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute left-[-4%] right-[-2%] bottom-[-2%] h-[60%] w-[106%] max-w-none object-fill sm:hidden"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute left-[-4%] right-[-2%] bottom-[-2%] h-[60%] w-[106%] max-w-none sm:hidden"
             style={{ transform: 'scale(-1, -1)' }}
-            decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="98vw"
-            className="absolute inset-x-0 top-0 hidden h-[58%] w-full object-fill sm:block"
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-0 hidden h-[58%] w-full sm:block"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="98vw"
-            className="absolute inset-x-0 bottom-0 hidden h-[62%] w-full object-fill sm:block"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 bottom-0 hidden h-[62%] w-full sm:block"
             style={{ transform: 'scale(-1, -1)' }}
-            decoding="async"
           />
-          <ResponsivePicture
-            src="/images/valley-mist-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-[-8%] top-[16%] hidden h-[70%] w-[116%] max-w-none object-fill opacity-95 sm:block"
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-mist absolute inset-x-[-8%] top-[16%] hidden h-[70%] w-[116%] max-w-none opacity-95 sm:block"
           />
         </div>
 
         {/* Primary Left Warm Valley Cloud Formation */}
         <div className="scloud-left-main absolute left-[-62vw] top-[-2%] h-[104%] w-[240vw] max-w-[1080px] opacity-0 will-change-transform sm:left-[-8%] sm:top-[2%] sm:h-[88%] sm:w-[76vw] md:w-[68vw]">
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 top-[-4%] h-[58%] w-full object-fill sm:hidden"
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-[-4%] h-[58%] w-full sm:hidden"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 top-[22%] h-[58%] w-full object-fill sm:hidden"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-[22%] h-[58%] w-full sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
-            decoding="async"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 bottom-[-2%] h-[60%] w-full object-fill sm:hidden"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 bottom-[-2%] h-[60%] w-full sm:hidden"
             style={{ transform: 'scaleY(-1)' }}
-            decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 76vw, 68vw"
-            className="absolute inset-x-0 top-0 hidden h-[58%] w-full object-fill sm:block"
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-0 hidden h-[58%] w-full sm:block"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 76vw, 68vw"
-            className="absolute inset-x-0 bottom-0 hidden h-[62%] w-full object-fill sm:block"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 bottom-0 hidden h-[62%] w-full sm:block"
             style={{ transform: 'scaleY(-1)' }}
-            decoding="async"
           />
         </div>
 
         {/* Primary Right Warm Valley Cloud Formation */}
         <div className="scloud-right-main absolute right-[-62vw] top-[0%] h-[104%] w-[240vw] max-w-[1080px] opacity-0 will-change-transform sm:right-[-8%] sm:top-[7%] sm:h-[86%] sm:w-[76vw] md:w-[68vw]">
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 top-[-4%] h-[58%] w-full object-fill sm:hidden"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-[-4%] h-[58%] w-full sm:hidden"
             style={{ transform: 'scaleX(-1)' }}
-            decoding="async"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 top-[22%] h-[58%] w-full object-fill sm:hidden"
-            decoding="async"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-[22%] h-[58%] w-full sm:hidden"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="100vw"
-            className="absolute inset-x-0 bottom-[-2%] h-[60%] w-full object-fill sm:hidden"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 bottom-[-2%] h-[60%] w-full sm:hidden"
             style={{ transform: 'scale(-1, -1)' }}
-            decoding="async"
           />
           {/* Desktop & Tablet (>=640px) */}
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 76vw, 68vw"
-            className="absolute inset-x-0 top-0 hidden h-[60%] w-full object-fill sm:block"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 top-0 hidden h-[60%] w-full sm:block"
             style={{ transform: 'scaleX(-1)' }}
-            decoding="async"
           />
-          <ResponsivePicture
-            src="/images/valley-mist-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 76vw, 68vw"
-            className="absolute inset-x-0 bottom-[8%] hidden h-[58%] w-full object-fill opacity-95 sm:block"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-mist absolute inset-x-0 bottom-[8%] hidden h-[58%] w-full opacity-95 sm:block"
             style={{ transform: 'scale(-1, -1)' }}
-            decoding="async"
           />
-          <ResponsivePicture
-            src="/images/valley-cloud-warm.webp"
-            alt=""
-            sizes="(max-width: 1024px) 76vw, 68vw"
-            className="absolute inset-x-0 bottom-0 hidden h-[52%] w-full object-fill sm:block"
+          <div
+            aria-hidden="true"
+            className="cloud-tex-valley-cloud absolute inset-x-0 bottom-0 hidden h-[52%] w-full sm:block"
             style={{ transform: 'scaleY(-1)' }}
-            decoding="async"
           />
         </div>
       </div>

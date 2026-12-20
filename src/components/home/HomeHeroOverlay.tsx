@@ -15,8 +15,7 @@ interface HomeHeroOverlayProps {
 
 interface AmbientCloudBand {
   id: string;
-  src: string;
-  sizes: string;
+  texClass: string;
   wrapperClass: string;
   trackClass: string;
   maskImage: string;
@@ -27,8 +26,7 @@ interface AmbientCloudBand {
 const HERO_AMBIENT_CLOUD_BANDS: AmbientCloudBand[] = [
   {
     id: 'upper-sky',
-    src: '/images/cumulus-veil.webp',
-    sizes: '(max-width: 640px) 100vw, 60vw',
+    texClass: 'cloud-tex-cumulus-veil',
     wrapperClass:
       'inset-x-0 top-[-2%] h-[32%] mix-blend-screen opacity-[0.24] sm:h-[36%] sm:opacity-[0.28]',
     trackClass: 'hero-ambient-sky-drift',
@@ -37,8 +35,7 @@ const HERO_AMBIENT_CLOUD_BANDS: AmbientCloudBand[] = [
   },
   {
     id: 'valley-ridge',
-    src: '/images/valley-mist-warm.webp',
-    sizes: '(max-width: 640px) 100vw, 65vw',
+    texClass: 'cloud-tex-valley-mist',
     wrapperClass:
       'inset-x-0 bottom-[22%] h-[34%] mix-blend-screen opacity-[0.28] sm:bottom-[20%] sm:h-[38%] sm:opacity-[0.32]',
     trackClass: 'hero-ambient-mist-a',
@@ -47,8 +44,7 @@ const HERO_AMBIENT_CLOUD_BANDS: AmbientCloudBand[] = [
   },
   {
     id: 'lower-valley',
-    src: '/images/valley-mist-warm.webp',
-    sizes: '(max-width: 640px) 100vw, 65vw',
+    texClass: 'cloud-tex-valley-mist',
     wrapperClass:
       'inset-x-0 bottom-[0%] h-[30%] mix-blend-screen opacity-[0.22] sm:bottom-[-2%] sm:h-[34%] sm:opacity-[0.24]',
     trackClass: 'hero-ambient-mist-b',
@@ -79,21 +75,15 @@ function AmbientCloudBandLayer({ band }: { band: AmbientCloudBand }) {
       >
         {[0, 1].map((periodIdx) => (
           <div key={periodIdx} className="relative h-full w-1/2 shrink-0">
-            <ResponsivePicture
-              src={band.src}
-              alt=""
-              sizes={band.sizes}
-              className="absolute left-0 top-0 h-full w-[62%] max-w-none object-fill"
+            <div
+              aria-hidden="true"
+              className={`absolute left-0 top-0 h-full w-[62%] max-w-none ${band.texClass}`}
               style={baseTransform ? { transform: baseTransform } : undefined}
-              decoding="async"
             />
-            <ResponsivePicture
-              src={band.src}
-              alt=""
-              sizes={band.sizes}
-              className="absolute right-0 top-[6%] h-[92%] w-[62%] max-w-none object-fill opacity-90"
+            <div
+              aria-hidden="true"
+              className={`absolute right-0 top-[6%] h-[92%] w-[62%] max-w-none opacity-90 ${band.texClass}`}
               style={{ transform: mirroredTransform }}
-              decoding="async"
             />
           </div>
         ))}
@@ -143,23 +133,17 @@ export const HomeHeroOverlay = memo(function HomeHeroOverlay({
               : undefined
           }
         >
-          {/* High-priority preload trigger for exact CSS background asset */}
-          <img
-            src={heroImageUrl}
-            alt=""
-            fetchPriority="high"
-            decoding="async"
-            aria-hidden="true"
-            className="pointer-events-none absolute h-px w-px opacity-0"
-          />
-
           <div className="hero-sunrise-scale h-full w-full will-change-transform">
-            <div
-              role="img"
-              aria-label="Sunrise above clouds and forested mountain ridges"
+            <ResponsivePicture
+              src={heroImageUrl}
+              alt="Sunrise above clouds and forested mountain ridges"
+              sizes="100vw"
+              defaultWidth={2400}
+              defaultHeight={897}
+              fetchPriority="high"
+              decoding="sync"
               className="hero-sunrise-bg h-full w-full will-change-transform"
               style={{
-                backgroundImage: `url("${heroImageUrl}")`,
                 transform: `scale(${photoScale.toFixed(4)})`,
               }}
             />

@@ -132,7 +132,7 @@ function PublicSiteShell() {
             <Outlet />
           </Suspense>
         </main>
-        {!isHomeRoute && <Footer />}
+        <Footer />
         {!isHomeRoute && <MobileQuickActionBar visible />}
       </div>
     </NavbarBridgeProvider>

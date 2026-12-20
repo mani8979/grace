@@ -989,6 +989,7 @@ export function OfferLandsSection() {
         {/* Bottom Navigation Pager (1/1 when single offer property; 1/N sideways carousel when multiple) */}
         <div
           data-testid="offer-bottom-pager"
+          role="group"
           aria-label="Offer navigation controls"
           className="mt-7 flex items-center justify-center gap-3"
         >

@@ -1,0 +1,120 @@
+{
+  "project": "Sreedeni's SRINIVASAM-1",
+  "calibrationStatus": "uncalibrated",
+  "geometryAccuracy": "approximate_uncalibrated",
+  "provisionalCorridorAnchor": {
+    "lat": 18.0173,
+    "lng": 83.4661,
+    "bearingDeg": 0.0,
+    "scaleFactor": 1.0,
+    "label": "Sreedeni's SRINIVASAM-1 (Approx. Akkivaram Village Corridor \u2014 Uncalibrated)"
+  },
+  "instructions": "Match localMetricX_m / localMetricZ_m control points to verified satellite coordinates (targetSatelliteLngLat) via the Admin Calibration tab to calibrate EPSG:4326 positions.",
+  "controlPoints": [
+    {
+      "id": "CP-01",
+      "label": "Main Entrance Approach Road / Existing CC Road Junction (West Gate)",
+      "localMetricX_m": 107.3399,
+      "localMetricZ_m": -34.29,
+      "localNorth_m": 34.29,
+      "localCAD_ft": [
+        656.0,
+        179.0
+      ],
+      "targetSatelliteLngLat": null,
+      "notes": "Pick matching satellite corner on Admin Calibration tool to georeference layout to surveyed EPSG:4326."
+    },
+    {
+      "id": "CP-02",
+      "label": "Main Entrance Approach Road / Existing CC Road Junction (East Gate)",
+      "localMetricX_m": 119.5319,
+      "localMetricZ_m": -32.4612,
+      "localNorth_m": 32.4612,
+      "localCAD_ft": [
+        696.0,
+        173.0
+      ],
+      "targetSatelliteLngLat": null,
+      "notes": "Pick matching satellite corner on Admin Calibration tool to georeference layout to surveyed EPSG:4326."
+    },
+    {
+      "id": "CP-03",
+      "label": "Plot 1 North-East Corner (S.No:43 / CC Road Setback)",
+      "localMetricX_m": 131.9281,
+      "localMetricZ_m": -16.1544,
+      "localNorth_m": 16.1544,
+      "localCAD_ft": [
+        736.67,
+        119.5
+      ],
+      "targetSatelliteLngLat": null,
+      "notes": "Pick matching satellite corner on Admin Calibration tool to georeference layout to surveyed EPSG:4326."
+    },
+    {
+      "id": "CP-04",
+      "label": "Existing CC Road / Existing 40' Wide Village Road T-Junction",
+      "localMetricX_m": 186.2831,
+      "localMetricZ_m": -24.5364,
+      "localNorth_m": 24.5364,
+      "localCAD_ft": [
+        915.0,
+        147.0
+      ],
+      "targetSatelliteLngLat": null,
+      "notes": "Pick matching satellite corner on Admin Calibration tool to georeference layout to surveyed EPSG:4326."
+    },
+    {
+      "id": "CP-05",
+      "label": "Plot 65 North-West Corner (North Boundary)",
+      "localMetricX_m": -92.6089,
+      "localMetricZ_m": -92.6592,
+      "localNorth_m": 92.6592,
+      "localCAD_ft": [
+        0.0,
+        370.5
+      ],
+      "targetSatelliteLngLat": null,
+      "notes": "Pick matching satellite corner on Admin Calibration tool to georeference layout to surveyed EPSG:4326."
+    },
+    {
+      "id": "CP-06",
+      "label": "Plot 78 North-West Corner (S.No:38 Boundary)",
+      "localMetricX_m": -131.9281,
+      "localMetricZ_m": -41.91,
+      "localNorth_m": 41.91,
+      "localCAD_ft": [
+        -129.0,
+        204.0
+      ],
+      "targetSatelliteLngLat": null,
+      "notes": "Pick matching satellite corner on Admin Calibration tool to georeference layout to surveyed EPSG:4326."
+    },
+    {
+      "id": "CP-07",
+      "label": "South Mortgage Road SW Corner (Below Plot 21)",
+      "localMetricX_m": 26.2631,
+      "localMetricZ_m": 92.964,
+      "localNorth_m": -92.964,
+      "localCAD_ft": [
+        390.0,
+        -238.5
+      ],
+      "targetSatelliteLngLat": null,
+      "notes": "Pick matching satellite corner on Admin Calibration tool to georeference layout to surveyed EPSG:4326."
+    },
+    {
+      "id": "CP-08",
+      "label": "Open Space Area - 2 South Tip (Near S.No:37 Cutout '11')",
+      "localMetricX_m": -26.7721,
+      "localMetricZ_m": 86.5632,
+      "localNorth_m": -86.5632,
+      "localCAD_ft": [
+        216.0,
+        -217.5
+      ],
+      "targetSatelliteLngLat": null,
+      "notes": "Pick matching satellite corner on Admin Calibration tool to georeference layout to surveyed EPSG:4326."
+    }
+  ],
+  "generatedAt": "2026-12-19T01:06:42.983710+00:00"
+}

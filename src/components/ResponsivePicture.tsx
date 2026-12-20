@@ -12,6 +12,8 @@ export interface ResponsivePictureProps
   pictureClassName?: string;
   cloudinaryWidths?: readonly number[];
   fallbackSrc?: string;
+  defaultWidth?: number;
+  defaultHeight?: number;
 }
 
 const FAILED_REMOTE_SRCS = new Set<string>();
@@ -23,6 +25,8 @@ export function ResponsivePicture({
   pictureClassName = 'contents',
   cloudinaryWidths,
   fallbackSrc: explicitFallbackSrc,
+  defaultWidth,
+  defaultHeight,
   width,
   height,
   decoding = 'async',
@@ -39,8 +43,8 @@ export function ResponsivePicture({
     isFallbackActive && resolvedFallback ? resolvedFallback : src;
 
   const sources = getResponsiveImageSources(activeSrc, cloudinaryWidths);
-  const resolvedWidth = width ?? sources.width;
-  const resolvedHeight = height ?? sources.height;
+  const resolvedWidth = width ?? sources.width ?? defaultWidth;
+  const resolvedHeight = height ?? sources.height ?? defaultHeight;
   const effectiveSizes = sizes ?? '100vw';
 
   const handleImgError: React.ReactEventHandler<HTMLImageElement> = (e) => {
