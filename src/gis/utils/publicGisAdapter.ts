@@ -170,8 +170,8 @@ export function resolveAnchorWithCorridorFallback(
 
 export async function fetchPropertyGisLayout(slug: string): Promise<PublicGisPayload> {
   const res = await fetch(resolveApiUrl(`/api/properties/${encodeURIComponent(slug)}/gis`), {
-    credentials: 'include',
-    cache: 'no-store',
+    credentials: 'omit',
+    cache: 'default',
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.gis) {

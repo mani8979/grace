@@ -149,6 +149,14 @@ export const publicFormRateLimiter = createRateLimiter({
   errorMessage: 'Too many enquiries submitted from this connection. Please wait a few minutes before retrying.',
 });
 
+export const publicProxyRateLimiter = createRateLimiter({
+  prefix: 'grace:rl:proxy',
+  max: 60,
+  windowMs: 15 * 60 * 1000,
+  windowDuration: '15 m',
+  errorMessage: 'Too many document requests from this connection. Please wait a few minutes before retrying.',
+});
+
 export function validateObjectId(paramName = 'id'): RequestHandler {
   return (req, res, next) => {
     const val = req.params[paramName];
@@ -175,7 +183,7 @@ export const requireAuth = asyncHandler(
 
     let decoded: jwt.JwtPayload;
     try {
-      decoded = jwt.verify(token, env.jwtSecret) as jwt.JwtPayload;
+      decoded = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] }) as jwt.JwtPayload;
     } catch {
       res.clearCookie(ADMIN_COOKIE_NAME, getAuthCookieOptions(req));
       res.status(401).json({ error: 'Session expired or invalid. Please log in again.' });

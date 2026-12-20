@@ -1,9 +1,9 @@
 import { memo, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/all';
+import { ensureGsapPlugins } from '../../utils/gsapSetup';
 import { CLOUD_WIPE_END_P, CLOUD_WIPE_START_P } from './homeJourneyConfig';
 
-gsap.registerPlugin(ScrollTrigger);
+ensureGsapPlugins();
 
 interface HeroCloudTransitionProps {
   /** CSS selector of the scroll track section driving the transition (e.g. "#home"). */

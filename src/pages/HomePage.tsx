@@ -1,8 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/all';
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 import { AlertTriangle } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import type { GisPlot } from '../gis/types';
@@ -10,11 +9,9 @@ import { usePageMeta } from '../utils/usePageMeta';
 import { MobileQuickActionBar } from '../components/MobileQuickActionBar';
 import { HomeCinematicIntro } from '../components/home/HomeCinematicIntro';
 import { HomeEditorialSections } from '../components/home/HomeEditorialSections';
-import { HeroCloudTransition } from '../components/home/HeroCloudTransition';
 import { HomeHeroOverlay } from '../components/home/HomeHeroOverlay';
 import { HomeJourneyHUD } from '../components/home/HomeJourneyHUD';
 import { useNavbarBridge, type HomeNavTarget } from '../components/Navbar';
-import { HomePlotDetailDrawer } from '../components/home/HomePlotDetailDrawer';
 import {
   CLOUD_WIPE_END_P,
   HERO_SCROLL_PROGRESS,
@@ -24,11 +21,17 @@ import {
   type TelemetryState,
 } from '../components/home/homeJourneyConfig';
 
+const HeroCloudTransition = lazy(() =>
+  import('../components/home/HeroCloudTransition').then((m) => ({
+    default: m.HeroCloudTransition,
+  }))
+);
 const HomeEarthViewport = lazy(() =>
   import('../components/home/HomeEarthViewport').then((m) => ({ default: m.HomeEarthViewport }))
 );
-
-gsap.registerPlugin(ScrollTrigger);
+const HomePlotDetailDrawer = lazy(() =>
+  import('../components/home/HomePlotDetailDrawer').then((m) => ({ default: m.HomePlotDetailDrawer }))
+);
 
 let introPlayedInSession = false;
 
@@ -76,6 +79,7 @@ export function HomePage() {
   const journeyTrackRef = useRef<HTMLElement | null>(null);
   const viewportStageRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const scrollTriggerRefreshRef = useRef<(() => void) | null>(null);
   const scrollMetricsRef = useRef<{ viewH: number; maxJourneyY: number }>({
     viewH: 900,
     maxJourneyY: 1,
@@ -195,7 +199,7 @@ export function HomePage() {
       document.body.style.overflow = '';
       lenisRef.current?.start();
       rafId = window.requestAnimationFrame(() => {
-        ScrollTrigger.refresh();
+        scrollTriggerRefreshRef.current?.();
       });
     }
     return () => {
@@ -272,86 +276,148 @@ export function HomePage() {
     setActiveSection((prev) => (prev === 'home' ? prev : 'home'));
   }, []);
 
+  const [scrollEngineReady, setScrollEngineReady] = useState(
+    () => introPlayedInSession || initialSkipForSection
+  );
+
+  // Activate smooth-scroll engine once initial intro completes (or immediately if skipped)
+  useEffect(() => {
+    if (!introActive && !scrollEngineReady) {
+      setScrollEngineReady(true);
+    }
+  }, [introActive, scrollEngineReady]);
+
+  // Warm scroll engine chunks shortly after first paint so transition & scrolling stay seamless
+  useEffect(() => {
+    if (!introActive) return;
+    const warmTimer = window.setTimeout(() => {
+      void import('lenis');
+      void import('../utils/gsapSetup').then((m) => m.ensureGsapPlugins());
+      void import('../components/home/HeroCloudTransition');
+    }, 350);
+    return () => window.clearTimeout(warmTimer);
+  }, [introActive]);
+
   // Lenis Smooth Scroll + GSAP ScrollTrigger Bidirectional Synchronization
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: reducedMotion ? 0.35 : 1.55,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.4,
-      anchors: true,
-    });
-    lenisRef.current = lenis;
-    if (introActive) lenis.stop();
+    if (!scrollEngineReady) return;
 
-    lenis.on('scroll', (ev: { scroll?: number }) => {
-      ScrollTrigger.update();
-      syncScrollLayout(typeof ev?.scroll === 'number' ? ev.scroll : undefined);
-    });
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
 
-    const tick = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    void Promise.all([
+      import('lenis'),
+      import('gsap/ScrollTrigger'),
+      import('../utils/gsapSetup'),
+    ]).then(([{ default: LenisCtor }, { ScrollTrigger }, { ensureGsapPlugins }]) => {
+      if (cancelled) return;
+      ensureGsapPlugins();
+      scrollTriggerRefreshRef.current = () => ScrollTrigger.refresh();
 
-    let refreshRaf = 0;
-    const handleNativeScroll = () => syncScrollLayout();
-    const handleResize = () => {
-      if (refreshRaf) return;
-      refreshRaf = window.requestAnimationFrame(() => {
-        refreshRaf = 0;
+      const lenis = new LenisCtor({
+        duration: reducedMotion ? 0.35 : 1.55,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        wheelMultiplier: 0.9,
+        touchMultiplier: 1.4,
+        anchors: true,
+      });
+      lenisRef.current = lenis;
+      if (introActive) lenis.stop();
+
+      lenis.on('scroll', (ev: { scroll?: number }) => {
+        ScrollTrigger.update();
+        syncScrollLayout(typeof ev?.scroll === 'number' ? ev.scroll : undefined);
+      });
+
+      const tick = (time: number) => {
+        lenis.raf(time * 1000);
+      };
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+
+      let refreshRaf = 0;
+      let obsStageH = scrollMetricsRef.current.viewH;
+      let obsTrackH = obsStageH + scrollMetricsRef.current.maxJourneyY;
+      const handleNativeScroll = () => syncScrollLayout();
+      const handleResize = () => {
+        if (refreshRaf) return;
+        refreshRaf = window.requestAnimationFrame(() => {
+          refreshRaf = 0;
+          measureScrollMetrics();
+          syncScrollLayout();
+        });
+      };
+      const refreshTrigger = () => {
+        if (refreshRaf) return;
+        refreshRaf = window.requestAnimationFrame(() => {
+          refreshRaf = 0;
+          if (measureScrollMetrics()) {
+            ScrollTrigger.refresh();
+          }
+          syncScrollLayout();
+        });
+      };
+
+      const resizeObserver =
+        typeof ResizeObserver !== 'undefined'
+          ? new ResizeObserver((entries) => {
+              for (const entry of entries) {
+                if (entry.target === viewportStageRef.current && entry.contentRect.height > 0) {
+                  obsStageH = entry.contentRect.height;
+                } else if (entry.target === journeyTrackRef.current && entry.contentRect.height > 0) {
+                  obsTrackH = entry.contentRect.height;
+                }
+              }
+              if (refreshRaf) return;
+              refreshRaf = window.requestAnimationFrame(() => {
+                refreshRaf = 0;
+                const nextMax = Math.max(1, obsTrackH - obsStageH);
+                const prev = scrollMetricsRef.current;
+                if (prev.viewH !== obsStageH || prev.maxJourneyY !== nextMax) {
+                  scrollMetricsRef.current = { viewH: obsStageH, maxJourneyY: nextMax };
+                  lastSyncScrollYRef.current = -1;
+                }
+                syncScrollLayout();
+              });
+            })
+          : null;
+      if (resizeObserver) {
+        if (journeyTrackRef.current) resizeObserver.observe(journeyTrackRef.current);
+        if (viewportStageRef.current) resizeObserver.observe(viewportStageRef.current);
+      }
+
+      window.addEventListener('scroll', handleNativeScroll, { passive: true });
+      window.addEventListener('resize', handleResize, { passive: true });
+      window.addEventListener('grace:scroll-trigger-refresh', refreshTrigger);
+      window.addEventListener('load', refreshTrigger);
+      document.fonts?.ready?.then(refreshTrigger);
+      const initialMeasureRaf = window.requestAnimationFrame(() => {
         measureScrollMetrics();
         syncScrollLayout();
       });
-    };
-    const refreshTrigger = () => {
-      if (refreshRaf) return;
-      refreshRaf = window.requestAnimationFrame(() => {
-        refreshRaf = 0;
-        if (measureScrollMetrics()) {
-          ScrollTrigger.refresh();
-        }
-        syncScrollLayout();
-      });
-    };
 
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => {
-            handleResize();
-          })
-        : null;
-    if (resizeObserver) {
-      if (journeyTrackRef.current) resizeObserver.observe(journeyTrackRef.current);
-      if (viewportStageRef.current) resizeObserver.observe(viewportStageRef.current);
-    }
-
-    window.addEventListener('scroll', handleNativeScroll, { passive: true });
-    window.addEventListener('resize', handleResize, { passive: true });
-    window.addEventListener('grace:scroll-trigger-refresh', refreshTrigger);
-    window.addEventListener('load', refreshTrigger);
-    document.fonts?.ready?.then(refreshTrigger);
-    const initialMeasureRaf = window.requestAnimationFrame(() => {
-      measureScrollMetrics();
-      syncScrollLayout();
+      cleanup = () => {
+        scrollTriggerRefreshRef.current = null;
+        window.cancelAnimationFrame(initialMeasureRaf);
+        if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
+        resizeObserver?.disconnect();
+        window.removeEventListener('scroll', handleNativeScroll);
+        window.removeEventListener('resize', handleResize);
+        window.removeEventListener('grace:scroll-trigger-refresh', refreshTrigger);
+        window.removeEventListener('load', refreshTrigger);
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+        lenisRef.current = null;
+      };
     });
 
     return () => {
-      window.cancelAnimationFrame(initialMeasureRaf);
-      if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
-      resizeObserver?.disconnect();
-      window.removeEventListener('scroll', handleNativeScroll);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('grace:scroll-trigger-refresh', refreshTrigger);
-      window.removeEventListener('load', refreshTrigger);
-      gsap.ticker.remove(tick);
-      lenis.destroy();
-      lenisRef.current = null;
+      cancelled = true;
+      cleanup?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reducedMotion, measureScrollMetrics, syncScrollLayout]);
+  }, [scrollEngineReady, reducedMotion, measureScrollMetrics, syncScrollLayout]);
 
   const scrollToProgress = useCallback(
     (targetProgress: number) => {
@@ -586,7 +652,11 @@ export function HomePage() {
               />
 
               {/* Scroll-controlled Left + Right converging clouds merging then descending downward */}
-              {!introActive && <HeroCloudTransition triggerSelector="#home" />}
+              {!introActive && (
+                <Suspense fallback={null}>
+                  <HeroCloudTransition triggerSelector="#home" />
+                </Suspense>
+              )}
 
               <HomeJourneyHUD
                 visible={showHUD}
@@ -617,15 +687,17 @@ export function HomePage() {
               />
 
               {showHUD && selectedLocation && (
-                <HomePlotDetailDrawer
-                  contained
-                  plot={selectedPlot}
-                  ventureTitle={selectedLocation.ventureTitle}
-                  ventureSlug={selectedLocation.slug}
-                  onClose={() => setSelectedPlot(null)}
-                  onReturnToVenture={handleReturnToVenture}
-                  onEnquirePlot={handleEnquirePlot}
-                />
+                <Suspense fallback={null}>
+                  <HomePlotDetailDrawer
+                    contained
+                    plot={selectedPlot}
+                    ventureTitle={selectedLocation.ventureTitle}
+                    ventureSlug={selectedLocation.slug}
+                    onClose={() => setSelectedPlot(null)}
+                    onReturnToVenture={handleReturnToVenture}
+                    onEnquirePlot={handleEnquirePlot}
+                  />
+                </Suspense>
               )}
             </>
           )}

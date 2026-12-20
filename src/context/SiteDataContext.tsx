@@ -51,12 +51,16 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
 
   const refreshSiteData = useCallback(async (forceFresh?: unknown) => {
     hasFetchedRef.current = true;
+    const isFresh = forceFresh === true;
     try {
       setError(null);
-      const res = await fetch(resolveApiUrl('/api/public/bootstrap'), {
-        credentials: 'include',
-        cache: forceFresh === true ? 'no-store' : 'default',
-      });
+      const res = await fetch(
+        resolveApiUrl(isFresh ? '/api/public/bootstrap?fresh=1' : '/api/public/bootstrap'),
+        {
+          credentials: isFresh ? 'include' : 'omit',
+          cache: isFresh ? 'no-store' : 'default',
+        }
+      );
       if (!res.ok) {
         throw new Error(`Unable to fetch site records (${res.status})`);
       }

@@ -264,7 +264,6 @@ export function PropertyDetailPage() {
   const [toolbarNotice, setToolbarNotice] = useState<'brochure' | 'video' | null>(null);
   const [landSharedFeedback, setLandSharedFeedback] = useState<'copied' | 'shared' | null>(null);
   const [selectedPlotNo, setSelectedPlotNo] = useState<string>(plotParam);
-  const [selectedLocationHighlightIdx, setSelectedLocationHighlightIdx] = useState<number>(0);
   const [plotFilter, setPlotFilter] = useState<string>('All');
   const [plotDisplayLimit, setPlotDisplayLimit] = useState<number>(PLOT_REGISTER_BATCH);
   const [gisPayload, setGisPayload] = useState<PublicGisPayload | null>(null);
@@ -291,7 +290,6 @@ export function PropertyDetailPage() {
     setLandSharedFeedback(null);
     setLightboxIdx(null);
     setLightboxCustomImages(null);
-    setSelectedLocationHighlightIdx(0);
   }, [slug]);
 
   useEffect(() => {
@@ -315,8 +313,8 @@ export function PropertyDetailPage() {
     setLiveProject(cachedProject);
     setFetching(!cachedProject);
     fetch(resolveApiUrl(`/api/properties/${encodeURIComponent(slug)}`), {
-      credentials: 'include',
-      cache: 'no-store',
+      credentials: 'omit',
+      cache: 'default',
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -1569,12 +1567,19 @@ export function PropertyDetailPage() {
                           {displayAmenity}
                         </h3>
                         {amenityPhoto && (
-                          <div className="h-44 sm:h-48 w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#F7FAFE] p-1.5 flex items-center justify-center">
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-white flex items-center justify-center">
+                            <ResponsivePicture
+                              src={amenityPhoto}
+                              alt=""
+                              aria-hidden="true"
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-md"
+                            />
                             <ResponsivePicture
                               src={amenityPhoto}
                               alt={displayAmenity}
                               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                              className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                              className="relative z-10 h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                             />
                           </div>
                         )}
@@ -1723,34 +1728,11 @@ export function PropertyDetailPage() {
                   src: t.src,
                   label: cleanPublicCaption(t.label),
                 }));
-            const safeHighlightIdx = Math.min(
-              selectedLocationHighlightIdx,
-              Math.max(0, highlights.length - 1)
-            );
-            const activeHighlight = highlights[safeHighlightIdx] || null;
-
-            const findTileIndexForHighlight = (highlightLabel: string) => {
-              const target = highlightLabel.trim().toLowerCase();
-              if (!target) return -1;
-              const exact = corridorTiles.findIndex(
-                (t) => t.label.trim().toLowerCase() === target
-              );
-              if (exact >= 0) return exact;
-              const partial = corridorTiles.findIndex((t) => {
-                const tl = t.label.trim().toLowerCase();
-                return tl && (tl.includes(target) || target.includes(tl));
-              });
-              return partial;
-            };
-
-            const activeMatchedTileIdx = activeHighlight
-              ? findTileIndexForHighlight(activeHighlight.label)
-              : -1;
 
             const locationLightboxImages: LightboxImage[] = corridorTiles.map((tile) => ({
               src: tile.src,
-              title: tile.label || activeHighlight?.label || project.title,
-              caption: tile.label || activeHighlight?.label || project.location,
+              title: tile.label || project.title,
+              caption: tile.label || project.location,
             }));
 
             return (
@@ -1766,48 +1748,28 @@ export function PropertyDetailPage() {
                       </h3>
                     </div>
 
-                    <ul className="space-y-2" role="listbox" aria-label="Select location highlight">
-                      {highlights.map((item, hIdx) => {
-                        const isSelected = hIdx === safeHighlightIdx;
-                        return (
-                          <li key={item.label}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={isSelected}
-                              onClick={() => setSelectedLocationHighlightIdx(hIdx)}
-                              className={`w-full text-left flex items-start gap-3 rounded-xl border px-3.5 py-2.5 text-[14.5px] leading-relaxed transition-all cursor-pointer ${
-                                isSelected
-                                  ? 'border-[#176BA0] bg-[#EFF7FC] text-[#12345A] shadow-xs'
-                                  : 'border-transparent bg-transparent text-[#202A35] hover:border-[#DCE7F2] hover:bg-[#F7FAFE]'
-                              }`}
-                            >
-                              <span
-                                className={`mt-2 h-2 w-2 shrink-0 rounded-full ring-4 transition-colors ${
-                                  isSelected
-                                    ? 'bg-[#176BA0] ring-[#BAE6FD]'
-                                    : 'bg-[#20B7D5] ring-[#DDF5FA]'
-                                }`}
-                                aria-hidden="true"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <span
-                                  className={`block ${
-                                    isSelected ? 'font-semibold text-[#12345A]' : 'font-medium text-[#1C2733]'
-                                  }`}
-                                >
-                                  {item.label}
-                                </span>
-                                {item.detail && (
-                                  <p className="text-[13px] text-[#55565A] mt-0.5 leading-snug">
-                                    {item.detail}
-                                  </p>
-                                )}
-                              </div>
-                            </button>
-                          </li>
-                        );
-                      })}
+                    <ul className="space-y-3" aria-label="Project Location Highlights">
+                      {highlights.map((item) => (
+                        <li
+                          key={item.label}
+                          className="flex items-start gap-3 px-1 py-0.5 text-[14.5px] leading-relaxed text-[#202A35]"
+                        >
+                          <span
+                            className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#20B7D5] ring-4 ring-[#DDF5FA]"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <span className="block font-medium text-[#1C2733]">
+                              {item.label}
+                            </span>
+                            {item.detail && (
+                              <p className="text-[13px] text-[#55565A] mt-0.5 leading-snug">
+                                {item.detail}
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      ))}
                     </ul>
 
                     {project.mapIntegration.googleMapsEmbedUrl &&
@@ -1834,13 +1796,7 @@ export function PropertyDetailPage() {
                     }
                   >
                     {corridorTiles.map((tile, idx) => {
-                      const isMatchedTile =
-                        corridorTiles.length > 1
-                          ? activeMatchedTileIdx === idx
-                          : Boolean(activeHighlight);
-                      const displayLabel =
-                        tile.label ||
-                        (corridorTiles.length === 1 && activeHighlight ? activeHighlight.label : '');
+                      const displayLabel = tile.label || '';
                       const spanCls =
                         corridorTiles.length > 1 &&
                         corridorTiles.length % 2 === 1 &&
@@ -1853,21 +1809,29 @@ export function PropertyDetailPage() {
                           key={`${tile.src}-${idx}`}
                           type="button"
                           onClick={() => openLightbox(idx, locationLightboxImages)}
-                          className={`group text-left overflow-hidden rounded-2xl border bg-white shadow-xs transition-all cursor-pointer flex flex-col ${
+                          className={`group text-left overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-xs transition-all hover:border-[#176BA0]/55 hover:shadow-md cursor-pointer flex flex-col ${
                             corridorTiles.length === 1 ? 'max-w-2xl w-full' : ''
-                          } ${spanCls} ${
-                            isMatchedTile && corridorTiles.length > 1
-                              ? 'border-[#176BA0] ring-2 ring-[#20B7D5]/45 shadow-md'
-                              : 'border-[#E2E8EF] hover:border-[#176BA0]/55 hover:shadow-md'
-                          }`}
+                          } ${spanCls}`}
                         >
                           <div
-                            className={`relative w-full overflow-hidden bg-[#F4F7FB] flex items-center justify-center ${
+                            className={`relative w-full overflow-hidden bg-white flex items-center justify-center ${
                               corridorTiles.length === 1
                                 ? 'aspect-[16/10] max-h-[380px]'
                                 : 'aspect-[4/3]'
                             }`}
                           >
+                            <ResponsivePicture
+                              src={tile.src}
+                              alt=""
+                              aria-hidden="true"
+                              sizes={
+                                corridorTiles.length === 1
+                                  ? '(max-width: 1024px) 100vw, 680px'
+                                  : '(max-width: 640px) 46vw, 240px'
+                              }
+                              loading="lazy"
+                              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-md"
+                            />
                             <ResponsivePicture
                               src={tile.src}
                               alt={displayLabel || project.title}
@@ -1877,7 +1841,7 @@ export function PropertyDetailPage() {
                                   : '(max-width: 640px) 46vw, 240px'
                               }
                               loading="lazy"
-                              className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                              className="relative z-10 w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
                             />
                           </div>
                           {displayLabel && (

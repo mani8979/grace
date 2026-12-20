@@ -111,7 +111,9 @@ router.post(
     const token = req.cookies?.[ADMIN_COOKIE_NAME];
     if (token && typeof token === 'string' && env.jwtSecret) {
       try {
-        const decoded = jwt.verify(token, env.jwtSecret) as jwt.JwtPayload;
+        const decoded = jwt.verify(token, env.jwtSecret, {
+          algorithms: ['HS256'],
+        }) as jwt.JwtPayload;
         if (decoded?.jti && decoded?.exp) {
           await RevokedToken.updateOne(
             { jti: String(decoded.jti) },
@@ -158,7 +160,9 @@ router.get(
       const existingToken = req.cookies?.[ADMIN_COOKIE_NAME];
       const decoded =
         typeof existingToken === 'string' && env.jwtSecret
-          ? (jwt.verify(existingToken, env.jwtSecret) as jwt.JwtPayload)
+          ? (jwt.verify(existingToken, env.jwtSecret, {
+              algorithms: ['HS256'],
+            }) as jwt.JwtPayload)
           : null;
       const remainingSec = decoded?.exp ? decoded.exp - Math.floor(Date.now() / 1000) : 0;
       if (remainingSec < 20 * 24 * 60 * 60) {

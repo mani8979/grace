@@ -9,12 +9,22 @@ import { Enquiry } from '../models/Enquiry.js';
 import { SiteVisitRequest } from '../models/SiteVisitRequest.js';
 import { Testimonial } from '../models/Testimonial.js';
 import { WebsiteSettings } from '../models/WebsiteSettings.js';
-import { asyncHandler, publicFormRateLimiter } from '../middleware/auth.js';
+import {
+  ADMIN_COOKIE_NAME,
+  asyncHandler,
+  publicFormRateLimiter,
+  publicProxyRateLimiter,
+} from '../middleware/auth.js';
+import { getOrSetPublicCache } from '../utils/publicCache.js';
 import { serializePublicProperty } from '../utils/propertySync.js';
 import { sortPropertiesOfferFirst } from '../../lib/propertyOrder.js';
 import { mergeWebsiteSettings } from '../../lib/websiteContentDefaults.js';
 
 const router = Router();
+
+const PUBLIC_PLOT_STATUSES = ['Available', 'Booked', 'Reserved', 'Sold', 'Registered'] as const;
+const BOOTSTRAP_EXCLUDE_GEO_FIELDS =
+  '-ventureGeo.roads -ventureGeo.parks -ventureGeo.amenities -ventureGeo.ventureBounds -ventureGeo.boundaryPolygon -ventureGeo.referencePoints -ventureGeo.calibration';
 
 function isValidEmail(val: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
@@ -34,13 +44,21 @@ router.get('/health', (_req, res) => {
   });
 });
 
-function setPublicCacheHeaders(res: import('express').Response, maxAge = 0, sMaxAge = 60, swr = 180) {
+function setPublicCacheHeaders(
+  res: import('express').Response,
+  maxAge = 0,
+  sMaxAge = 60,
+  swr = 3600
+) {
+  const cdnDirective = `public, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`;
   res.setHeader(
     'Cache-Control',
     maxAge === 0
       ? `public, max-age=0, must-revalidate, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`
       : `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`
   );
+  res.setHeader('CDN-Cache-Control', cdnDirective);
+  res.setHeader('Vercel-CDN-Cache-Control', cdnDirective);
   const prevVary = String(res.getHeader('Vary') || '');
   if (!/\baccept-encoding\b/i.test(prevVary)) {
     res.append('Vary', 'Accept-Encoding');
@@ -50,50 +68,75 @@ function setPublicCacheHeaders(res: import('express').Response, maxAge = 0, sMax
 // GET /api/public/bootstrap — live public properties, CMS settings, and verified active testimonials
 router.get(
   '/public/bootstrap',
-  asyncHandler(async (_req, res) => {
-    const [properties, plots, settings, testimonials] = await Promise.all([
-      Property.find({ isPublished: true, isArchived: false })
-        .select('-ventureGeo.roads -ventureGeo.parks -ventureGeo.amenities -ventureGeo.ventureBounds')
-        .sort({ featured: -1, createdAt: 1 })
-        .lean(),
-      Plot.find({ isArchived: false, availabilityStatus: { $ne: 'Blocked' } })
-        .select(
-          'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
-        )
-        .sort({ plotNumber: 1 })
-        .lean(),
-      WebsiteSettings.findOne({ key: 'main' }).lean(),
-      Testimonial.find({ isActive: true }).sort({ sortOrder: 1, createdAt: -1 }).lean(),
-    ]);
+  asyncHandler(async (req, res) => {
+    const bypassCache =
+      req.query.fresh === '1' && Boolean(req.cookies?.[ADMIN_COOKIE_NAME]);
 
-    const plotsByProperty = new Map<string, typeof plots>();
-    for (const plot of plots) {
-      const pid = String(plot.propertyId);
-      if (!plotsByProperty.has(pid)) plotsByProperty.set(pid, []);
-      plotsByProperty.get(pid)!.push(plot);
-    }
+    const { data, cacheStatus } = await getOrSetPublicCache(
+      'bootstrap',
+      300,
+      async () => {
+        const [properties, settings, testimonials] = await Promise.all([
+          Property.find({ isPublished: true, isArchived: false })
+            .select(BOOTSTRAP_EXCLUDE_GEO_FIELDS)
+            .sort({ featured: -1, createdAt: 1 })
+            .lean(),
+          WebsiteSettings.findOne({ key: 'main' }).lean(),
+          Testimonial.find({ isActive: true }).sort({ sortOrder: 1, createdAt: -1 }).lean(),
+        ]);
 
-    const serializedProperties = sortPropertiesOfferFirst(
-      properties.map((p) =>
-        serializePublicProperty(p, plotsByProperty.get(String(p._id)) || [], {
-          includeGisGeometry: false,
-        })
-      )
+        const propertyIds = properties.map((p) => p._id);
+        const plots =
+          propertyIds.length > 0
+            ? await Plot.find({
+                propertyId: { $in: propertyIds },
+                isArchived: false,
+                availabilityStatus: { $in: [...PUBLIC_PLOT_STATUSES] },
+              })
+                .select(
+                  'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
+                )
+                .lean()
+            : [];
+
+        const plotsByProperty = new Map<string, typeof plots>();
+        for (const plot of plots) {
+          const pid = String(plot.propertyId);
+          if (!plotsByProperty.has(pid)) plotsByProperty.set(pid, []);
+          plotsByProperty.get(pid)!.push(plot);
+        }
+
+        const serializedProperties = sortPropertiesOfferFirst(
+          properties.map((p) =>
+            serializePublicProperty(p, plotsByProperty.get(String(p._id)) || [], {
+              includeGisGeometry: false,
+            })
+          )
+        );
+
+        return {
+          properties: serializedProperties,
+          settings: mergeWebsiteSettings(settings as Record<string, unknown> | null),
+          testimonials: testimonials.map((t) => ({
+            id: String(t._id),
+            customerName: t.customerName,
+            location: t.location,
+            projectTitle: t.projectTitle,
+            quote: t.quote,
+            imageUrl: t.imageUrl,
+          })),
+        };
+      },
+      { bypassCache }
     );
 
-    setPublicCacheHeaders(res, 0, 5, 15);
-    res.json({
-      properties: serializedProperties,
-      settings: mergeWebsiteSettings(settings as Record<string, unknown> | null),
-      testimonials: testimonials.map((t) => ({
-        id: String(t._id),
-        customerName: t.customerName,
-        location: t.location,
-        projectTitle: t.projectTitle,
-        quote: t.quote,
-        imageUrl: t.imageUrl,
-      })),
-    });
+    if (bypassCache) {
+      res.setHeader('Cache-Control', 'private, no-store');
+    } else {
+      setPublicCacheHeaders(res, 0, 60, 3600);
+    }
+    res.setHeader('X-Bootstrap-Cache', cacheStatus);
+    res.json(data);
   })
 );
 
@@ -139,20 +182,22 @@ router.get(
     }
 
     const props = await Property.find(query)
-      .select('-ventureGeo.roads -ventureGeo.parks -ventureGeo.amenities -ventureGeo.ventureBounds')
+      .select(BOOTSTRAP_EXCLUDE_GEO_FIELDS)
       .sort({ featured: -1, createdAt: 1 })
       .lean();
     const propIds = props.map((p) => p._id);
-    const plots = await Plot.find({
-      propertyId: { $in: propIds },
-      isArchived: false,
-      availabilityStatus: { $ne: 'Blocked' },
-    })
-      .select(
-        'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
-      )
-      .sort({ plotNumber: 1 })
-      .lean();
+    const plots =
+      propIds.length > 0
+        ? await Plot.find({
+            propertyId: { $in: propIds },
+            isArchived: false,
+            availabilityStatus: { $in: [...PUBLIC_PLOT_STATUSES] },
+          })
+            .select(
+              'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
+            )
+            .lean()
+        : [];
 
     const byProp = new Map<string, typeof plots>();
     for (const pl of plots) {
@@ -161,7 +206,7 @@ router.get(
       byProp.get(pid)!.push(pl);
     }
 
-    setPublicCacheHeaders(res, 0, 5, 15);
+    setPublicCacheHeaders(res, 0, 30, 600);
     res.json({
       properties: sortPropertiesOfferFirst(
         props.map((p) =>
@@ -179,29 +224,40 @@ router.get(
   '/properties/:slug',
   asyncHandler(async (req, res) => {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const prop = await Property.findOne({ slug, isPublished: true, isArchived: false })
-      .select('-ventureGeo.roads -ventureGeo.parks -ventureGeo.amenities -ventureGeo.ventureBounds')
-      .lean();
-    if (!prop) {
+    const bypassCache =
+      req.query.fresh === '1' && Boolean(req.cookies?.[ADMIN_COOKIE_NAME]);
+
+    const { data } = await getOrSetPublicCache(
+      `prop:${slug}`,
+      300,
+      async () => {
+        const prop = await Property.findOne({ slug, isPublished: true, isArchived: false })
+          .select(BOOTSTRAP_EXCLUDE_GEO_FIELDS)
+          .lean();
+        if (!prop) return null;
+
+        const plots = await Plot.find({
+          propertyId: prop._id,
+          isArchived: false,
+          availabilityStatus: { $in: [...PUBLIC_PLOT_STATUSES] },
+        })
+          .select(
+            'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
+          )
+          .lean();
+
+        return serializePublicProperty(prop, plots, { includeGisGeometry: false });
+      },
+      { bypassCache }
+    );
+
+    if (!data) {
       res.status(404).json({ error: 'Property not found.' });
       return;
     }
 
-    const plots = await Plot.find({
-      propertyId: prop._id,
-      isArchived: false,
-      availabilityStatus: { $ne: 'Blocked' },
-    })
-      .select(
-        'propertyId plotNumber plotSize unit facing dimensions roadWidthFt price priceDisplay pricePublic availabilityStatus imageUrl offerTag offerDetails isArchived'
-      )
-      .sort({ plotNumber: 1 })
-      .lean();
-
-    setPublicCacheHeaders(res, 0, 5, 15);
-    res.json({
-      property: serializePublicProperty(prop, plots, { includeGisGeometry: false }),
-    });
+    setPublicCacheHeaders(res, 0, 15, 300);
+    res.json({ property: data });
   })
 );
 
@@ -277,6 +333,22 @@ async function streamPdfBrochure(
     return;
   }
 
+  const isPrivateHost = (h: string): boolean => {
+    const clean = h.toLowerCase().replace(/^\[|\]$/g, '');
+    return (
+      !clean ||
+      clean === 'localhost' ||
+      clean === '0.0.0.0' ||
+      clean === '::1' ||
+      clean.startsWith('fc') ||
+      clean.startsWith('fd') ||
+      clean.startsWith('fe80:') ||
+      clean.endsWith('.local') ||
+      clean.endsWith('.internal') ||
+      /^(10\.|127\.|169\.254\.|192\.168\.|0\.|172\.(1[6-9]|2\d|3[01])\.)/.test(clean)
+    );
+  };
+
   let parsedBrochureUrl: URL;
   try {
     parsedBrochureUrl = new URL(opts.brochureUrl);
@@ -284,30 +356,59 @@ async function streamPdfBrochure(
     res.status(400).json({ error: 'Invalid brochure URL.' });
     return;
   }
-  const host = parsedBrochureUrl.hostname.toLowerCase();
-  const isPrivateOrLocal =
-    host === 'localhost' ||
-    host === '0.0.0.0' ||
-    host.endsWith('.local') ||
-    host === '[::1]' ||
-    /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
-  if (isPrivateOrLocal) {
+  if (
+    (parsedBrochureUrl.protocol !== 'https:' && parsedBrochureUrl.protocol !== 'http:') ||
+    isPrivateHost(parsedBrochureUrl.hostname)
+  ) {
     res.status(400).json({ error: 'Invalid remote brochure host.' });
     return;
   }
 
-  const upstream = await fetch(parsedBrochureUrl.toString());
+  let upstream: Response;
+  try {
+    upstream = await fetch(parsedBrochureUrl.toString(), {
+      method: 'GET',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    res.status(504).json({ error: 'Timed out while retrieving brochure file.' });
+    return;
+  }
+  try {
+    const finalUrl = new URL(upstream.url || parsedBrochureUrl.toString());
+    if (
+      (finalUrl.protocol !== 'https:' && finalUrl.protocol !== 'http:') ||
+      isPrivateHost(finalUrl.hostname)
+    ) {
+      res.status(400).json({ error: 'Redirected brochure host is not permitted.' });
+      return;
+    }
+  } catch {
+    res.status(502).json({ error: 'Invalid upstream brochure URL.' });
+    return;
+  }
   if (!upstream.ok) {
     res.status(502).json({ error: 'Unable to retrieve brochure file.' });
     return;
   }
+  const declaredLen = Number(upstream.headers.get('content-length') || 0);
+  if (declaredLen > 25 * 1024 * 1024) {
+    res.status(413).json({ error: 'Remote brochure exceeds 25MB limit.' });
+    return;
+  }
   const buf = Buffer.from(await upstream.arrayBuffer());
+  if (buf.byteLength > 25 * 1024 * 1024) {
+    res.status(413).json({ error: 'Remote brochure exceeds 25MB limit.' });
+    return;
+  }
   sendPdf(buf);
 }
 
 // GET /api/properties/:slug/brochure — serves stored PDF brochure with proper PDF MIME & filename
 router.get(
   '/properties/:slug/brochure',
+  publicProxyRateLimiter,
   asyncHandler(async (req, res) => {
     const slug = String(req.params.slug || '').trim().toLowerCase();
     const prop = await Property.findOne({ slug, isPublished: true, isArchived: false })
@@ -328,6 +429,7 @@ router.get(
 // GET /api/about/old-lands/:id/brochure — serves About Old Land PDF brochure cleanly
 router.get(
   '/about/old-lands/:id/brochure',
+  publicProxyRateLimiter,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id || '').trim();
     const settings = await WebsiteSettings.findOne({ key: 'main' }).lean();
@@ -351,39 +453,49 @@ router.get(
   '/properties/:slug/gis',
   asyncHandler(async (req, res) => {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const prop = await Property.findOne({ slug, isPublished: true, isArchived: false }).lean();
-    if (!prop) {
+    const bypassCache =
+      req.query.fresh === '1' && Boolean(req.cookies?.[ADMIN_COOKIE_NAME]);
+
+    const { data } = await getOrSetPublicCache(
+      `gis:${slug}`,
+      300,
+      async () => {
+        const prop = await Property.findOne({ slug, isPublished: true, isArchived: false }).lean();
+        if (!prop) return null;
+
+        const plots = await Plot.find({
+          propertyId: prop._id,
+          isArchived: false,
+          availabilityStatus: { $in: [...PUBLIC_PLOT_STATUSES] },
+        })
+          .select('-notes')
+          .lean();
+
+        const serialized = serializePublicProperty(prop, plots, { includeGisGeometry: true });
+        return {
+          propertyId: serialized.id,
+          slug: serialized.slug,
+          title: serialized.title,
+          location: serialized.location,
+          category: serialized.category,
+          status: serialized.status,
+          availabilityStatus: serialized.availabilityStatus,
+          hasInteractiveLayout: serialized.hasInteractiveLayout,
+          plotStats: serialized.plotStats,
+          ventureGeo: serialized.ventureGeo || null,
+          plots: serialized.plots,
+        };
+      },
+      { bypassCache }
+    );
+
+    if (!data) {
       res.status(404).json({ error: 'Property GIS layout not found.' });
       return;
     }
 
-    const plots = await Plot.find({
-      propertyId: prop._id,
-      isArchived: false,
-      availabilityStatus: { $ne: 'Blocked' },
-    })
-      .select('-notes')
-      .sort({ plotNumber: 1 })
-      .lean();
-
-    const serialized = serializePublicProperty(prop, plots, { includeGisGeometry: true });
-
-    setPublicCacheHeaders(res, 0, 5, 15);
-    res.json({
-      gis: {
-        propertyId: serialized.id,
-        slug: serialized.slug,
-        title: serialized.title,
-        location: serialized.location,
-        category: serialized.category,
-        status: serialized.status,
-        availabilityStatus: serialized.availabilityStatus,
-        hasInteractiveLayout: serialized.hasInteractiveLayout,
-        plotStats: serialized.plotStats,
-        ventureGeo: serialized.ventureGeo || null,
-        plots: serialized.plots,
-      },
-    });
+    setPublicCacheHeaders(res, 0, 15, 300);
+    res.json({ gis: data });
   })
 );
 

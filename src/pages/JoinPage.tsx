@@ -490,15 +490,75 @@ export function JoinPage() {
               </div>
 
               <div className="relative z-10 w-full">
-                {/* Desktop & Tablet Upper-Left Progression Context */}
-                <div className="hidden lg:flex flex-col gap-2 max-w-[390px] rounded-2xl border border-[#DCE7F3] bg-[#F6FAFE]/95 px-6 py-4 shadow-xs lg:absolute lg:left-0 lg:top-2 z-0 pointer-events-none">
+                {/* Mobile Compact Career Climb & Arrow Strip (<640px) */}
+                <div className="sm:hidden mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#DCE7F3] bg-[#F6FAFE] px-3.5 py-2.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="relative h-16 w-9 shrink-0 overflow-visible">
+                      <img
+                        src="/images/join-staircase-climber.webp"
+                        alt="Professional stepping up career hierarchy toward Executive Director"
+                        width={328}
+                        height={720}
+                        loading="lazy"
+                        className="h-full w-full object-contain drop-shadow-[0_4px_8px_rgba(11,37,69,0.22)]"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#1264A0]">
+                        Step 1 → Step {commissionSteps.length}
+                      </p>
+                      <p className="text-[12px] font-semibold text-[#12345A] leading-snug">
+                        Climb from {commissionSteps[0]?.cadre || 'S.M'} to peak{' '}
+                        {commissionSteps[commissionSteps.length - 1]?.cadre || 'E.D'}
+                      </p>
+                    </div>
+                  </div>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 64 40"
+                    className="h-9 w-12 shrink-0 text-[#1264A0]"
+                  >
+                    <defs>
+                      <marker
+                        id="mobClimbArrow"
+                        markerWidth="6"
+                        markerHeight="6"
+                        refX="4"
+                        refY="3"
+                        orient="auto"
+                      >
+                        <path d="M0,0 L6,3 L0,6 Z" fill="#12345A" />
+                      </marker>
+                    </defs>
+                    <path
+                      d="M6 34 L54 7"
+                      fill="none"
+                      stroke="#20B7D5"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeDasharray="4 4"
+                      markerEnd="url(#mobClimbArrow)"
+                    />
+                    <path
+                      d="M16 36 L58 13"
+                      fill="none"
+                      stroke="#1264A0"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      markerEnd="url(#mobClimbArrow)"
+                    />
+                  </svg>
+                </div>
+
+                {/* Desktop & Tablet Upper-Left Progression Context (clear of bottom-left climber figure) */}
+                <div className="hidden lg:flex flex-col gap-2 max-w-[330px] rounded-2xl border border-[#DCE7F3] bg-[#F6FAFE]/95 px-5 py-3.5 shadow-xs lg:absolute lg:left-[18.5%] lg:top-2 z-20 pointer-events-none">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex h-2 w-2 rounded-full bg-[#20B7D5]" />
                     <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#1264A0]">
                       Growth Progression · Level 1 → {commissionSteps.length}
                     </span>
                   </div>
-                  <p className="text-[13px] font-medium text-[#172B42] leading-snug">
+                  <p className="text-[12.5px] font-medium text-[#172B42] leading-snug">
                     Advance step-by-step from{' '}
                     <span className="font-semibold text-[#12345A]">
                       {commissionSteps[0]?.cadre || 'Sales Manager'}
@@ -509,33 +569,74 @@ export function JoinPage() {
                     </span>
                     .
                   </p>
-                  <span className="text-[11.5px] text-[#708198]">
+                  <span className="text-[11px] text-[#708198]">
                     Select any step&apos;s <strong className="text-[#1264A0]">(i)</strong> badge to inspect members.
                   </span>
                 </div>
 
-                {/* Diagonal Ascending Trajectory Vector Above Steps Pointing to Peak Tier (Desktop lg+) */}
+                {/* Ascending Career Trajectory Arrows Flowing From Steps 1-2 Upward Toward Executive Director (Desktop lg+) */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 1000 440"
                   preserveAspectRatio="none"
-                  className="pointer-events-none hidden lg:block absolute inset-0 h-full w-full z-0"
+                  className="pointer-events-none hidden lg:block absolute inset-0 h-full w-full z-20"
                 >
                   <defs>
                     <linearGradient id="stairTrajectoryGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#1264A0" stopOpacity="0.28" />
-                      <stop offset="55%" stopColor="#20B7D5" stopOpacity="0.7" />
-                      <stop offset="100%" stopColor="#12345A" stopOpacity="0.85" />
+                      <stop offset="0%" stopColor="#20B7D5" stopOpacity="0.85" />
+                      <stop offset="55%" stopColor="#1264A0" stopOpacity="0.9" />
+                      <stop offset="100%" stopColor="#12345A" stopOpacity="0.98" />
                     </linearGradient>
+                    <marker
+                      id="stairMainArrowHead"
+                      markerWidth="9"
+                      markerHeight="9"
+                      refX="6"
+                      refY="4.5"
+                      orient="auto"
+                    >
+                      <path d="M0,1 L8,4.5 L0,8 L2,4.5 Z" fill="#12345A" />
+                    </marker>
+                    <marker
+                      id="stairSubArrowHead"
+                      markerWidth="7"
+                      markerHeight="7"
+                      refX="5"
+                      refY="3.5"
+                      orient="auto"
+                    >
+                      <path d="M0,0.8 L6.5,3.5 L0,6.2 L1.6,3.5 Z" fill="#20B7D5" />
+                    </marker>
                   </defs>
+
+                  {/* Primary Dashed Ascension Vector Starting Ahead of Climber (Steps 1-2) to Peak Step 8 */}
                   <path
-                    d="M 80 318 L 635 32"
+                    d="M 142 332 L 664 26"
                     fill="none"
                     stroke="url(#stairTrajectoryGrad)"
-                    strokeWidth="2.5"
-                    strokeDasharray="6 6"
+                    strokeWidth="3"
+                    strokeDasharray="8 6"
+                    strokeLinecap="round"
+                    markerEnd="url(#stairMainArrowHead)"
                   />
-                  <polygon points="645,27 627,27 634,41" fill="#12345A" fillOpacity="0.85" />
+
+                  {/* Secondary Parallel Upward Momentum Arrows Rising Along the Steps */}
+                  <path
+                    d="M 178 270 L 352 168"
+                    fill="none"
+                    stroke="#20B7D5"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    markerEnd="url(#stairSubArrowHead)"
+                  />
+                  <path
+                    d="M 384 150 L 560 47"
+                    fill="none"
+                    stroke="#20B7D5"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    markerEnd="url(#stairSubArrowHead)"
+                  />
                 </svg>
 
                 {/* Stepped Rows: Clean 15px Side Gaps & One-by-One Stack on Mobile (<640px), Connected Staircase on sm+ */}
@@ -543,6 +644,20 @@ export function JoinPage() {
                   data-testid="commission-staircase"
                   className="relative z-10 flex flex-col sm:flex-col-reverse gap-2 sm:gap-0 w-full sm:border-b-2 sm:border-[#C7D7EA]"
                 >
+                  {/* Realistic Professional Standing on Step 1 & Stepping Onto Step 2 Looking Up at Step 8 (Desktop lg+) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none hidden lg:block absolute left-[0.8%] xl:left-[1.1%] bottom-[12.5%] h-[93%] z-30 select-none"
+                  >
+                    <img
+                      src="/images/join-staircase-climber.webp"
+                      alt="Business executive stepping from first step onto second step looking up toward Executive Director"
+                      width={328}
+                      height={720}
+                      loading="lazy"
+                      className="h-full w-auto max-w-none object-contain object-bottom drop-shadow-[0_12px_18px_rgba(11,37,69,0.22)]"
+                    />
+                  </div>
                   {commissionSteps.map((step, idx) => {
                     const total = commissionSteps.length;
                     const frac = total > 1 ? idx / (total - 1) : 0;
