@@ -44,6 +44,8 @@ import {
 import { solveSimilarityCalibration } from '../../gis/utils/calibrationMath';
 import { getStatusMeta } from '../../gis/utils/formatters';
 import {
+  extractLatLngFromTextOrUrl,
+  isResolvableGoogleMapsUrl,
   parseCoordinatePairInput,
   parseSingleCoordinate,
 } from '../../gis/utils/coordinateParser';
@@ -126,6 +128,7 @@ interface ParentPropertyInfo {
   mapIntegration?: {
     latitude: number | null;
     longitude: number | null;
+    googleMapsLink?: string | null;
   };
   ventureGeo?: {
     enabled: boolean;
@@ -192,6 +195,8 @@ export function AdminPlotsPage() {
 
   const [anchorLat, setAnchorLat] = useState(VIZAG_DEFAULT_ANCHOR.lat.toFixed(6));
   const [anchorLng, setAnchorLng] = useState(VIZAG_DEFAULT_ANCHOR.lng.toFixed(6));
+  const [mapsLocationInput, setMapsLocationInput] = useState('');
+  const mapsInputDirtyRef = useRef(false);
   const [anchorBearing, setAnchorBearing] = useState(0);
   const [anchorScale, setAnchorScale] = useState(1.0);
   const anchorBearingRef = useRef(0);
@@ -284,6 +289,8 @@ export function AdminPlotsPage() {
         anchorSrc?.lng ?? propRes.property?.mapIntegration?.longitude ?? VIZAG_DEFAULT_ANCHOR.lng;
       setAnchorLat(formatCoord6(latVal, VIZAG_DEFAULT_ANCHOR.lat));
       setAnchorLng(formatCoord6(lngVal, VIZAG_DEFAULT_ANCHOR.lng));
+      setMapsLocationInput(propRes.property?.mapIntegration?.googleMapsLink || '');
+      mapsInputDirtyRef.current = false;
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -393,7 +400,14 @@ export function AdminPlotsPage() {
   }
 
   const persistAnchorToDb = async (
-    next: { lat: number; lng: number; bearingDeg?: number; scaleFactor?: number; calibration?: VentureCalibration | null },
+    next: {
+      lat: number;
+      lng: number;
+      bearingDeg?: number;
+      scaleFactor?: number;
+      calibration?: VentureCalibration | null;
+      googleMapsLink?: string;
+    },
     options: { focusMap?: boolean; refreshPlots?: boolean } = {}
   ): Promise<boolean> => {
     const { focusMap = false, refreshPlots = false } = options;
@@ -426,6 +440,7 @@ export function AdminPlotsPage() {
             scaleFactor: nextScale,
             calibration: next.calibration !== undefined ? next.calibration : undefined,
             label: parentProperty?.title || currentAnchor.label,
+            googleMapsLink: next.googleMapsLink,
           }),
         }
       );
@@ -480,8 +495,58 @@ export function AdminPlotsPage() {
     e.preventDefault();
     if (savingAnchor) return;
     setFeedback(null);
-    const lat = parseSingleCoordinate(anchorLat, 'lat');
-    const lng = parseSingleCoordinate(anchorLng, 'lng');
+
+    const mapsTrimmed = mapsLocationInput.trim();
+    let lat = parseSingleCoordinate(anchorLat, 'lat');
+    let lng = parseSingleCoordinate(anchorLng, 'lng');
+    let resolvedLinkToSave: string | undefined =
+      mapsTrimmed && isResolvableGoogleMapsUrl(mapsTrimmed) ? mapsTrimmed : undefined;
+
+    const shouldResolveMaps =
+      Boolean(mapsTrimmed) &&
+      (mapsInputDirtyRef.current || !Number.isFinite(lat) || !Number.isFinite(lng));
+
+    if (shouldResolveMaps) {
+      const localCoords = extractLatLngFromTextOrUrl(mapsTrimmed);
+      if (localCoords) {
+        lat = localCoords.lat;
+        lng = localCoords.lng;
+      } else if (isResolvableGoogleMapsUrl(mapsTrimmed)) {
+        setSavingAnchor(true);
+        try {
+          const resolved = await apiRequest<{ lat: number; lng: number; resolvedUrl?: string }>(
+            '/api/admin/properties/resolve-google-maps',
+            {
+              method: 'POST',
+              body: JSON.stringify({ url: mapsTrimmed }),
+            }
+          );
+          lat = resolved.lat;
+          lng = resolved.lng;
+          if (resolved.resolvedUrl) {
+            resolvedLinkToSave = mapsTrimmed;
+          }
+        } catch (err) {
+          setSavingAnchor(false);
+          setFeedback({
+            type: 'err',
+            text:
+              err instanceof Error
+                ? err.message
+                : 'Unable to extract coordinates from this Google Maps link.',
+          });
+          return;
+        }
+        setSavingAnchor(false);
+      } else {
+        setFeedback({
+          type: 'err',
+          text: 'Enter a valid Google Maps link (maps.app.goo.gl / google.com/maps) or enter Latitude and Longitude.',
+        });
+        return;
+      }
+    }
+
     if (
       !Number.isFinite(lat) ||
       !Number.isFinite(lng) ||
@@ -492,7 +557,7 @@ export function AdminPlotsPage() {
     ) {
       setFeedback({
         type: 'err',
-        text: 'Enter valid Latitude (-85 to 85) and Longitude (-180 to 180), DMS, or a Google Maps link.',
+        text: 'Enter valid Latitude (-85 to 85) and Longitude (-180 to 180), or paste a Google Maps location link.',
       });
       return;
     }
@@ -500,7 +565,11 @@ export function AdminPlotsPage() {
     const cleanLng = Number(lng.toFixed(6));
     setAnchorLat(cleanLat.toFixed(6));
     setAnchorLng(cleanLng.toFixed(6));
-    await persistAnchorToDb({ lat: cleanLat, lng: cleanLng }, { focusMap: true, refreshPlots: true });
+    mapsInputDirtyRef.current = false;
+    await persistAnchorToDb(
+      { lat: cleanLat, lng: cleanLng, googleMapsLink: resolvedLinkToSave },
+      { focusMap: true, refreshPlots: true }
+    );
   };
 
   const handleNudgeAnchor = async (deltaEastM: number, deltaNorthM: number) => {
@@ -1390,6 +1459,28 @@ export function AdminPlotsPage() {
           onSubmit={handleApplyAnchorForm}
           className="flex flex-wrap items-end gap-3 pt-3 border-t border-[#E4EAF1]"
         >
+          <label className="block flex-1 min-w-[230px] max-w-md">
+            <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#708198] mb-1">
+              Google Maps Location Link (Or Use Lat &amp; Lng)
+            </span>
+            <input
+              type="text"
+              aria-label="Google Maps Location Link"
+              placeholder="Paste maps.app.goo.gl or google.com/maps link..."
+              value={mapsLocationInput}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setMapsLocationInput(raw);
+                mapsInputDirtyRef.current = true;
+                const quick = extractLatLngFromTextOrUrl(raw);
+                if (quick) {
+                  setAnchorLat(quick.lat.toFixed(6));
+                  setAnchorLng(quick.lng.toFixed(6));
+                }
+              }}
+              className={`${adminInputCls} w-full py-2 text-[12.5px]`}
+            />
+          </label>
           <label className="block">
             <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#708198] mb-1">
               Latitude (°N)
@@ -1401,6 +1492,7 @@ export function AdminPlotsPage() {
               placeholder="17.611384"
               value={anchorLat}
               onChange={(e) => {
+                mapsInputDirtyRef.current = false;
                 const parsed = parseCoordinatePairInput(e.target.value, anchorLng, true);
                 setAnchorLat(parsed.lat);
                 if (parsed.didSplit) setAnchorLng(parsed.lng);
@@ -1419,6 +1511,7 @@ export function AdminPlotsPage() {
               placeholder="82.980458"
               value={anchorLng}
               onChange={(e) => {
+                mapsInputDirtyRef.current = false;
                 const parsed = parseCoordinatePairInput(e.target.value, anchorLat, false);
                 setAnchorLng(parsed.lng);
                 if (parsed.didSplit) setAnchorLat(parsed.lat);

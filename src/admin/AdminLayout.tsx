@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAdminAuth } from './AdminAuthContext';
 import { AdminCurvedWave } from './components/AdminUI';
+import { AppErrorBoundary } from '../components/AppErrorBoundary';
 
 const MENU_ITEMS = [
   { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard },
@@ -355,7 +356,9 @@ export function AdminLayout() {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1460px] w-full mx-auto">
-          <Outlet />
+          <AppErrorBoundary fallbackTitle="Admin View Interrupted">
+            <Outlet />
+          </AppErrorBoundary>
         </main>
       </div>
     </div>

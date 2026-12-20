@@ -7,8 +7,74 @@
 const PAIR_URL_PATTERNS: RegExp[] = [
   /!3d([-+]?\d+(?:\.\d+)?)!4d([-+]?\d+(?:\.\d+)?)/i,
   /@([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)/i,
-  /[?&](?:q|ll|center|destination)=([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)/i,
+  /[?&](?:q|ll|center|destination|saddr|daddr)=([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)/i,
+  /\/(?:search|dir|place)\/([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)/i,
 ];
+
+export function isResolvableGoogleMapsUrl(raw: string): boolean {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    const h = u.hostname.toLowerCase();
+    return (
+      h === 'maps.app.goo.gl' ||
+      h === 'maps.google.com' ||
+      h === 'maps.google.co.in' ||
+      h === 'goo.gl' ||
+      h === 'google.com' ||
+      h === 'www.google.com' ||
+      h === 'google.co.in' ||
+      h === 'www.google.co.in'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function extractLatLngFromTextOrUrl(raw: string): { lat: number; lng: number } | null {
+  const cleaned = String(raw || '').trim();
+  if (!cleaned) return null;
+
+  for (const rx of PAIR_URL_PATTERNS) {
+    const m = cleaned.match(rx);
+    if (m) {
+      const latNum = Number(m[1]);
+      const lngNum = Number(m[2]);
+      if (
+        Number.isFinite(latNum) &&
+        Number.isFinite(lngNum) &&
+        Math.abs(latNum) <= 85 &&
+        Math.abs(lngNum) <= 180
+      ) {
+        return {
+          lat: Number(latNum.toFixed(6)),
+          lng: Number(lngNum.toFixed(6)),
+        };
+      }
+    }
+  }
+
+  const pair = parseCoordinatePairInput(cleaned, '', true);
+  if (pair.didSplit) {
+    const latNum = Number(pair.lat);
+    const lngNum = Number(pair.lng);
+    if (
+      Number.isFinite(latNum) &&
+      Number.isFinite(lngNum) &&
+      Math.abs(latNum) <= 85 &&
+      Math.abs(lngNum) <= 180
+    ) {
+      return {
+        lat: Number(latNum.toFixed(6)),
+        lng: Number(lngNum.toFixed(6)),
+      };
+    }
+  }
+
+  return null;
+}
 
 /**
  * Parse a single coordinate string (Decimal, DMS like `17°47'05.3"N`, or DDM like `17°47.088'N`).

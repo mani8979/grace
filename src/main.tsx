@@ -2,6 +2,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { attemptSafeChunkReload } from './utils/chunkRecovery';
+
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  attemptSafeChunkReload();
+});
 
 const googleFontsLink = document.getElementById('google-fonts-css') as HTMLLinkElement | null;
 if (googleFontsLink && googleFontsLink.media === 'print') {
@@ -18,6 +25,8 @@ if (googleFontsLink && googleFontsLink.media === 'print') {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>
 );

@@ -30,6 +30,10 @@ import {
   parseYouTubeUrl,
 } from '../../../lib/propertyMediaValidation';
 import {
+  extractLatLngFromTextOrUrl,
+  isResolvableGoogleMapsUrl,
+} from '../../gis/utils/coordinateParser';
+import {
   AmenityIconKey,
   AmenityItemConfig,
   normalizeAmenityIconKey,
@@ -201,6 +205,7 @@ export function AdminPropertyFormPage() {
       order: 0,
     },
   ]);
+  const [resolvingMapsCoords, setResolvingMapsCoords] = useState(false);
   const [infra, setInfra] = useState<InfraItem[]>([
     { title: 'Internal Roads & Access', specification: 'Details Coming Soon' },
   ]);
@@ -671,8 +676,31 @@ export function AdminPropertyFormPage() {
 
       const latStr = trimStr(form.latitude);
       const lngStr = trimStr(form.longitude);
-      const parsedLat = latStr === '' ? null : Number(latStr);
-      const parsedLng = lngStr === '' ? null : Number(lngStr);
+      let parsedLat = latStr === '' ? null : Number(latStr);
+      let parsedLng = lngStr === '' ? null : Number(lngStr);
+
+      if ((parsedLat === null || parsedLng === null) && trimStr(form.googleMapsLink)) {
+        const directCoords = extractLatLngFromTextOrUrl(trimStr(form.googleMapsLink));
+        if (directCoords) {
+          parsedLat = directCoords.lat;
+          parsedLng = directCoords.lng;
+        } else if (isResolvableGoogleMapsUrl(trimStr(form.googleMapsLink))) {
+          try {
+            const resolved = await apiRequest<{ lat: number; lng: number }>(
+              '/api/admin/properties/resolve-google-maps',
+              {
+                method: 'POST',
+                body: JSON.stringify({ url: trimStr(form.googleMapsLink) }),
+              }
+            );
+            parsedLat = resolved.lat;
+            parsedLng = resolved.lng;
+          } catch {
+            // Allow saving URL even if headless short-link lookup fails transiently
+          }
+        }
+      }
+
       if (
         (parsedLat !== null && (!Number.isFinite(parsedLat) || parsedLat < -85 || parsedLat > 85)) ||
         (parsedLng !== null && (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180))
@@ -1275,20 +1303,27 @@ export function AdminPropertyFormPage() {
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Latitude / Longitude</label>
+            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">
+              Latitude / Longitude (Or Paste Google Maps Link)
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
                 inputMode="decimal"
-                placeholder="Lat (e.g. 17.611384)"
+                placeholder="Lat or Maps URL"
                 value={form.latitude}
                 onChange={(e) => {
                   const raw = e.target.value;
-                  const pair = raw.trim().match(
-                    /^\s*([-+]?\d+(?:\.\d+)?)\s*[°]?\s*[NSns]?\s*[,;\s]+\s*([-+]?\d+(?:\.\d+)?)\s*[°]?\s*[EWew]?\s*$/
-                  );
-                  if (pair) {
-                    setForm((p) => ({ ...p, latitude: pair[1], longitude: pair[2] }));
+                  const fromUrl = extractLatLngFromTextOrUrl(raw);
+                  if (fromUrl) {
+                    setForm((p) => ({
+                      ...p,
+                      latitude: fromUrl.lat.toFixed(6),
+                      longitude: fromUrl.lng.toFixed(6),
+                      googleMapsLink: isResolvableGoogleMapsUrl(raw.trim())
+                        ? raw.trim()
+                        : p.googleMapsLink,
+                    }));
                   } else {
                     setForm((p) => ({ ...p, latitude: raw }));
                   }
@@ -1302,11 +1337,16 @@ export function AdminPropertyFormPage() {
                 value={form.longitude}
                 onChange={(e) => {
                   const raw = e.target.value;
-                  const pair = raw.trim().match(
-                    /^\s*([-+]?\d+(?:\.\d+)?)\s*[°]?\s*[NSns]?\s*[,;\s]+\s*([-+]?\d+(?:\.\d+)?)\s*[°]?\s*[EWew]?\s*$/
-                  );
-                  if (pair) {
-                    setForm((p) => ({ ...p, latitude: pair[1], longitude: pair[2] }));
+                  const fromUrl = extractLatLngFromTextOrUrl(raw);
+                  if (fromUrl) {
+                    setForm((p) => ({
+                      ...p,
+                      latitude: fromUrl.lat.toFixed(6),
+                      longitude: fromUrl.lng.toFixed(6),
+                      googleMapsLink: isResolvableGoogleMapsUrl(raw.trim())
+                        ? raw.trim()
+                        : p.googleMapsLink,
+                    }));
                   } else {
                     setForm((p) => ({ ...p, longitude: raw }));
                   }
@@ -1962,12 +2002,25 @@ export function AdminPropertyFormPage() {
               <input
                 type="url"
                 value={form.googleMapsLink}
-                onChange={(e) => setForm((p) => ({ ...p, googleMapsLink: e.target.value }))}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const extracted = extractLatLngFromTextOrUrl(val);
+                  setForm((p) => ({
+                    ...p,
+                    googleMapsLink: val,
+                    ...(extracted
+                      ? {
+                          latitude: extracted.lat.toFixed(6),
+                          longitude: extracted.lng.toFixed(6),
+                        }
+                      : {}),
+                  }));
+                }}
                 placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/..."
                 className={inputCls}
               />
               <p className="text-[11px] text-[#55565A]">
-                Used by the Location Map action button to open the exact site location in Google Maps.
+                Used for the site location button and automatically fills Latitude &amp; Longitude on the map when resolved.
               </p>
               {mapsLinkInvalid && (
                 <p className="text-[12px] font-medium text-red-700 flex items-center gap-1.5">
@@ -1976,16 +2029,64 @@ export function AdminPropertyFormPage() {
                 </p>
               )}
               {form.googleMapsLink && !mapsLinkInvalid && (
-                <a
-                  href={form.googleMapsLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#176BA0]/35 text-[#173B70] text-[12px] font-semibold rounded hover:bg-[#DDF5FA]"
-                >
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>Test Location Link</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={resolvingMapsCoords}
+                    onClick={async () => {
+                      const raw = form.googleMapsLink.trim();
+                      const quick = extractLatLngFromTextOrUrl(raw);
+                      if (quick) {
+                        setForm((p) => ({
+                          ...p,
+                          latitude: quick.lat.toFixed(6),
+                          longitude: quick.lng.toFixed(6),
+                        }));
+                        setSuccess(`Coordinates extracted from Google Maps link (${quick.lat}, ${quick.lng}).`);
+                        return;
+                      }
+                      setResolvingMapsCoords(true);
+                      setError(null);
+                      try {
+                        const resolved = await apiRequest<{ lat: number; lng: number }>(
+                          '/api/admin/properties/resolve-google-maps',
+                          {
+                            method: 'POST',
+                            body: JSON.stringify({ url: raw }),
+                          }
+                        );
+                        setForm((p) => ({
+                          ...p,
+                          latitude: resolved.lat.toFixed(6),
+                          longitude: resolved.lng.toFixed(6),
+                        }));
+                        setSuccess(`Coordinates resolved from Google Maps link (${resolved.lat}, ${resolved.lng}).`);
+                      } catch (err) {
+                        setError(
+                          err instanceof Error
+                            ? err.message
+                            : 'Unable to extract coordinates from this Google Maps link.'
+                        );
+                      } finally {
+                        setResolvingMapsCoords(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#12345A] hover:bg-[#164B78] text-white text-[12px] font-semibold rounded cursor-pointer disabled:opacity-60"
+                  >
+                    {resolvingMapsCoords && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>Apply Link to Map Coordinates</span>
+                  </button>
+                  <a
+                    href={form.googleMapsLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#176BA0]/35 text-[#173B70] text-[12px] font-semibold rounded hover:bg-[#DDF5FA]"
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>Test Location Link</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
               )}
             </div>
           </div>

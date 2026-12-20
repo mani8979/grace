@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { SiteDataProvider } from './context/SiteDataContext';
 import { AdminAuthProvider } from './admin/AdminAuthContext';
@@ -7,68 +7,70 @@ import { ScrollToTop } from './components/ScrollToTop';
 import { Navbar, NavbarBridgeProvider } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { MobileQuickActionBar } from './components/MobileQuickActionBar';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 
-const HomePage = lazy(() =>
+const HomePage = lazyWithRetry(() =>
   import('./pages/HomePage').then((m) => ({ default: m.HomePage }))
 );
-const AdminLayout = lazy(() =>
+const AdminLayout = lazyWithRetry(() =>
   import('./admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
 
-const PropertiesPage = lazy(() =>
+const PropertiesPage = lazyWithRetry(() =>
   import('./pages/PropertiesPage').then((m) => ({ default: m.PropertiesPage }))
 );
-const PropertyDetailPage = lazy(() =>
+const PropertyDetailPage = lazyWithRetry(() =>
   import('./pages/PropertyDetailPage').then((m) => ({ default: m.PropertyDetailPage }))
 );
-const AboutPage = lazy(() =>
+const AboutPage = lazyWithRetry(() =>
   import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
 );
-const ContactPage = lazy(() =>
+const ContactPage = lazyWithRetry(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
-const JoinPage = lazy(() =>
+const JoinPage = lazyWithRetry(() =>
   import('./pages/JoinPage').then((m) => ({ default: m.JoinPage }))
 );
-const LandDevelopmentPage = lazy(() =>
+const LandDevelopmentPage = lazyWithRetry(() =>
   import('./pages/LandDevelopmentPage').then((m) => ({ default: m.LandDevelopmentPage }))
 );
-const GalleryPage = lazy(() =>
+const GalleryPage = lazyWithRetry(() =>
   import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage }))
 );
 
 // Lazy-loaded Admin Portal modules
-const AdminLoginPage = lazy(() =>
+const AdminLoginPage = lazyWithRetry(() =>
   import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
 );
-const AdminDashboardPage = lazy(() =>
+const AdminDashboardPage = lazyWithRetry(() =>
   import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
-const AdminPropertiesPage = lazy(() =>
+const AdminPropertiesPage = lazyWithRetry(() =>
   import('./pages/admin/AdminPropertiesPage').then((m) => ({ default: m.AdminPropertiesPage }))
 );
-const AdminPropertyFormPage = lazy(() =>
+const AdminPropertyFormPage = lazyWithRetry(() =>
   import('./pages/admin/AdminPropertyFormPage').then((m) => ({ default: m.AdminPropertyFormPage }))
 );
-const AdminPlotsPage = lazy(() =>
+const AdminPlotsPage = lazyWithRetry(() =>
   import('./pages/admin/AdminPlotsPage').then((m) => ({ default: m.AdminPlotsPage }))
 );
-const AdminEnquiriesPage = lazy(() =>
+const AdminEnquiriesPage = lazyWithRetry(() =>
   import('./pages/admin/AdminEnquiriesPage').then((m) => ({ default: m.AdminEnquiriesPage }))
 );
-const AdminSiteVisitsPage = lazy(() =>
+const AdminSiteVisitsPage = lazyWithRetry(() =>
   import('./pages/admin/AdminSiteVisitsPage').then((m) => ({ default: m.AdminSiteVisitsPage }))
 );
-const AdminTestimonialsPage = lazy(() =>
+const AdminTestimonialsPage = lazyWithRetry(() =>
   import('./pages/admin/AdminTestimonialsPage').then((m) => ({ default: m.AdminTestimonialsPage }))
 );
-const AdminWebsiteContentPage = lazy(() =>
+const AdminWebsiteContentPage = lazyWithRetry(() =>
   import('./pages/admin/AdminWebsiteContentPage').then((m) => ({ default: m.AdminWebsiteContentPage }))
 );
-const AdminMediaPage = lazy(() =>
+const AdminMediaPage = lazyWithRetry(() =>
   import('./pages/admin/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage }))
 );
-const AdminSettingsPage = lazy(() =>
+const AdminSettingsPage = lazyWithRetry(() =>
   import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
 
@@ -128,9 +130,11 @@ function PublicSiteShell() {
       >
         <Navbar />
         <main className={isHomeRoute ? 'flex-1' : 'flex-1 min-h-screen pt-[74px] sm:pt-[84px]'}>
-          <Suspense fallback={<RouteFallback />}>
-            <Outlet />
-          </Suspense>
+          <AppErrorBoundary>
+            <Suspense fallback={<RouteFallback />}>
+              <Outlet />
+            </Suspense>
+          </AppErrorBoundary>
         </main>
         <Footer />
         {!isHomeRoute && <MobileQuickActionBar visible />}
@@ -151,8 +155,9 @@ export function App() {
       <SiteDataProvider>
         <AdminAuthProvider>
           <ScrollToTop />
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
+          <AppErrorBoundary>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
               {/* Public Website Layout (with official Navbar, Footer, Intro & WhatsApp) */}
               <Route element={<PublicSiteShell />}>
                 <Route path="/" element={<HomePage />} />
@@ -185,8 +190,9 @@ export function App() {
                 <Route path="users" element={<Navigate to="/admin/dashboard" replace />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
               </Route>
-            </Routes>
-          </Suspense>
+              </Routes>
+            </Suspense>
+          </AppErrorBoundary>
         </AdminAuthProvider>
       </SiteDataProvider>
     </BrowserRouter>
