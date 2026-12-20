@@ -507,43 +507,4 @@ router.post(
   })
 );
 
-// POST /api/reviews — public customer review submission (saved for Admin verification/publish)
-router.post(
-  '/reviews',
-  publicFormRateLimiter,
-  asyncHandler(async (req, res) => {
-    const body = (req.body || {}) as Record<string, unknown>;
-    const customerName = String(body.customerName || '').trim();
-    const location = String(body.location || 'Visakhapatnam').trim();
-    const projectTitle = String(body.projectTitle || '').trim();
-    const quote = String(body.quote || '').trim();
-
-    if (customerName.length < 2 || customerName.length > 120) {
-      res.status(400).json({ error: 'Please provide your name (2–120 characters).' });
-      return;
-    }
-    if (quote.length < 10 || quote.length > 1200) {
-      res.status(400).json({ error: 'Review must be between 10 and 1200 characters.' });
-      return;
-    }
-
-    const created = await Testimonial.create({
-      customerName,
-      location: location || 'Visakhapatnam',
-      projectTitle,
-      quote,
-      imageUrl: null,
-      isActive: false,
-      sortOrder: 0,
-    });
-
-    res.status(201).json({
-      ok: true,
-      id: String(created._id),
-      message:
-        'Thank you! Your review has been submitted and will appear once verified by Grace SRK.',
-    });
-  })
-);
-
 export default router;
