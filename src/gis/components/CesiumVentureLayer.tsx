@@ -9,6 +9,7 @@ import {
   EllipsoidTerrainProvider,
   HeadingPitchRoll,
   LabelStyle,
+  NearFarScalar,
   PolygonHierarchy,
   ShadowMode,
   Transforms,
@@ -43,6 +44,67 @@ function preloadMasterplanGlbAssets() {
   Object.values(GLB_URLS).forEach((url) => {
     fetch(url).catch(() => {});
   });
+}
+
+/**
+ * Pumps Cesium requestRender() until async Entity polygon/ground workers mark
+ * `dataSourceDisplay.ready === true` after actual rendered frames (plus two settling frames).
+ */
+function startCesiumEntityRenderPump(viewer: Viewer, maxMs = 5000): () => void {
+  let cancelled = false;
+  let timerId: number | undefined;
+  let framesRendered = 0;
+  let settledAfterReady = 0;
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+  const stop = (removeListener?: () => void) => {
+    cancelled = true;
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      timerId = undefined;
+    }
+    if (typeof removeListener === 'function') removeListener();
+  };
+
+  let removePostRender: (() => void) | undefined;
+  const onPostRender = () => {
+    if (cancelled || viewer.isDestroyed()) {
+      stop(removePostRender);
+      return;
+    }
+    framesRendered += 1;
+    const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt;
+    const isReady = Boolean((viewer as any).dataSourceDisplay?.ready);
+    if (framesRendered >= 3 && elapsed >= 450 && isReady) {
+      settledAfterReady += 1;
+      if (settledAfterReady >= 2) {
+        stop(removePostRender);
+      }
+    }
+  };
+
+  if (viewer.scene?.postRender) {
+    removePostRender = viewer.scene.postRender.addEventListener(onPostRender);
+  }
+
+  const tick = () => {
+    if (cancelled || viewer.isDestroyed()) {
+      stop(removePostRender);
+      return;
+    }
+    const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt;
+    if (elapsed >= maxMs) {
+      stop(removePostRender);
+      return;
+    }
+    viewer.scene?.requestRender?.();
+    timerId = window.setTimeout(tick, 90);
+  };
+
+  viewer.scene?.requestRender?.();
+  timerId = window.setTimeout(tick, 75);
+
+  return () => stop(removePostRender);
 }
 
 function localRingToCartesians(
@@ -357,21 +419,23 @@ export default function CesiumVentureLayer({
         position: localXZToWGS84Cartesian(b.centerX, b.centerZ, groundBaseElev + 3.0, enu, bearingDeg, scaleFactor),
         label: {
           text: park.name || 'Community Green Park',
-          font: '700 11px Inter, sans-serif',
+          font: mobilePerf ? '600 9.5px Inter, system-ui, sans-serif' : '700 11px Inter, system-ui, sans-serif',
           fillColor: Color.fromCssColorString('#dcfce7'),
           outlineColor: Color.fromCssColorString('#064e3b'),
-          outlineWidth: 3,
+          outlineWidth: mobilePerf ? 1.5 : 2,
           style: LabelStyle.FILL_AND_OUTLINE,
-          verticalOrigin: VerticalOrigin.BOTTOM,
+          verticalOrigin: VerticalOrigin.CENTER,
+          scaleByDistance: mobilePerf ? new NearFarScalar(80, 0.85, 360, 0.5) : new NearFarScalar(110, 1.0, 480, 0.62),
           distanceDisplayCondition: distRoadMarks,
         },
       });
     });
 
     staticEntityIdsRef.current = ids;
-    viewer.scene?.requestRender?.();
+    const stopStaticPump = startCesiumEntityRenderPump(viewer);
 
     return () => {
+      stopStaticPump();
       removeEntitiesById(staticEntityIdsRef);
       if (!viewer.isDestroyed()) viewer.scene?.requestRender?.();
     };
@@ -396,8 +460,8 @@ export default function CesiumVentureLayer({
 
     const mobilePerf = isCoarseOrMobileViewport();
     const enu = buildEnuFrame(groundBaseElev, anchor);
-    const distPlots = new DistanceDisplayCondition(0, mobilePerf ? 3000 : 4800);
-    const distLabels = new DistanceDisplayCondition(0, mobilePerf ? 420 : 580);
+    const distPlots = new DistanceDisplayCondition(0, mobilePerf ? 3600 : 4800);
+    const distLabels = new DistanceDisplayCondition(0, mobilePerf ? 720 : 850);
 
     for (const plot of plots) {
       const outer = plot.polygons?.[0]?.[0];
@@ -469,10 +533,10 @@ export default function CesiumVentureLayer({
       const lblEnt = viewer.entities.add({
         id: `cesium-plot-lbl-${plot.plotNumber}`,
         properties: { plotNumber: plot.plotNumber },
-        position: localXZToWGS84Cartesian(cx, cz, groundBaseElev + labelH + 0.55, enu, bearingDeg, scaleFactor),
+        position: localXZToWGS84Cartesian(cx, cz, groundBaseElev + labelH + 0.35, enu, bearingDeg, scaleFactor),
         label: {
           text: lblInfo.text,
-          font: '700 11px Inter, sans-serif',
+          font: mobilePerf ? '600 9.5px Inter, system-ui, sans-serif' : '700 11px Inter, system-ui, sans-serif',
           fillColor: lblInfo.hasOffer
             ? Color.fromCssColorString('#fef3c7')
             : vis.isLightFill
@@ -481,16 +545,17 @@ export default function CesiumVentureLayer({
           outlineColor: Color.fromCssColorString(
             lblInfo.hasOffer ? '#78350f' : vis.isLightFill ? '#ffffff' : '#0f172a'
           ),
-          outlineWidth: 2.5,
+          outlineWidth: mobilePerf ? 1.5 : 2,
           style: LabelStyle.FILL_AND_OUTLINE,
           showBackground: true,
           backgroundColor: Color.fromCssColorString(
             lblInfo.hasOffer ? '#92400e' : vis.isLightFill ? '#fffbeb' : '#0f172a'
-          ).withAlpha(lblInfo.hasOffer ? 0.92 : vis.isLightFill ? 0.88 : 0.78),
-          backgroundPadding: new Cartesian2(5, 2.5),
-          verticalOrigin: VerticalOrigin.BOTTOM,
-          disableDepthTestDistance: Number.POSITIVE_INFINITY,
-          eyeOffset: new Cartesian3(0, 0.25, -1.2),
+          ).withAlpha(lblInfo.hasOffer ? 0.88 : vis.isLightFill ? 0.78 : 0.74),
+          backgroundPadding: mobilePerf ? new Cartesian2(2.0, 0.8) : new Cartesian2(3.5, 1.5),
+          verticalOrigin: VerticalOrigin.CENTER,
+          scaleByDistance: mobilePerf ? new NearFarScalar(70, 0.9, 340, 0.44) : new NearFarScalar(95, 1.0, 480, 0.56),
+          disableDepthTestDistance: 850,
+          eyeOffset: new Cartesian3(0, 0.15, -0.35),
           distanceDisplayCondition: distLabels,
         },
       });
@@ -518,9 +583,10 @@ export default function CesiumVentureLayer({
       },
     });
 
-    viewer.scene?.requestRender?.();
+    const stopPlotPump = startCesiumEntityRenderPump(viewer);
 
     return () => {
+      stopPlotPump();
       for (const item of plotEntitiesRef.current) {
         if (!viewer.isDestroyed()) {
           viewer.entities.remove(item.soilEnt);
@@ -544,6 +610,7 @@ export default function CesiumVentureLayer({
 
     const plotByNumber = new Map((plots || []).map((p) => [p.plotNumber, p]));
     const enu = buildEnuFrame(groundBaseElev, anchor);
+    const mobilePerf = isCoarseOrMobileViewport();
 
     for (const item of plotEntitiesRef.current) {
       const plot = plotByNumber.get(item.plotNumber);
@@ -564,7 +631,13 @@ export default function CesiumVentureLayer({
       const lblInfo = resolvePlotOfferLabel(plot, isSelected);
       item.lblEnt.label.text.setValue(lblInfo.text);
       item.lblEnt.label.font.setValue(
-        isSelected ? '800 13px Inter, sans-serif' : '700 11px Inter, sans-serif'
+        isSelected
+          ? mobilePerf
+            ? '700 11px Inter, system-ui, sans-serif'
+            : '800 13px Inter, system-ui, sans-serif'
+          : mobilePerf
+          ? '600 9.5px Inter, system-ui, sans-serif'
+          : '700 11px Inter, system-ui, sans-serif'
       );
       item.lblEnt.label.fillColor.setValue(
         lblInfo.hasOffer && !isSelected

@@ -132,8 +132,8 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Contact Details */}
-          <div className="lg:col-span-3 space-y-2 sm:space-y-2.5">
+          {/* Contact Details (desktop/tablet only; mobile uses bottom quick-action bar) */}
+          <div className="hidden md:block lg:col-span-3 space-y-2 sm:space-y-2.5">
             <h4 className="font-sans text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.13em] text-[#1C2733]">
               Visakhapatnam Desk
             </h4>

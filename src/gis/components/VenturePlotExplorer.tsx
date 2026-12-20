@@ -1177,6 +1177,7 @@ export function VenturePlotExplorer({
   return (
     <SharedMapStateProvider
       initialAnchor={initialAnchor}
+      ventureBounds={rest.ventureBounds}
       anchorFocusSeq={anchorFocusSeq}
       onAnchorCommit={onAnchorCommit}
       defaultMode={defaultMode}

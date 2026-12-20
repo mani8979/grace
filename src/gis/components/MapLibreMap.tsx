@@ -170,12 +170,12 @@ export default function MapLibreMap({
       pitchWithRotate: false,
       touchPitch: false,
       attributionControl: false,
-      antialias: !mobilePerf,
+      antialias: true,
       fadeDuration: mobilePerf ? 120 : 250,
-      maxTileCacheSize: mobilePerf ? 80 : 250,
+      maxTileCacheSize: mobilePerf ? 140 : 250,
     };
-    if (mobilePerf && typeof window !== 'undefined') {
-      mapOptions.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (typeof window !== 'undefined') {
+      mapOptions.pixelRatio = Math.min(window.devicePixelRatio || 1, 2.0);
     }
 
     const map = new MapLibreInstance(mapOptions);

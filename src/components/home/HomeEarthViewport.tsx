@@ -11,7 +11,10 @@ import {
   safeRequestRender,
   safeResizeCesiumViewer,
 } from '../../gis/utils/cesiumViewportGuard';
-import { buildEnuFrame } from '../../gis/utils/cesiumFrame';
+import {
+  buildEnuFrame,
+  localXZToWGS84Cartesian,
+} from '../../gis/utils/cesiumFrame';
 import {
   fetchPropertyGisLayout,
   mapPublicPlotRecordsToGis,
@@ -143,6 +146,64 @@ function applyCameraPose(
   });
 }
 
+function computeVentureFitCamera(
+  loc: HomeCorridorPin,
+  anchor: GeoAnchor | null,
+  bounds: LocalBounds | null,
+  container: HTMLElement | null,
+  mapMode: '3d' | '2d'
+) {
+  const clientW = container?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1280);
+  const clientH = container?.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 800);
+  const aspect = clientH > 0 ? clientW / clientH : 1.0;
+  const isPortrait = aspect < 0.9;
+
+  const lng = anchor?.lng ?? loc.longitude;
+  const lat = anchor?.lat ?? loc.latitude;
+  let targetCart = Cesium.Cartesian3.fromDegrees(lng, lat, 0);
+
+  if (bounds && anchor) {
+    const enu = buildEnuFrame(0, anchor);
+    const cx = Number.isFinite(bounds.centerX) ? bounds.centerX : (bounds.minX + bounds.maxX) * 0.5;
+    const cz = Number.isFinite(bounds.centerZ) ? bounds.centerZ : (bounds.minZ + bounds.maxZ) * 0.5;
+    targetCart = localXZToWGS84Cartesian(cx, cz, 0, enu, anchor.bearingDeg || 0, anchor.scaleFactor || 1.0);
+  }
+
+  const spanW = bounds ? Math.max(70, Math.abs(bounds.maxX - bounds.minX)) : 140;
+  const spanD = bounds ? Math.max(70, Math.abs(bounds.maxZ - bounds.minZ)) : 120;
+  const maxSpan = Math.max(spanW, spanD);
+  const radius = Math.max(60, 0.5 * Math.hypot(spanW, spanD));
+
+  if (mapMode === '2d') {
+    const portraitScale2d = isPortrait ? Math.min(2.15, Math.max(1.35, 1.0 / Math.max(0.4, aspect))) : 1.1;
+    const alt2d = bounds ? Math.max(loc.cameraAltitudeM, maxSpan * portraitScale2d * 1.15) : Math.max(280, loc.cameraAltitudeM * (isPortrait ? 1.45 : 1));
+    return {
+      targetCart,
+      boundingRadius: Math.min(180, radius * 0.72),
+      range: alt2d,
+      pitchDeg: -90,
+      headingDeg: 0,
+    };
+  }
+
+  const portraitScale3d = isPortrait ? Math.min(2.15, Math.max(1.42, 0.98 / Math.max(0.4, aspect))) : 1.0;
+  const range = bounds
+    ? Math.max(
+        loc.cameraAltitudeM * (isPortrait ? 1.65 : 1.15),
+        maxSpan * portraitScale3d * 0.98,
+        radius * (isPortrait ? 2.1 : 1.95)
+      )
+    : loc.cameraAltitudeM * (isPortrait ? 1.6 : 1.0);
+  const pitchDeg = isPortrait ? -54 : loc.cameraPitchDeg;
+
+  return {
+    targetCart,
+    boundingRadius: Math.min(180, radius * 0.72),
+    range: Math.min(1650, range),
+    pitchDeg,
+    headingDeg: loc.cameraHeadingDeg,
+  };
+}
 function readLiveCameraCoords(viewer: Cesium.Viewer) {
   if (viewer.isDestroyed()) return undefined;
   const m = readCesiumCenterMetrics(viewer);
@@ -251,6 +312,8 @@ export function HomeEarthViewport({
   const locLoaderSafetyTimerRef = useRef<number | undefined>(undefined);
   const locLoaderTilesTimerRef = useRef<number | undefined>(undefined);
   const locLoaderCompletedRef = useRef(false);
+  const fittedBoundsSlugRef = useRef<string | null>(null);
+  const userMovedAfterSelectRef = useRef(false);
 
   const clearLocLoaderTimers = useCallback(() => {
     window.clearTimeout(locLoaderFinishTimerRef.current);
@@ -270,19 +333,19 @@ export function HomeEarthViewport({
       locLoaderFadeTimerRef.current = window.setTimeout(() => {
         setLocLoaderPhase('idle');
         setLocLoaderProgress(0);
-      }, 480);
-    }, 260);
+      }, 240);
+    }, 140);
   }, [clearLocLoaderTimers]);
 
   const maybeCompleteLocationLoader = useCallback(() => {
     if (locLoaderCompletedRef.current) return;
     if (!flightDoneRef.current || !plotsDoneRef.current) return;
     setLocLoaderPhase('tiles');
-    setLocLoaderProgress((p) => Math.max(p, 90));
+    setLocLoaderProgress((p) => Math.max(p, 92));
     window.clearTimeout(locLoaderTilesTimerRef.current);
     locLoaderTilesTimerRef.current = window.setTimeout(() => {
       finishLocationLoader();
-    }, tilePendingRef.current > 0 ? 1800 : 750);
+    }, tilePendingRef.current > 0 ? 550 : 220);
   }, [finishLocationLoader]);
 
   useEffect(() => () => clearLocLoaderTimers(), [clearLocLoaderTimers]);
@@ -551,12 +614,12 @@ export function HomeEarthViewport({
           shouldAnimate: false,
           requestRenderMode: true,
           maximumRenderTimeChange: Infinity,
-          msaaSamples: 1,
+          msaaSamples: isMobile ? 2 : 4,
           contextOptions: {
             webgl: {
               alpha: false,
-              antialias: !isMobile,
-              powerPreference: isMobile ? 'default' : 'high-performance',
+              antialias: true,
+              powerPreference: 'high-performance',
             },
           },
         });
@@ -576,8 +639,10 @@ export function HomeEarthViewport({
       viewerRef.current = viewer;
       setViewerInstance(viewer);
 
-      viewer.useBrowserRecommendedResolution = true;
-      viewer.resolutionScale = isMobile ? 0.75 : 1.0;
+      const rawDpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+      const targetDpr = Math.min(rawDpr, 2.0);
+      viewer.useBrowserRecommendedResolution = false;
+      viewer.resolutionScale = targetDpr / rawDpr;
 
       const scene = viewer.scene;
       scene.backgroundColor = Cesium.Color.BLACK;
@@ -587,8 +652,11 @@ export function HomeEarthViewport({
       scene.globe.enableLighting = false;
       scene.globe.showGroundAtmosphere = true;
       scene.globe.atmosphereLightIntensity = isMobile ? 10.0 : 16.0;
-      scene.globe.maximumScreenSpaceError = isMobile ? 2.8 : 1.5;
-      scene.globe.tileCacheSize = isMobile ? 80 : 450;
+      scene.globe.maximumScreenSpaceError = isMobile ? 1.35 : 1.25;
+      scene.globe.tileCacheSize = isMobile ? 180 : 450;
+      if (scene.postProcessStages?.fxaa) {
+        scene.postProcessStages.fxaa.enabled = !scene.msaaSupported;
+      }
       scene.fog.enabled = !isMobile;
       scene.fog.density = 0.0001;
       scene.fog.minimumBrightness = 0.08;
@@ -725,6 +793,8 @@ export function HomeEarthViewport({
           }, 450);
         }
         if (pending === 0) {
+          safeRequestRender(viewer, container);
+        } else if (performance.now() - lastTelemetryEmitRef.current > 120) {
           safeRequestRender(viewer, container);
         }
         const now = performance.now();
@@ -984,6 +1054,8 @@ export function HomeEarthViewport({
     if (!viewer || viewer.isDestroyed() || viewer.scene.mode === Cesium.SceneMode.MORPHING) return;
 
     if (selectedLocation && prevLocId !== nextLocId) {
+      fittedBoundsSlugRef.current = null;
+      userMovedAfterSelectRef.current = false;
       if (selectedPlotRef.current) return;
       clearLocLoaderTimers();
       locLoaderCompletedRef.current = false;
@@ -994,7 +1066,7 @@ export function HomeEarthViewport({
       setLocLoaderVisible(true);
       locLoaderSafetyTimerRef.current = window.setTimeout(() => {
         finishLocationLoader();
-      }, 3800);
+      }, 2400);
 
       const handleFlightSettled = () => {
         flightDoneRef.current = true;
@@ -1003,31 +1075,34 @@ export function HomeEarthViewport({
         maybeCompleteLocationLoader();
       };
 
+      const fit = computeVentureFitCamera(
+        selectedLocation,
+        activePropertyAnchor,
+        ventureBounds,
+        containerRef.current,
+        mapMode
+      );
+
       if (mapMode === '2d') {
         viewer.camera.flyTo({
           destination: Cesium.Cartesian3.fromDegrees(
             selectedLocation.longitude,
             selectedLocation.latitude,
-            Math.max(280, selectedLocation.cameraAltitudeM)
+            fit.range
           ),
           orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
-          duration: reducedMotion ? 0.25 : 1.35,
+          duration: reducedMotion ? 0.25 : 1.25,
           complete: handleFlightSettled,
           cancel: handleFlightSettled,
         });
       } else {
-        const targetCart = Cesium.Cartesian3.fromDegrees(
-          selectedLocation.longitude,
-          selectedLocation.latitude,
-          0
-        );
-        viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(targetCart, 95), {
+        viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(fit.targetCart, fit.boundingRadius), {
           offset: new Cesium.HeadingPitchRange(
-            Cesium.Math.toRadians(selectedLocation.cameraHeadingDeg),
-            Cesium.Math.toRadians(selectedLocation.cameraPitchDeg),
-            selectedLocation.cameraAltitudeM
+            Cesium.Math.toRadians(fit.headingDeg),
+            Cesium.Math.toRadians(fit.pitchDeg),
+            fit.range
           ),
-          duration: reducedMotion ? 0.25 : 1.45,
+          duration: reducedMotion ? 0.25 : 1.35,
           complete: handleFlightSettled,
           cancel: handleFlightSettled,
         });
@@ -1065,10 +1140,48 @@ export function HomeEarthViewport({
     }
   }, [selectedLocation, mapMode, reducedMotion]);
 
+  // Re-frame camera precisely once ventureBounds finish loading for wide ventures (e.g. SRINIVASAM-1 / KNR)
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed() || !selectedLocation || !ventureBounds) return;
+    if (selectedPlotRef.current || userMovedAfterSelectRef.current) return;
+    if (fittedBoundsSlugRef.current === selectedLocation.slug) return;
+    fittedBoundsSlugRef.current = selectedLocation.slug;
+
+    const fit = computeVentureFitCamera(
+      selectedLocation,
+      activePropertyAnchor,
+      ventureBounds,
+      containerRef.current,
+      mapMode
+    );
+    if (mapMode === '2d') {
+      viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(
+          selectedLocation.longitude,
+          selectedLocation.latitude,
+          fit.range
+        ),
+        orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+        duration: reducedMotion ? 0.15 : 0.75,
+      });
+    } else {
+      viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(fit.targetCart, fit.boundingRadius), {
+        offset: new Cesium.HeadingPitchRange(
+          Cesium.Math.toRadians(fit.headingDeg),
+          Cesium.Math.toRadians(fit.pitchDeg),
+          fit.range
+        ),
+        duration: reducedMotion ? 0.15 : 0.75,
+      });
+    }
+  }, [selectedLocation, activePropertyAnchor, ventureBounds, mapMode, reducedMotion]);
+
   // Smooth Camera Focus on Plot Selection
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer || viewer.isDestroyed() || !selectedPlot || !activePropertyAnchor) return;
+    userMovedAfterSelectRef.current = true;
     flyHomeCameraToPlot(viewer, selectedPlot, activePropertyAnchor, mapMode, reducedMotion);
   }, [selectedPlot, activePropertyAnchor, mapMode, reducedMotion]);
 
@@ -1112,28 +1225,28 @@ export function HomeEarthViewport({
       return;
     }
 
+    const fit = computeVentureFitCamera(loc, activePropertyAnchor, ventureBounds, containerRef.current, mapMode);
     if (mapMode === '2d') {
       viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(
           loc.longitude,
           loc.latitude,
-          Math.max(280, loc.cameraAltitudeM)
+          fit.range
         ),
         orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
         duration: reducedMotion ? 0.2 : 0.85,
       });
     } else {
-      const targetCart = Cesium.Cartesian3.fromDegrees(loc.longitude, loc.latitude, 0);
-      viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(targetCart, 95), {
+      viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(fit.targetCart, fit.boundingRadius), {
         offset: new Cesium.HeadingPitchRange(
-          Cesium.Math.toRadians(loc.cameraHeadingDeg),
-          Cesium.Math.toRadians(loc.cameraPitchDeg),
-          loc.cameraAltitudeM
+          Cesium.Math.toRadians(fit.headingDeg),
+          Cesium.Math.toRadians(fit.pitchDeg),
+          fit.range
         ),
         duration: reducedMotion ? 0.2 : 0.95,
       });
     }
-  }, [returnToVentureTrigger, mapMode, reducedMotion]);
+  }, [returnToVentureTrigger, mapMode, reducedMotion, activePropertyAnchor, ventureBounds]);
 
   // True 2D <-> 3D Map Mode Switching preserving coordinates
   useEffect(() => {

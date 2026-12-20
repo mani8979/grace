@@ -247,19 +247,22 @@ export default function CesiumGlobe({
         maximumRenderTimeChange: Infinity,
         shadows: !mobilePerf,
         terrainShadows: mobilePerf ? ShadowMode.DISABLED : ShadowMode.ENABLED,
+        msaaSamples: mobilePerf ? 2 : 4,
+        contextOptions: {
+          webgl: {
+            alpha: false,
+            antialias: true,
+            powerPreference: 'high-performance',
+          },
+        },
       });
 
       const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-      if (mobilePerf) {
-        viewer.useBrowserRecommendedResolution = false;
-        viewer.resolutionScale = dpr > 1.4 ? 1.4 / dpr : 1.0;
-      } else {
-        viewer.useBrowserRecommendedResolution = true;
-        viewer.resolutionScale = 1.0;
-      }
-      viewer.scene.msaaSamples = 1;
+      const targetDpr = Math.min(dpr, 2.0);
+      viewer.useBrowserRecommendedResolution = false;
+      viewer.resolutionScale = targetDpr / dpr;
       if (viewer.scene.postProcessStages?.fxaa) {
-        viewer.scene.postProcessStages.fxaa.enabled = !mobilePerf;
+        viewer.scene.postProcessStages.fxaa.enabled = !viewer.scene.msaaSupported;
       }
 
       viewer.scene.backgroundColor = Color.BLACK;
@@ -274,8 +277,8 @@ export default function CesiumGlobe({
       viewer.scene.globe.baseColor = Color.fromCssColorString('#081726');
       viewer.scene.globe.enableLighting = false;
       viewer.scene.globe.depthTestAgainstTerrain = true;
-      viewer.scene.globe.maximumScreenSpaceError = mobilePerf ? 2.4 : 1.4;
-      viewer.scene.globe.tileCacheSize = mobilePerf ? 50 : 120;
+      viewer.scene.globe.maximumScreenSpaceError = mobilePerf ? 1.35 : 1.25;
+      viewer.scene.globe.tileCacheSize = mobilePerf ? 160 : 320;
 
       const ctrl = viewer.scene.screenSpaceCameraController;
       ctrl.enableInputs = true;

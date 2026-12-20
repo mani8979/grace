@@ -14,7 +14,7 @@ import {
   altitudeFromMapLibreZoom,
   mapLibreZoomFromAltitude,
 } from '../mapConfig';
-import { DragPreviewDelta, GeoAnchor } from '../types';
+import { DragPreviewDelta, GeoAnchor, LocalBounds } from '../types';
 import { haversineDistanceMeters } from '../utils/geoUtils';
 import { isMobileScreenWidth } from '../utils/mobilePerf';
 
@@ -135,15 +135,61 @@ const INITIAL_WORLD: CameraViewState = {
   seq: 0,
 };
 
-function createInitialPropertyView(anchor: GeoAnchor): CameraViewState {
-  const initialZoom = isMobileScreenWidth() ? 17.75 : 17.95;
+function computeBoundsFitParams(
+  bounds: LocalBounds | null | undefined,
+  anchor: GeoAnchor,
+  style: string,
+  isPlot: boolean
+) {
+  const isMob = isMobileScreenWidth();
+  if (isPlot) {
+    return { zoom: 19.0, rangeMeters: 75, pitchDeg: -36 };
+  }
+  const baseRange = style === 'topdown' ? (isMob ? 410 : 335) : isMob ? 360 : 295;
+  const baseZoom = isMob ? 16.85 : 17.55;
+  const pitchDeg = style === 'topdown' ? -90 : isMob ? -46 : -40;
+
+  if (!bounds) {
+    return { zoom: baseZoom, rangeMeters: baseRange, pitchDeg };
+  }
+
+  const spanW = Math.max(70, Math.abs(bounds.maxX - bounds.minX));
+  const spanD = Math.max(70, Math.abs(bounds.maxZ - bounds.minZ));
+  const maxSpan = Math.max(spanW, spanD);
+  const radius = Math.max(55, 0.5 * Math.hypot(spanW, spanD));
+
+  // MapLibre uses a 512px world tile reference (78271.51696 m/px at z=0, equator).
+  // Fit both horizontal and vertical spans cleanly so wide/tall layouts never clip on mobile.
+  const winW = typeof window !== 'undefined' ? window.innerWidth : isMob ? 375 : 1200;
+  const winH = typeof window !== 'undefined' ? window.innerHeight : isMob ? 740 : 800;
+  const mapCssWidth = isMob ? Math.max(300, winW - 32) : Math.max(480, Math.min(880, winW * 0.48));
+  const mapCssHeight = isMob ? Math.max(360, Math.min(540, winH * 0.58)) : 520;
+  const cosLat = Math.max(0.25, Math.cos(((anchor.lat || 17.781) * Math.PI) / 180));
+  const fitZoomW = Math.log2((78271.51696 * cosLat * mapCssWidth) / (spanW * (isMob ? 1.26 : 1.24)));
+  const fitZoomH = Math.log2((78271.51696 * cosLat * mapCssHeight) / (spanD * (isMob ? 1.32 : 1.28)));
+  const zoom = Math.min(18.1, Math.max(15.2, Math.min(baseZoom, fitZoomW, fitZoomH)));
+
+  const mobilePitch = style === 'topdown' ? -90 : -54;
+  const finalPitch = style === 'topdown' ? -90 : isMob ? mobilePitch : pitchDeg;
+  const rangeMeters = Math.max(
+    baseRange,
+    isMob ? Math.max(maxSpan * 1.85, radius * 2.15) : radius * 2.05
+  );
+  return { zoom, rangeMeters, pitchDeg: finalPitch };
+}
+
+function createInitialPropertyView(
+  anchor: GeoAnchor,
+  bounds?: LocalBounds | null
+): CameraViewState {
+  const fit = computeBoundsFitParams(bounds, anchor, 'oblique', false);
   return {
     lng: anchor.lng,
     lat: anchor.lat,
-    zoom: initialZoom,
-    altitudeMeters: 225,
-    rangeMeters: 225,
-    pitchDeg: -40,
+    zoom: fit.zoom,
+    altitudeMeters: fit.rangeMeters,
+    rangeMeters: fit.rangeMeters,
+    pitchDeg: fit.pitchDeg,
     headingDeg: 0,
     scaleKey: 'property',
     useOrbitTarget: true,
@@ -155,6 +201,7 @@ function createInitialPropertyView(anchor: GeoAnchor): CameraViewState {
 
 export function SharedMapStateProvider({
   initialAnchor = VIZAG_DEFAULT_ANCHOR,
+  ventureBounds = null,
   anchorFocusSeq = 0,
   defaultMode,
   isAdmin = false,
@@ -162,6 +209,7 @@ export function SharedMapStateProvider({
   children,
 }: {
   initialAnchor?: GeoAnchor;
+  ventureBounds?: LocalBounds | null;
   anchorFocusSeq?: number;
   defaultMode?: MapViewMode;
   isAdmin?: boolean;
@@ -169,6 +217,8 @@ export function SharedMapStateProvider({
   children: React.ReactNode;
 }) {
   const baseAnchorRef = useRef<GeoAnchor>(initialAnchor);
+  const ventureBoundsRef = useRef<LocalBounds | null>(ventureBounds);
+  ventureBoundsRef.current = ventureBounds;
   const [propertyAnchor, setPropertyAnchor] = useState<GeoAnchor>(initialAnchor);
   const [hasLiveAnchorTransform, setHasLiveAnchorTransform] = useState(false);
   const [adminMoveMode, setAdminMoveMode] = useState<AdminMoveMode>(null);
@@ -176,10 +226,11 @@ export function SharedMapStateProvider({
   const lastFocusSeqRef = useRef(anchorFocusSeq);
   const lastInternalCommitAtRef = useRef(-Infinity);
   const lastSyncedAnchorCoordRef = useRef({ lng: initialAnchor.lng, lat: initialAnchor.lat });
+  const initialBoundsFittedRef = useRef(Boolean(ventureBounds));
 
   const initialViewRef = useRef<CameraViewState | null>(null);
   if (!initialViewRef.current) {
-    initialViewRef.current = createInitialPropertyView(initialAnchor);
+    initialViewRef.current = createInitialPropertyView(initialAnchor, ventureBounds);
   }
   const initialView = initialViewRef.current;
 
@@ -560,9 +611,15 @@ export function SharedMapStateProvider({
         isAnchor: true,
       });
 
-      const presetZoom = isPlot ? 19.0 : 17.45;
-      const rangeMeters = isPlot ? 75 : style === 'topdown' ? 325 : 295;
-      const pitchDeg = style === 'topdown' ? -90 : isPlot ? -36 : -40;
+      const fit = computeBoundsFitParams(
+        ventureBoundsRef.current,
+        activeAnchor,
+        style,
+        isPlot
+      );
+      const presetZoom = fit.zoom;
+      const rangeMeters = fit.rangeMeters;
+      const pitchDeg = fit.pitchDeg;
       const headingDeg = 0;
 
       pointerCoordsRef.current = { lng: target[0], lat: target[1] };
@@ -628,6 +685,14 @@ export function SharedMapStateProvider({
     anchorFocusSeq,
     focusProperty,
   ]);
+
+  useEffect(() => {
+    if (!ventureBounds || initialBoundsFittedRef.current) return;
+    initialBoundsFittedRef.current = true;
+    if (!driverRef.current.source) {
+      focusProperty('oblique', null, propertyAnchorRef.current, { instant: true });
+    }
+  }, [ventureBounds, focusProperty]);
 
   const updatePropertyAnchor = useCallback(
     async ({
