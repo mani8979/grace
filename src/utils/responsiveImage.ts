@@ -154,7 +154,7 @@ export const LOCAL_RESPONSIVE_IMAGES: Record<string, LocalImageEntry> = {
     width: 960,
     height: 633,
     widths: [360, 640, 960],
-    base: '/brand/responsive/grace-srk-logo-transparent',
+    base: '/brand/responsive/grace-srk-logo-gold',
   },
   '/brand/logo-horizontal-color.png': {
     width: 1906,

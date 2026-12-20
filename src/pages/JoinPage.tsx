@@ -71,13 +71,23 @@ export function JoinPage() {
     settings?.contact?.whatsappNumber || siteConfig.whatsapp.number
   );
 
-  const directIndividualWhatsAppHref = formatDirectWhatsAppHref(
-    activeWhatsappDigits,
-    'Hi, I want to join as an individual professional.'
-  );
-
   const [selectedStep, setSelectedStep] = useState<CommissionCadreStepItem | null>(null);
   const [lastWhatsappHref, setLastWhatsappHref] = useState<string | null>(null);
+
+  // Join as Individual Modal State
+  const [indivModalOpen, setIndivModalOpen] = useState(false);
+  const [indivModalStep, setIndivModalStep] = useState<'form' | 'submitted'>('form');
+  const [indivModalName, setIndivModalName] = useState('');
+  const [indivModalMobile, setIndivModalMobile] = useState('');
+  const [indivModalEmail, setIndivModalEmail] = useState('');
+  const [indivModalContent, setIndivModalContent] = useState('');
+  const [indivModalErrors, setIndivModalErrors] = useState<{
+    name?: string;
+    mobile?: string;
+    email?: string;
+  }>({});
+  const [indivModalSubmitting, setIndivModalSubmitting] = useState(false);
+  const [indivModalWhatsappHref, setIndivModalWhatsappHref] = useState<string | null>(null);
 
   // Join with Team Modal State
   const [teamModalOpen, setTeamModalOpen] = useState(false);
@@ -97,16 +107,76 @@ export function JoinPage() {
   const [teamModalWhatsappHref, setTeamModalWhatsappHref] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!selectedStep && !teamModalOpen) return;
+    if (!selectedStep && !teamModalOpen && !indivModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedStep(null);
         setTeamModalOpen(false);
+        setIndivModalOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedStep, teamModalOpen]);
+  }, [selectedStep, teamModalOpen, indivModalOpen]);
+
+  const openJoinAsIndividualPopup = () => {
+    setIndivModalStep('form');
+    setIndivModalErrors({});
+    setIndivModalWhatsappHref(null);
+    setIndivModalOpen(true);
+  };
+
+  const handleIndivModalSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextErrs: { name?: string; mobile?: string; email?: string } = {};
+    if (!indivModalName.trim() || indivModalName.trim().length < 2) {
+      nextErrs.name = 'Please enter your name.';
+    }
+    const cleanPhone = indivModalMobile.replace(/[\s\-()]/g, '');
+    if (!cleanPhone || !/^\+?\d{10,15}$/.test(cleanPhone)) {
+      nextErrs.mobile = 'Please enter a valid 10-digit mobile number.';
+    }
+    const trimmedEmail = indivModalEmail.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrs.email = 'Please enter a valid email address.';
+    }
+    setIndivModalErrors(nextErrs);
+    if (Object.keys(nextErrs).length > 0) return;
+
+    const waLines = [
+      'Hi Grace SRK Builders & Developers, I want to join as an individual professional.',
+      `Name: ${indivModalName.trim()}`,
+      `Phone: ${indivModalMobile.trim()}`,
+      ...(trimmedEmail ? [`Email: ${trimmedEmail}`] : []),
+      ...(indivModalContent.trim() ? [`Content: ${indivModalContent.trim()}`] : []),
+    ];
+
+    const waHref = formatDirectWhatsAppHref(activeWhatsappDigits, waLines.join('\n'));
+    setIndivModalWhatsappHref(waHref);
+
+    const openedTab = window.open(waHref, '_blank', 'noopener,noreferrer');
+    if (!openedTab) {
+      window.location.assign(waHref);
+    }
+
+    setIndivModalSubmitting(true);
+    try {
+      await dispatchEnquiryPayload({
+        formType: 'join-network',
+        joinMode: 'Individual',
+        name: indivModalName.trim(),
+        mobile: indivModalMobile.trim(),
+        email: trimmedEmail,
+        areaOfInterest: 'Join as Individual',
+        message: indivModalContent.trim() || 'Join as Individual enquiry',
+      });
+    } catch {
+      // WhatsApp redirect already launched synchronously on user click
+    } finally {
+      setIndivModalSubmitting(false);
+      setIndivModalStep('submitted');
+    }
+  };
 
   const openJoinWithTeamPopup = () => {
     setTeamModalStep('choose');
@@ -540,17 +610,15 @@ export function JoinPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href={directIndividualWhatsAppHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={openJoinAsIndividualPopup}
                   data-testid="direct-individual-whatsapp"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition-colors cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Join as Individual</span>
-                  <ExternalLink className="w-3.5 h-3.5 opacity-85" />
-                </a>
+                </button>
               </div>
             </div>
 
@@ -834,6 +902,230 @@ export function JoinPage() {
           </div>
         </div>
       </section>
+
+      {/* Join as Individual Modal Popup */}
+      {indivModalOpen && (
+        <div
+          data-testid="join-individual-modal-backdrop"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2545]/65 backdrop-blur-xs p-4"
+          onClick={() => setIndivModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="join-individual-modal-title"
+            data-testid="join-individual-modal"
+            className="w-full max-w-lg rounded-3xl bg-white border border-[#DCE6F2] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-[#0B2545] via-[#12345A] to-[#1677C8] px-6 py-4 text-white flex items-center justify-between gap-4 shrink-0">
+              <div className="space-y-1 min-w-0">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9DE0FF]">
+                  <User className="w-3.5 h-3.5" />
+                  Solo Collaboration
+                </span>
+                <h3
+                  id="join-individual-modal-title"
+                  className="font-heading text-lg sm:text-xl font-bold tracking-tight text-white"
+                >
+                  {indivModalStep === 'form' ? 'Join as Individual' : 'Request Ready on WhatsApp'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIndivModalOpen(false)}
+                aria-label="Close Join as Individual popup"
+                data-testid="join-individual-modal-close"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-7 overflow-y-auto flex-1">
+              {indivModalStep === 'form' ? (
+                <form onSubmit={handleIndivModalSubmit} noValidate className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="indiv-modal-name"
+                      className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
+                    >
+                      Your Name <span className="text-[#1264A0]">*</span>
+                    </label>
+                    <input
+                      id="indiv-modal-name"
+                      type="text"
+                      value={indivModalName}
+                      onChange={(e) => {
+                        setIndivModalName(e.target.value);
+                        if (indivModalErrors.name) {
+                          setIndivModalErrors((prev) => ({ ...prev, name: undefined }));
+                        }
+                      }}
+                      placeholder="Enter your full name"
+                      className={`w-full px-4 py-2.5 bg-[#F9FBFD] border text-[#1C2733] text-[14px] rounded-xl focus:bg-white focus:outline-none focus:ring-2 ${
+                        indivModalErrors.name
+                          ? 'border-red-500 focus:border-red-600 focus:ring-red-500/15'
+                          : 'border-[#D4DDE7] focus:border-[#1264A0] focus:ring-[#1264A0]/15'
+                      }`}
+                    />
+                    {indivModalErrors.name && (
+                      <p role="alert" className="text-[12px] text-red-700 mt-1">
+                        {indivModalErrors.name}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="indiv-modal-mobile"
+                      className="block text-[13px] font-semibold text-[#1C2733] mb-1.5"
+                    >
+                      Phone Number <span className="text-[#1264A0]">*</span>
+                    </label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-[#708198] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        id="indiv-modal-mobile"
+                        type="tel"
+                        value={indivModalMobile}
+                        onChange={(e) => {
+                          setIndivModalMobile(e.target.value);
+                          if (indivModalErrors.mobile) {
+                            setIndivModalErrors((prev) => ({ ...prev, mobile: undefined }));
+                          }
+                        }}
+                        placeholder="+91 9XXXXXXXXX"
+                        className={`w-full pl-10 pr-4 py-2.5 bg-[#F9FBFD] border text-[#1C2733] text-[14px] rounded-xl focus:bg-white focus:outline-none focus:ring-2 ${
+                          indivModalErrors.mobile
+                            ? 'border-red-500 focus:border-red-600 focus:ring-red-500/15'
+                            : 'border-[#D4DDE7] focus:border-[#1264A0] focus:ring-[#1264A0]/15'
+                        }`}
+                      />
+                    </div>
+                    {indivModalErrors.mobile && (
+                      <p role="alert" className="text-[12px] text-red-700 mt-1">
+                        {indivModalErrors.mobile}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="indiv-modal-email"
+                      className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                    >
+                      Mail / Email Address (Optional)
+                    </label>
+                    <input
+                      id="indiv-modal-email"
+                      type="email"
+                      value={indivModalEmail}
+                      onChange={(e) => {
+                        setIndivModalEmail(e.target.value);
+                        if (indivModalErrors.email) {
+                          setIndivModalErrors((prev) => ({ ...prev, email: undefined }));
+                        }
+                      }}
+                      placeholder="name@example.com (optional)"
+                      className={`w-full px-4 py-2.5 bg-[#F9FBFD] border text-[#1C2733] text-[14px] rounded-xl focus:bg-white focus:outline-none focus:ring-2 ${
+                        indivModalErrors.email
+                          ? 'border-red-500 focus:border-red-600 focus:ring-red-500/15'
+                          : 'border-[#D4DDE7] focus:border-[#1264A0] focus:ring-[#1264A0]/15'
+                      }`}
+                    />
+                    {indivModalErrors.email && (
+                      <p role="alert" className="text-[12px] text-red-700 mt-1">
+                        {indivModalErrors.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="indiv-modal-content"
+                      className="block text-[13px] font-medium text-[#1C2733] mb-1.5"
+                    >
+                      Content / Message (Optional)
+                    </label>
+                    <textarea
+                      id="indiv-modal-content"
+                      rows={3}
+                      value={indivModalContent}
+                      onChange={(e) => setIndivModalContent(e.target.value)}
+                      placeholder="Share your message, background, or preferred Visakhapatnam corridor (optional)..."
+                      className="w-full px-4 py-2.5 bg-[#F9FBFD] border border-[#D4DDE7] text-[#1C2733] text-[14px] rounded-2xl resize-y focus:bg-white focus:border-[#1264A0] focus:outline-none focus:ring-2 focus:ring-[#1264A0]/15"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-[#E4EAF1]">
+                    <button
+                      type="button"
+                      onClick={() => setIndivModalOpen(false)}
+                      className="px-4 py-2.5 rounded-full border border-[#D4DDE7] bg-white text-[13px] font-semibold text-[#55565A] hover:bg-[#F0F4F8] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={indivModalSubmitting}
+                      data-testid="indiv-popup-submit-whatsapp-btn"
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] disabled:opacity-60 px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-sm cursor-pointer transition-colors"
+                    >
+                      {indivModalSubmitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Opening WhatsApp...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" />
+                          <span>Submit &amp; Continue on WhatsApp</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                indivModalWhatsappHref && (
+                  <div data-testid="indiv-popup-submit-success" className="space-y-4 py-2">
+                    <div className="flex items-start gap-3">
+                      <CheckCircle2 className="w-6 h-6 text-[#1264A0] shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <h4 className="font-heading text-xl font-bold text-[#1C2733]">
+                          Details Sent &amp; WhatsApp Ready
+                        </h4>
+                        <p className="text-[14px] text-[#55565A] leading-relaxed">
+                          Thank you, <strong>{indivModalName}</strong> ({indivModalMobile}).
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                      <a
+                        href={indivModalWhatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#1264A0] hover:bg-[#164B78] px-5 py-2.5 text-[13.5px] font-semibold text-white transition-colors"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        <span>Open WhatsApp Chat</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setIndivModalOpen(false)}
+                        className="inline-flex items-center px-4 py-2.5 rounded-full border border-[#DCE5EF] bg-white text-[13px] font-semibold text-[#1C2733] hover:bg-[#F4F8FC] cursor-pointer"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Join with Team Modal Popup */}
       {teamModalOpen && (
