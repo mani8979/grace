@@ -125,18 +125,19 @@ function InstagramBrandIcon({
   );
 }
 
-function renderBrandIcon(channel: SocialChannelId, monochrome = false) {
+function renderBrandIcon(channel: SocialChannelId, monochrome = false, compact = false) {
+  const sizeCls = compact ? 'h-[15px] w-[15px] shrink-0' : 'h-[18px] w-[18px] shrink-0';
   switch (channel) {
     case 'WhatsApp':
-      return <WhatsAppBrandIcon className="h-[18px] w-[18px] shrink-0" monochrome={monochrome} />;
+      return <WhatsAppBrandIcon className={sizeCls} monochrome={monochrome} />;
     case 'LinkedIn':
-      return <LinkedInBrandIcon className="h-[18px] w-[18px] shrink-0" monochrome={monochrome} />;
+      return <LinkedInBrandIcon className={sizeCls} monochrome={monochrome} />;
     case 'YouTube':
-      return <YouTubeBrandIcon className="h-[18px] w-[18px] shrink-0" monochrome={monochrome} />;
+      return <YouTubeBrandIcon className={sizeCls} monochrome={monochrome} />;
     case 'Facebook':
-      return <FacebookBrandIcon className="h-[18px] w-[18px] shrink-0" monochrome={monochrome} />;
+      return <FacebookBrandIcon className={sizeCls} monochrome={monochrome} />;
     case 'Instagram':
-      return <InstagramBrandIcon className="h-[18px] w-[18px] shrink-0" monochrome={monochrome} />;
+      return <InstagramBrandIcon className={sizeCls} monochrome={monochrome} />;
   }
 }
 
@@ -151,12 +152,14 @@ function normalizeExternalSocialUrl(raw?: string | null): string | null {
 interface SocialChannelButtonsProps {
   variant?: 'light' | 'dark';
   monochrome?: boolean;
+  compact?: boolean;
   whatsappMessage?: string;
 }
 
 export function SocialChannelButtons({
   variant = 'light',
   monochrome = false,
+  compact = false,
   whatsappMessage,
 }: SocialChannelButtonsProps) {
   const { settings } = useSiteData();
@@ -177,20 +180,20 @@ export function SocialChannelButtons({
   const pillCls =
     variant === 'dark'
       ? monochrome
-        ? 'inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-[12px] font-medium text-white/95 transition-all hover:border-white/50 hover:bg-white/15 hover:text-white active:scale-[0.98] cursor-pointer sm:min-h-[36px]'
-        : 'inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[12px] font-medium text-white/90 transition-all hover:border-[#31C6E8]/60 hover:bg-white/15 hover:text-white active:scale-[0.98] cursor-pointer sm:min-h-[36px]'
-      : 'inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#E2E8EF] bg-[#F7F9FB] px-3 py-1.5 text-[12.5px] font-medium text-[#1C2733] transition-all hover:border-[#1264A0]/50 hover:bg-white hover:shadow-xs active:scale-[0.98] cursor-pointer sm:min-h-[36px]';
+        ? `inline-flex ${compact ? 'min-h-[30px] gap-1.5 px-2.5 py-1 text-[11px]' : 'min-h-[40px] gap-2 px-3 py-1.5 text-[12px] sm:min-h-[36px]'} items-center rounded-full border border-white/20 bg-white/[0.06] font-medium text-white/95 transition-all hover:border-white/50 hover:bg-white/15 hover:text-white active:scale-[0.98] cursor-pointer`
+        : `inline-flex ${compact ? 'min-h-[30px] gap-1.5 px-2.5 py-1 text-[11px]' : 'min-h-[40px] gap-2 px-3 py-1.5 text-[12px] sm:min-h-[36px]'} items-center rounded-full border border-white/15 bg-white/[0.06] font-medium text-white/90 transition-all hover:border-[#31C6E8]/60 hover:bg-white/15 hover:text-white active:scale-[0.98] cursor-pointer`
+      : `inline-flex ${compact ? 'min-h-[30px] gap-1.5 px-2.5 py-1 text-[11.5px]' : 'min-h-[40px] gap-2 px-3 py-1.5 text-[12.5px] sm:min-h-[36px]'} items-center rounded-full border border-[#E2E8EF] bg-[#F7F9FB] font-medium text-[#1C2733] transition-all hover:border-[#1264A0]/50 hover:bg-white hover:shadow-xs active:scale-[0.98] cursor-pointer`;
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Social Media & Messaging Channels">
+      <div className={`flex flex-wrap items-center ${compact ? 'gap-1.5' : 'gap-2'}`} role="group" aria-label="Social Media & Messaging Channels">
         <button
           type="button"
           onClick={() => openWhatsApp(activeWhatsappMsg, 'Footer WhatsApp Channel')}
           aria-label="WhatsApp"
           className={pillCls}
         >
-          {renderBrandIcon('WhatsApp', monochrome)}
+          {renderBrandIcon('WhatsApp', monochrome, compact)}
           <span>WhatsApp</span>
         </button>
 
@@ -206,7 +209,7 @@ export function SocialChannelButtons({
                 aria-label={platform}
                 className={pillCls}
               >
-                {renderBrandIcon(platform, monochrome)}
+                {renderBrandIcon(platform, monochrome, compact)}
                 <span>{platform}</span>
               </a>
             );
@@ -220,7 +223,7 @@ export function SocialChannelButtons({
               aria-label={platform}
               className={pillCls}
             >
-              {renderBrandIcon(platform, monochrome)}
+              {renderBrandIcon(platform, monochrome, compact)}
               <span>{platform}</span>
             </button>
           );

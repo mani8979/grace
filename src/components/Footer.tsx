@@ -41,110 +41,111 @@ export function Footer() {
         <span />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-9">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8">
           {/* Brand Column */}
-          <div className="lg:col-span-4 space-y-5">
-            <Link to="/" aria-label="Grace SRK Builders & Developers">
+          <div className="lg:col-span-4 space-y-2.5 sm:space-y-3">
+            <Link to="/" aria-label="Grace SRK Builders & Developers" className="inline-block">
               <ResponsivePicture
                 src="/brand/logo-horizontal.png"
                 alt="Grace SRK Builders & Developers"
-                sizes="160px"
+                sizes="140px"
                 width={483}
                 height={164}
                 loading="lazy"
-                className="h-12 w-auto object-contain"
+                className="h-9 sm:h-10 w-auto object-contain"
               />
             </Link>
-            <p className="text-[14px] leading-relaxed text-[#55565A] max-w-sm">
+            <p className="text-[12px] sm:text-[13px] leading-snug sm:leading-relaxed text-[#55565A] max-w-sm">
               {footerLightDescription}
             </p>
-            <div className="pt-1 space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
+            <div className="pt-0.5 space-y-1.5">
+              <p className="text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">
                 Connect With Us
               </p>
-              <SocialChannelButtons variant="light" whatsappMessage={whatsappDefault} />
+              <SocialChannelButtons variant="light" compact whatsappMessage={whatsappDefault} />
             </div>
           </div>
 
-          {/* Primary Navigation */}
-          <div className="lg:col-span-2 space-y-4">
-            <h4 className="font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1C2733]">
-              Navigation
-            </h4>
-            <ul className="space-y-2.5 text-[14px]">
-              <li>
-                <Link to="/" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link to="/projects" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
-                  Projects
-                </Link>
-              </li>
-              <li>
-                <Link to="/join" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
-                  Join With Us
-                </Link>
-              </li>
-              <li>
-                <Link to="/about" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
-                  Contact
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Services & Portfolio Slots */}
-          <div className="lg:col-span-3 space-y-4">
-            <h4 className="font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1C2733]">
-              Development &amp; Portfolio
-            </h4>
-            <ul className="space-y-2.5 text-[14px]">
-              <li>
-                <Link
-                  to="/land-development"
-                  className="text-[#55565A] hover:text-[#1264A0] transition-colors"
-                >
-                  Land Development Standards
-                </Link>
-              </li>
-              <li>
-                <Link to="/gallery" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
-                  Visual &amp; Site Gallery
-                </Link>
-              </li>
-              {properties.slice(0, 4).map((proj) => (
-                <li key={proj.id}>
-                  <Link
-                    to={`/properties/${proj.slug}`}
-                    className="text-[#55565A] hover:text-[#1264A0] transition-colors line-clamp-1"
-                  >
-                    {proj.corridorFilter} ({proj.status})
+          {/* Primary Navigation + Development & Portfolio side-by-side on mobile */}
+          <div className="grid grid-cols-2 gap-4 md:contents">
+            <div className="lg:col-span-2 space-y-2 sm:space-y-2.5">
+              <h4 className="font-sans text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.13em] text-[#1C2733]">
+                Navigation
+              </h4>
+              <ul className="space-y-1.5 text-[12px] sm:text-[13px]">
+                <li>
+                  <Link to="/" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                    Home
                   </Link>
                 </li>
-              ))}
-            </ul>
+                <li>
+                  <Link to="/projects" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                    Projects
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/join" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                    Join With Us
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/about" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                    About
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/contact" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                    Contact
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-3 space-y-2 sm:space-y-2.5">
+              <h4 className="font-sans text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.13em] text-[#1C2733]">
+                Development &amp; Portfolio
+              </h4>
+              <ul className="space-y-1.5 text-[12px] sm:text-[13px]">
+                <li>
+                  <Link
+                    to="/land-development"
+                    className="text-[#55565A] hover:text-[#1264A0] transition-colors"
+                  >
+                    Land Development
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/gallery" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                    Visual Gallery
+                  </Link>
+                </li>
+                {properties.slice(0, 4).map((proj) => (
+                  <li key={proj.id}>
+                    <Link
+                      to={`/properties/${proj.slug}`}
+                      className="text-[#55565A] hover:text-[#1264A0] transition-colors line-clamp-1"
+                    >
+                      {proj.corridorFilter} ({proj.status})
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
           {/* Contact Details */}
-          <div className="lg:col-span-3 space-y-4">
-            <h4 className="font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1C2733]">
+          <div className="lg:col-span-3 space-y-2 sm:space-y-2.5">
+            <h4 className="font-sans text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.13em] text-[#1C2733]">
               Visakhapatnam Desk
             </h4>
-            <ul className="space-y-3 text-[14px] text-[#55565A]">
-              <li className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
-                <span>{officeAddress}</span>
+            <ul className="space-y-1.5 sm:space-y-2 text-[12px] sm:text-[13px] text-[#55565A]">
+              <li className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#1264A0] shrink-0 mt-0.5" />
+                <span className="leading-snug">{officeAddress}</span>
               </li>
-              <li className="flex items-start gap-2.5">
-                <Phone className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
+              <li className="flex items-start gap-2">
+                <Phone className="w-3.5 h-3.5 text-[#1264A0] shrink-0 mt-0.5" />
                 {phoneHref ? (
                   <a
                     href={phoneHref}
@@ -156,12 +157,12 @@ export function Footer() {
                   <span>Available via enquiry form</span>
                 )}
               </li>
-              <li className="flex items-start gap-2.5">
-                <Mail className="w-4 h-4 text-[#1264A0] shrink-0 mt-0.5" />
+              <li className="flex items-start gap-2">
+                <Mail className="w-3.5 h-3.5 text-[#1264A0] shrink-0 mt-0.5" />
                 {email ? (
                   <a
                     href={`mailto:${email}`}
-                    className="hover:text-[#1264A0] transition-colors"
+                    className="hover:text-[#1264A0] transition-colors break-all"
                   >
                     {email}
                   </a>
@@ -174,9 +175,9 @@ export function Footer() {
             <button
               type="button"
               onClick={() => openWhatsApp(whatsappDefault, 'Footer WhatsApp Enquiry')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#1264A0] hover:text-white text-[13px] font-semibold rounded-[2px] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-[#1264A0] text-[#1264A0] hover:bg-[#1264A0] hover:text-white text-[12px] font-semibold rounded-[2px] transition-colors cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-3.5 h-3.5" />
               WhatsApp Enquiry
             </button>
           </div>
@@ -184,17 +185,17 @@ export function Footer() {
       </div>
 
       {/* Deep Blue Legal Copyright Strip */}
-      <div className="bg-[#164B78] text-white/90 pb-20 md:pb-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12px]">
+      <div className="bg-[#164B78] text-white/90 pb-[72px] md:pb-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 text-[11px] sm:text-[11.5px]">
           <p>
             © {new Date().getFullYear()} {legalName}. All rights reserved.
           </p>
-          <div className="flex flex-wrap items-center gap-4 text-white/75">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/75">
             <span>{footerComplianceNote}</span>
             <button
               type="button"
               onClick={handleReplayIntro}
-              className="inline-flex items-center gap-1.5 text-[#7CE7FA] hover:text-white transition-colors font-medium cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#7CE7FA] hover:text-white transition-colors font-medium cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               Replay Intro
