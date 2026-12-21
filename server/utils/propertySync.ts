@@ -80,7 +80,13 @@ export async function recomputePropertyPlotStats(
 
     await Property.updateOne(
       { _id: pid },
-      { $set: { plotStats: stats, availabilityStatus: nextAvailability } }
+      {
+        $set: {
+          plotStats: stats,
+          totalPlots: stats.totalCount,
+          availabilityStatus: nextAvailability,
+        },
+      }
     );
     return stats;
   }
@@ -89,6 +95,7 @@ export async function recomputePropertyPlotStats(
   if (!prop) return stats;
 
   prop.plotStats = stats;
+  prop.totalPlots = stats.totalCount;
 
   // Keep ventureGeo bounds in sync when plot geometry changes
   if (plots.some((p) => Array.isArray(p.polygons) && (p.polygons as unknown[]).length > 0)) {
@@ -263,7 +270,7 @@ export function serializePublicProperty(
     availablePlotSizes: p.availablePlotSizes || p.plotSizeOptions || 'Details Coming Soon',
     totalExtentNote: p.totalExtentNote || p.totalLandArea || 'Details Coming Soon',
     totalLandArea: p.totalLandArea,
-    totalPlots: p.totalPlots,
+    totalPlots: p.plotStats?.totalCount ?? p.totalPlots ?? 0,
     plotStats: p.plotStats,
     hasInteractiveLayout,
     priceDisplay: p.priceDisplay || 'Details Coming Soon',

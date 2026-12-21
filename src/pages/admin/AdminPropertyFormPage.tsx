@@ -19,6 +19,7 @@ import {
   MapPin,
   Star,
   X,
+  Lock,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { useSiteData } from '../../context/SiteDataContext';
@@ -215,9 +216,15 @@ export function AdminPropertyFormPage() {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
-    apiRequest<{ property: Record<string, unknown> }>(`/api/admin/properties/${id}`)
+    apiRequest<{ property: Record<string, unknown>; plotCount?: number }>(`/api/admin/properties/${id}`)
       .then((res) => {
         const p = res.property as Record<string, any>;
+        const computedPlots =
+          typeof res.plotCount === 'number'
+            ? res.plotCount
+            : typeof p.plotStats?.totalCount === 'number'
+              ? p.plotStats.totalCount
+              : Number(p.totalPlots ?? 0);
         setForm({
           title: String(p.title ?? ''),
           slug: String(p.slug ?? ''),
@@ -244,7 +251,7 @@ export function AdminPropertyFormPage() {
           googleMapsEmbedUrl: String(p.mapIntegration?.googleMapsEmbedUrl ?? ''),
           googleMapsLink: String(p.mapIntegration?.googleMapsLink ?? ''),
           totalLandArea: String(p.totalLandArea ?? ''),
-          totalPlots: String(p.totalPlots ?? 0),
+          totalPlots: String(computedPlots),
           plotSizeOptions: String(p.plotSizeOptions || p.plotDimensionsSummary || ''),
           plotSizeTier: String(p.plotSizeTier || 'Details Coming Soon'),
           priceDisplay: String(p.priceDisplay || 'Details Coming Soon'),
@@ -635,10 +642,6 @@ export function AdminPropertyFormPage() {
         failSave('Short Description is required.');
         return;
       }
-      if (Number(form.totalPlots) < 0) {
-        failSave('Total Number of Plots cannot be negative.');
-        return;
-      }
       if (
         (trimStr(form.priceMin) !== '' && Number(form.priceMin) < 0) ||
         (trimStr(form.priceMax) !== '' && Number(form.priceMax) < 0)
@@ -765,7 +768,6 @@ export function AdminPropertyFormPage() {
           regionSummary: trimStr(form.regionSummary) || trimStr(form.location),
         },
         totalLandArea: trimStr(form.totalLandArea) || 'Details Coming Soon',
-        totalPlots: Number(form.totalPlots || 0),
         plotSizeOptions: trimStr(form.plotSizeOptions) || 'Details Coming Soon',
         plotSizeTier: form.plotSizeTier,
         priceDisplay: trimStr(form.priceDisplay) || 'Details Coming Soon',
@@ -1177,14 +1179,40 @@ export function AdminPropertyFormPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Total Number of Plots</label>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label
+                htmlFor="admin-total-plots-readonly"
+                className="block text-[12px] font-semibold text-[#1C2733]"
+              >
+                Total Number of Plots
+              </label>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F7FB] border border-[#E2E8EF] px-2 py-0.5 text-[10px] font-semibold text-[#55565A]">
+                <Lock className="w-2.5 h-2.5 text-[#1677C8]" />
+                <span>Auto from Plots</span>
+              </span>
+            </div>
             <input
-              type="number"
-              min="0"
+              id="admin-total-plots-readonly"
+              type="text"
+              readOnly
+              aria-readonly="true"
               value={form.totalPlots}
-              onChange={(e) => setForm((p) => ({ ...p, totalPlots: e.target.value }))}
-              className={inputCls}
+              className={`${inputCls} admin-num bg-[#F4F7FB] text-[#172B42] font-semibold cursor-not-allowed select-none`}
             />
+            <p className="mt-1 text-[11px] text-[#708198]">
+              Fixed to the actual active plots in{' '}
+              {isEdit ? (
+                <Link
+                  to={`/admin/properties/${id}/plots`}
+                  className="font-semibold text-[#1677C8] hover:underline"
+                >
+                  Plot Management
+                </Link>
+              ) : (
+                'Plot Management'
+              )}
+              .
+            </p>
           </div>
           <div>
             <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Filter Tier</label>

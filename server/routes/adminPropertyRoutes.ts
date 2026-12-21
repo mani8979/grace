@@ -756,7 +756,7 @@ router.get(
       return;
     }
     const plotCount = await Plot.countDocuments({ propertyId: property._id, isArchived: false });
-    res.json({ property, plotCount });
+    res.json({ property: { ...property, totalPlots: plotCount }, plotCount });
   })
 );
 
@@ -828,6 +828,7 @@ router.post(
 
     const created = await Property.create({
       ...fields,
+      totalPlots: 0,
       slug: uniqueSlug,
       createdBy: req.admin!.id,
       updatedBy: req.admin!.id,
@@ -889,6 +890,9 @@ router.put(
     ) {
       (fields.approvalDetails as Record<string, unknown>).verifiedBy = req.admin!.id;
     }
+
+    const livePlotCount = await Plot.countDocuments({ propertyId: existing._id, isArchived: false });
+    fields.totalPlots = livePlotCount;
 
     Object.assign(existing, fields);
     const mpUpdated = fields.mapIntegration as
@@ -1007,6 +1011,7 @@ router.post(
       isPublished: false,
       isArchived: false,
       archivedAt: null,
+      totalPlots: 0,
       approvalDetails: {
         authority: 'Details Coming Soon',
         verificationStatus: 'Details Coming Soon',
@@ -1509,9 +1514,6 @@ router.post(
     if (prop.mapIntegration) {
       prop.mapIntegration.latitude = savedAnchorLat;
       prop.mapIntegration.longitude = savedAnchorLng;
-    }
-    if (upserted > 0 && prop.totalPlots < upserted) {
-      prop.totalPlots = upserted;
     }
     prop.updatedBy = req.admin!.id as unknown as typeof prop.updatedBy;
     await prop.save();
