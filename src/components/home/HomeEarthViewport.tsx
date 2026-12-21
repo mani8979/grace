@@ -886,25 +886,48 @@ export function HomeEarthViewport({
       window.addEventListener('resize', syncViewportLoop);
       document.addEventListener('visibilitychange', syncViewportLoop);
 
+      let leavingSafetyTimer: number | undefined;
+      const onRouteLeaving = () => {
+        if (disposed || viewer.isDestroyed()) return;
+        viewer.useDefaultRenderLoop = false;
+        window.clearTimeout(leavingSafetyTimer);
+        leavingSafetyTimer = window.setTimeout(() => {
+          if (!disposed && !viewer.isDestroyed()) {
+            syncViewportLoop();
+          }
+        }, 700);
+      };
+      window.addEventListener('grace:route-leaving', onRouteLeaving);
+
       // Pause immediately if layout collapsed right after Viewer constructor
       syncViewportLoop();
 
       cleanupViewer = () => {
         window.clearTimeout(recoverTimer);
+        window.clearTimeout(leavingSafetyTimer);
         resizeObserver.disconnect();
         window.removeEventListener('resize', syncViewportLoop);
         document.removeEventListener('visibilitychange', syncViewportLoop);
+        window.removeEventListener('grace:route-leaving', onRouteLeaving);
         if (typeof removeRenderError === 'function') removeRenderError();
         canvasEl.removeEventListener('webglcontextlost', handleContextLost);
         canvasEl.removeEventListener('webglcontextrestored', handleContextRestored);
         handler.destroy();
         removeTileListener();
         removeCamChanged();
-        setViewerInstance(null);
         if (!viewer.isDestroyed()) {
-          viewer.destroy();
+          viewer.useDefaultRenderLoop = false;
         }
         viewerRef.current = null;
+        setViewerInstance(null);
+        // Yield past destination route paint before WebGL buffer/shader teardown
+        window.requestAnimationFrame(() => {
+          window.setTimeout(() => {
+            if (!viewer.isDestroyed()) {
+              viewer.destroy();
+            }
+          }, 90);
+        });
       };
     };
 
@@ -964,10 +987,9 @@ export function HomeEarthViewport({
     }
 
     return () => {
-      if (!viewer.isDestroyed()) {
-        viewer.entities.removeById(ringId);
-        safeRequestRender(viewer, containerRef.current);
-      }
+      if (viewer.isDestroyed() || viewer.scene?.canvas?.isConnected === false) return;
+      viewer.entities.removeById(ringId);
+      safeRequestRender(viewer, containerRef.current);
     };
   }, [selectedLocation, venturePlots.length, viewerInstance]);
 

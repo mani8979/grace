@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { SiteDataProvider } from './context/SiteDataContext';
 import { AdminAuthProvider } from './admin/AdminAuthContext';
@@ -9,31 +9,41 @@ import { Footer } from './components/Footer';
 import { MobileQuickActionBar } from './components/MobileQuickActionBar';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { lazyWithRetry } from './utils/lazyWithRetry';
+import {
+  loadAboutPageModule,
+  loadContactPageModule,
+  loadGalleryPageModule,
+  loadHomePageModule,
+  loadJoinPageModule,
+  loadPropertiesPageModule,
+  loadPropertyDetailPageModule,
+  scheduleIdlePublicRoutePreload,
+} from './utils/routePreload';
 
 const HomePage = lazyWithRetry(() =>
-  import('./pages/HomePage').then((m) => ({ default: m.HomePage }))
+  loadHomePageModule().then((m) => ({ default: m.HomePage }))
 );
 const AdminLayout = lazyWithRetry(() =>
   import('./admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
 
 const PropertiesPage = lazyWithRetry(() =>
-  import('./pages/PropertiesPage').then((m) => ({ default: m.PropertiesPage }))
+  loadPropertiesPageModule().then((m) => ({ default: m.PropertiesPage }))
 );
 const PropertyDetailPage = lazyWithRetry(() =>
-  import('./pages/PropertyDetailPage').then((m) => ({ default: m.PropertyDetailPage }))
+  loadPropertyDetailPageModule().then((m) => ({ default: m.PropertyDetailPage }))
 );
 const AboutPage = lazyWithRetry(() =>
-  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+  loadAboutPageModule().then((m) => ({ default: m.AboutPage }))
 );
 const ContactPage = lazyWithRetry(() =>
-  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+  loadContactPageModule().then((m) => ({ default: m.ContactPage }))
 );
 const JoinPage = lazyWithRetry(() =>
-  import('./pages/JoinPage').then((m) => ({ default: m.JoinPage }))
+  loadJoinPageModule().then((m) => ({ default: m.JoinPage }))
 );
 const GalleryPage = lazyWithRetry(() =>
-  import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage }))
+  loadGalleryPageModule().then((m) => ({ default: m.GalleryPage }))
 );
 
 // Lazy-loaded Admin Portal modules
@@ -147,6 +157,10 @@ function PublicSiteShell() {
 }
 
 export function App() {
+  useEffect(() => {
+    scheduleIdlePublicRoutePreload();
+  }, []);
+
   return (
     <BrowserRouter>
       <SiteDataProvider>

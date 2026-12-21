@@ -323,7 +323,12 @@ export function PropertyDetailPage() {
       .then((data) => {
         if (!active) return;
         if (data?.property) {
-          setLiveProject(data.property);
+          setLiveProject((prev) => {
+            if (prev && JSON.stringify(prev) === JSON.stringify(data.property)) {
+              return prev;
+            }
+            return data.property;
+          });
         } else {
           setLiveProject(null);
         }

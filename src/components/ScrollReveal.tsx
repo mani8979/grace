@@ -10,6 +10,8 @@ interface ScrollRevealProps {
   clipImage?: boolean;
   /** Subtle restrained desktop parallax on large imagery */
   parallax?: boolean;
+  /** Render immediately visible for above-the-fold blocks on page arrival */
+  eager?: boolean;
 }
 
 export function ScrollReveal({
@@ -19,8 +21,9 @@ export function ScrollReveal({
   y,
   clipImage = false,
   parallax = false,
+  eager = false,
 }: ScrollRevealProps) {
-  const { ref, inView } = useInView<HTMLDivElement>();
+  const { ref, inView } = useInView<HTMLDivElement>({ eager });
   const parallaxInnerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {

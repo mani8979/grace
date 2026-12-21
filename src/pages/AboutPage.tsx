@@ -214,7 +214,7 @@ export function AboutPage() {
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-7 space-y-4 sm:space-y-5">
-              <ScrollReveal>
+              <ScrollReveal eager>
                 <div className="space-y-3 sm:space-y-5">
                   <div className="flex items-center gap-2.5 pr-14 sm:gap-3 sm:pr-0">
                     <span className="w-5 sm:w-6 h-[2px] bg-[#20B7D5]" aria-hidden="true" />

@@ -6,6 +6,7 @@ import { useWhatsApp } from './WhatsAppWidget';
 import { ResponsivePicture } from './ResponsivePicture';
 import { SocialChannelButtons } from './SocialChannelButtons';
 import { buildTelHref, formatIndianPhoneDisplay } from '../../lib/phoneUtils';
+import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
 
 export function Footer() {
   const { openWhatsApp } = useWhatsApp();
@@ -75,27 +76,27 @@ export function Footer() {
               </h4>
               <ul className="space-y-1.5 text-[12px] sm:text-[13px]">
                 <li>
-                  <Link to="/" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                  <Link to="/" onMouseEnter={() => preloadRouteForPath('/')} onTouchStart={() => preloadRouteForPath('/')} onClick={() => notifyRouteLeaving()} className="text-[#55565A] hover:text-[#1264A0] transition-colors">
                     Home
                   </Link>
                 </li>
                 <li>
-                  <Link to="/projects" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                  <Link to="/projects" onMouseEnter={() => preloadRouteForPath('/projects')} onTouchStart={() => preloadRouteForPath('/projects')} onClick={() => notifyRouteLeaving()} className="text-[#55565A] hover:text-[#1264A0] transition-colors">
                     Projects
                   </Link>
                 </li>
                 <li>
-                  <Link to="/join" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                  <Link to="/join" onMouseEnter={() => preloadRouteForPath('/join')} onTouchStart={() => preloadRouteForPath('/join')} onClick={() => notifyRouteLeaving()} className="text-[#55565A] hover:text-[#1264A0] transition-colors">
                     Join With Us
                   </Link>
                 </li>
                 <li>
-                  <Link to="/about" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                  <Link to="/about" onMouseEnter={() => preloadRouteForPath('/about')} onTouchStart={() => preloadRouteForPath('/about')} onClick={() => notifyRouteLeaving()} className="text-[#55565A] hover:text-[#1264A0] transition-colors">
                     About
                   </Link>
                 </li>
                 <li>
-                  <Link to="/contact" className="text-[#55565A] hover:text-[#1264A0] transition-colors">
+                  <Link to="/contact" onMouseEnter={() => preloadRouteForPath('/contact')} onTouchStart={() => preloadRouteForPath('/contact')} onClick={() => notifyRouteLeaving()} className="text-[#55565A] hover:text-[#1264A0] transition-colors">
                     Contact
                   </Link>
                 </li>
@@ -112,6 +113,9 @@ export function Footer() {
                     <li key={proj.id}>
                       <Link
                         to={`/properties/${proj.slug}`}
+                        onMouseEnter={() => preloadRouteForPath(`/properties/${proj.slug}`, { includeGisExplorer: true })}
+                        onTouchStart={() => preloadRouteForPath(`/properties/${proj.slug}`, { includeGisExplorer: true })}
+                        onClick={() => notifyRouteLeaving()}
                         className="text-[#55565A] hover:text-[#1264A0] transition-colors line-clamp-1"
                       >
                         {proj.corridorFilter} ({proj.status})
@@ -122,6 +126,7 @@ export function Footer() {
                   <li>
                     <Link
                       to="/properties"
+                      onClick={() => notifyRouteLeaving()}
                       className="text-[#55565A] hover:text-[#1264A0] transition-colors"
                     >
                       View All Properties

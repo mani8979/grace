@@ -391,6 +391,8 @@ export function HomePage() {
       window.addEventListener('resize', handleResize, { passive: true });
       window.addEventListener('grace:scroll-trigger-refresh', refreshTrigger);
       window.addEventListener('load', refreshTrigger);
+      const onRouteLeaving = () => lenis.stop();
+      window.addEventListener('grace:route-leaving', onRouteLeaving);
       document.fonts?.ready?.then(refreshTrigger);
       const initialMeasureRaf = window.requestAnimationFrame(() => {
         measureScrollMetrics();
@@ -406,7 +408,9 @@ export function HomePage() {
         window.removeEventListener('resize', handleResize);
         window.removeEventListener('grace:scroll-trigger-refresh', refreshTrigger);
         window.removeEventListener('load', refreshTrigger);
+        window.removeEventListener('grace:route-leaving', onRouteLeaving);
         gsap.ticker.remove(tick);
+        lenis.stop();
         lenis.destroy();
         lenisRef.current = null;
       };
@@ -545,17 +549,23 @@ export function HomePage() {
       introPlayedInSession = true;
       setIntroActive(false);
       setEarthMounted(true);
-      const timer = window.setTimeout(() => {
-        scrollToProgress(1);
+      const raf = window.requestAnimationFrame(() => {
+        const track = journeyTrackRef.current;
+        const viewH = viewportStageRef.current?.clientHeight || window.innerHeight;
+        const targetY = track ? Math.max(0, track.offsetHeight - viewH) : 0;
+        measureScrollMetrics();
+        window.scrollTo({ top: targetY, behavior: 'instant' as ScrollBehavior });
+        lenisRef.current?.scrollTo(targetY, { immediate: true });
+        syncScrollLayout(targetY);
         setSearchParams({}, { replace: true });
-      }, 80);
-      return () => window.clearTimeout(timer);
+      });
+      return () => window.cancelAnimationFrame(raf);
     }
     if (replayParam === '1') {
       handleReplayIntro();
       setSearchParams({}, { replace: true });
     }
-  }, [sectionParam, replayParam, scrollToProgress, handleReplayIntro, setSearchParams]);
+  }, [sectionParam, replayParam, measureScrollMetrics, syncScrollLayout, handleReplayIntro, setSearchParams]);
 
   const showHUD =
     !introActive &&

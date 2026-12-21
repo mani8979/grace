@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, Compass, MapPin } from 'lucide-reac
 import type { PropertyProject } from '../../data/projects';
 import { ResponsivePicture } from '../ResponsivePicture';
 import { CloudOfferTag } from '../CloudOfferTag';
+import { notifyRouteLeaving, preloadRouteForPath } from '../../utils/routePreload';
 
 interface PropertyPortfolioGalleryProps {
   properties: PropertyProject[];
@@ -125,7 +126,7 @@ export function PropertyPortfolioGallery({
   const wheelCooldownUntilRef = useRef<number>(0);
   // Monotonic cursor preserves stable DOM keys across steps so cards glide smoothly from slot to slot
   const [cursor, setCursor] = useState(0);
-  const [inView, setInView] = useState(false);
+  const inView = true;
 
   const count = properties.length;
   const activeIndex = count > 0 ? mod(cursor, count) : 0;
@@ -137,29 +138,6 @@ export function PropertyPortfolioGallery({
       setCursor(0);
     }
   }, [count]);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const reduceMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion || typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return;
-    }
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setInView(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.05 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [loading, count]);
 
   const stepCursorBy = useCallback(
     (delta: number) => {
@@ -541,6 +519,7 @@ export function PropertyPortfolioGallery({
                 isCenter
                   ? (e) => {
                       if ((e.target as HTMLElement).closest('a, button')) return;
+                      notifyRouteLeaving();
                       navigate(`/properties/${prop.slug}`);
                     }
                   : undefined
@@ -697,6 +676,9 @@ export function PropertyPortfolioGallery({
                     <Link
                       to={`/properties/${prop.slug}`}
                       tabIndex={isCenter ? 0 : -1}
+                      onMouseEnter={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
+                      onTouchStart={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
+                      onClick={() => notifyRouteLeaving()}
                       className="group/btn inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-4 py-2 font-sans text-[12px] font-semibold text-[#164B78] shadow-sm transition-colors hover:bg-[#1264A0] hover:text-white"
                     >
                       <span>View Property</span>

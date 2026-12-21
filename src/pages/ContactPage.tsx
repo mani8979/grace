@@ -68,7 +68,7 @@ export function ContactPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-10 lg:gap-12 items-start">
             {/* Form Column */}
-            <ScrollReveal className="lg:col-span-7" delay={0}>
+            <ScrollReveal className="lg:col-span-7" delay={0} eager>
               <div
                 id="contact-enquiry-card"
                 className="rounded-2xl bg-white border border-[#E2E8EF] p-4 sm:p-8 lg:p-10 shadow-sm scroll-mt-24"
@@ -83,7 +83,7 @@ export function ContactPage() {
             </ScrollReveal>
 
             {/* Direct Contact Details Column */}
-            <ScrollReveal className="lg:col-span-5 space-y-4 sm:space-y-6" delay={0.12}>
+            <ScrollReveal className="lg:col-span-5 space-y-4 sm:space-y-6" delay={0} eager>
               <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-4 sm:p-8 space-y-4 sm:space-y-6">
                 <div>
                   <p className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1264A0]">

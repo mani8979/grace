@@ -5,20 +5,23 @@ interface UseInViewOptions {
   threshold?: number;
   rootMargin?: string;
   once?: boolean;
+  /** Skip hidden entrance on initial above-the-fold sections for instant route display */
+  eager?: boolean;
 }
 
 /**
  * Lightweight IntersectionObserver hook with reduced-motion and already-visible safety checks
- * so elements are never permanently trapped invisible.
+ * so elements are never permanently trapped invisible without forcing synchronous reflows.
  */
 export function useInView<T extends HTMLElement = HTMLDivElement>({
   threshold = 0.08,
   rootMargin = '0px 0px -36px 0px',
   once = true,
+  eager = false,
 }: UseInViewOptions = {}) {
   const ref = useRef<T | null>(null);
   const [inView, setInView] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
+    if (eager || typeof window === 'undefined') return true;
     return prefersReducedMotion() || typeof IntersectionObserver === 'undefined';
   });
 

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
+import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
 
 export type HomeNavTarget =
   | 'home'
@@ -94,23 +95,28 @@ export function Navbar() {
       if (isHomeRoute && homeNav.onNavigate) {
         homeNav.onNavigate('home');
       } else {
+        notifyRouteLeaving();
         navigate('/');
       }
       return;
     }
     if (target === 'about') {
+      if (location.pathname !== '/about') notifyRouteLeaving();
       navigate('/about');
       return;
     }
     if (target === 'projects') {
+      if (location.pathname !== '/properties') notifyRouteLeaving();
       navigate('/properties');
       return;
     }
     if (target === 'join') {
+      if (location.pathname !== '/join') notifyRouteLeaving();
       navigate('/join');
       return;
     }
     if (target === 'contact') {
+      if (location.pathname !== '/contact') notifyRouteLeaving();
       navigate('/contact');
       return;
     }
@@ -118,6 +124,7 @@ export function Navbar() {
       if (isHomeRoute && homeNav.onNavigate) {
         homeNav.onNavigate('locations');
       } else {
+        notifyRouteLeaving();
         navigate('/?section=locations');
       }
       return;
@@ -129,7 +136,7 @@ export function Navbar() {
       <div className="mx-auto flex max-w-7xl justify-end">
         <nav
           aria-label="Primary Navigation"
-          className={`pointer-events-auto flex w-fit items-center gap-1 rounded-full border px-2 py-1.5 backdrop-blur-xl transition-all duration-500 ${
+          className={`pointer-events-auto flex w-fit items-center gap-1 rounded-full border px-2 py-1.5 backdrop-blur-xl transition-colors duration-200 ${
             isLightSection
               ? 'border-[#142F80]/12 bg-white/92 text-[#050505] shadow-[0_10px_40px_rgba(5,5,5,0.08)]'
               : 'border-white/15 text-white shadow-[0_12px_36px_rgba(0,0,0,0.35)]'
@@ -148,6 +155,9 @@ export function Navbar() {
                 <button
                   key={item.id}
                   type="button"
+                  onMouseEnter={() => preloadRouteForPath(item.to)}
+                  onFocus={() => preloadRouteForPath(item.to)}
+                  onTouchStart={() => preloadRouteForPath(item.to)}
                   onClick={() => handleAction(item.id)}
                   className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-wide transition-colors ${
                     isLightSection
@@ -168,7 +178,15 @@ export function Navbar() {
           {/* Mobile Toggle */}
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
+            onClick={() => {
+              setMobileOpen((prev) => {
+                const next = !prev;
+                if (next) {
+                  NAV_ITEMS.forEach((it) => preloadRouteForPath(it.to));
+                }
+                return next;
+              });
+            }}
             className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-2.5 md:hidden ${
               isLightSection ? 'text-[#050505] hover:bg-[#F4F6F8]' : 'text-white hover:bg-white/10'
             }`}
@@ -194,6 +212,8 @@ export function Navbar() {
                 <button
                   key={item.id}
                   type="button"
+                  onTouchStart={() => preloadRouteForPath(item.to)}
+                  onMouseEnter={() => preloadRouteForPath(item.to)}
                   onClick={() => handleAction(item.id)}
                   className={`min-h-[44px] rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
                     isLightSection

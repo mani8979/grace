@@ -10,6 +10,7 @@ import { PropertyPortfolioGallery } from '../components/home/PropertyPortfolioGa
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
+import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
 
 function normalizeSearchText(raw: string): string {
   return raw
@@ -496,8 +497,10 @@ export function PropertiesPage() {
                     filteredProjects.map((p) => (
                     <tr
                       key={p.id}
+                      onMouseEnter={() => preloadRouteForPath(`/properties/${p.slug}`, { includeGisExplorer: true })}
                       onClick={(e) => {
                         if ((e.target as HTMLElement).closest('a, button')) return;
+                        notifyRouteLeaving();
                         navigate(`/properties/${p.slug}`);
                       }}
                       className="cursor-pointer hover:bg-[#F7F9FB]/60 transition-colors"

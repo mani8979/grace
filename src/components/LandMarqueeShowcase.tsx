@@ -5,6 +5,7 @@ import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from './ResponsivePicture';
 import { CloudOfferTag } from './CloudOfferTag';
 import { hasPropertyOrPlotOffer, sortPropertiesOfferFirst } from '../../lib/propertyOrder';
+import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
 
 interface LandShowcaseItem {
   id: string;
@@ -324,6 +325,10 @@ export function LandMarqueeShowcase() {
                     cardRefs.current[idx] = node;
                   }}
                   to={item.to}
+                  onMouseEnter={() => preloadRouteForPath(item.to, { includeGisExplorer: true })}
+                  onFocus={() => preloadRouteForPath(item.to, { includeGisExplorer: true })}
+                  onTouchStart={() => preloadRouteForPath(item.to, { includeGisExplorer: true })}
+                  onClick={() => notifyRouteLeaving()}
                   data-offer-card={item.hasOffer ? 'true' : 'false'}
                   className={`group relative h-[250px] w-[78vw] shrink-0 snap-start overflow-hidden rounded-3xl transition-all duration-300 sm:h-[380px] sm:w-[62vw] md:w-[46vw] lg:h-[440px] lg:w-[420px] xl:h-[470px] xl:w-[440px] ${
                     item.hasOffer

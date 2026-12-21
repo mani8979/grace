@@ -436,8 +436,12 @@ export default function CesiumVentureLayer({
 
     return () => {
       stopStaticPump();
+      if (viewer.isDestroyed() || viewer.scene?.canvas?.isConnected === false) {
+        staticEntityIdsRef.current = [];
+        return;
+      }
       removeEntitiesById(staticEntityIdsRef);
-      if (!viewer.isDestroyed()) viewer.scene?.requestRender?.();
+      viewer.scene?.requestRender?.();
     };
   }, [viewer, plots.length, roads, parks, boundaryPolygon, ventureBounds, layoutObjects, groundBaseElev, anchor.lng, anchor.lat, bearingDeg, scaleFactor]);
 
@@ -587,20 +591,23 @@ export default function CesiumVentureLayer({
 
     return () => {
       stopPlotPump();
+      if (viewer.isDestroyed() || viewer.scene?.canvas?.isConnected === false) {
+        plotEntitiesRef.current = [];
+        selectionBeaconRef.current = null;
+        return;
+      }
       for (const item of plotEntitiesRef.current) {
-        if (!viewer.isDestroyed()) {
-          viewer.entities.remove(item.soilEnt);
-          viewer.entities.remove(item.washEnt);
-          viewer.entities.remove(item.wallEnt);
-          viewer.entities.remove(item.lblEnt);
-        }
+        viewer.entities.remove(item.soilEnt);
+        viewer.entities.remove(item.washEnt);
+        viewer.entities.remove(item.wallEnt);
+        viewer.entities.remove(item.lblEnt);
       }
       plotEntitiesRef.current = [];
-      if (selectionBeaconRef.current && !viewer.isDestroyed()) {
+      if (selectionBeaconRef.current) {
         viewer.entities.remove(selectionBeaconRef.current);
         selectionBeaconRef.current = null;
       }
-      if (!viewer.isDestroyed()) viewer.scene?.requestRender?.();
+      viewer.scene?.requestRender?.();
     };
   }, [viewer, plotGeometryKey, groundBaseElev, anchor.lng, anchor.lat, bearingDeg, scaleFactor]);
 
@@ -802,8 +809,12 @@ export default function CesiumVentureLayer({
     viewer.scene?.requestRender?.();
 
     return () => {
+      if (viewer.isDestroyed() || viewer.scene?.canvas?.isConnected === false) {
+        detailAssetIdsRef.current = [];
+        return;
+      }
       removeEntitiesById(detailAssetIdsRef);
-      if (!viewer.isDestroyed()) viewer.scene?.requestRender?.();
+      viewer.scene?.requestRender?.();
     };
   }, [viewer, enableDetailedAssets, layoutObjects, roads, parks, groundBaseElev, anchor.lng, anchor.lat, bearingDeg, scaleFactor]);
 

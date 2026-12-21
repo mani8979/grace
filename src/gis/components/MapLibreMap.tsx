@@ -406,9 +406,17 @@ export default function MapLibreMap({
       if (progTimeoutRef.current) clearTimeout(progTimeoutRef.current);
       propMarker.remove();
       selMarker.remove();
-      map.remove();
       mapRef.current = null;
       appliedStyleModeRef.current = null;
+      window.requestAnimationFrame(() => {
+        window.setTimeout(() => {
+          try {
+            map.remove();
+          } catch {
+            // Ignore already removed map instance
+          }
+        }, 0);
+      });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

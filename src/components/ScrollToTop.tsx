@@ -6,10 +6,11 @@ export function ScrollToTop() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    const timer = setTimeout(() => {
+    if (pathname !== '/') return;
+    const raf = window.requestAnimationFrame(() => {
       window.dispatchEvent(new CustomEvent('grace:scroll-trigger-refresh'));
-    }, 80);
-    return () => clearTimeout(timer);
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [pathname]);
 
   return null;

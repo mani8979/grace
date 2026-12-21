@@ -819,12 +819,26 @@ export default function CesiumGlobe({
       });
       ro.observe(containerRef.current);
       document.addEventListener('visibilitychange', syncViewportLoop);
+
+      let leavingSafetyTimer: number | undefined;
+      const onRouteLeaving = () => {
+        if (viewer.isDestroyed()) return;
+        viewer.useDefaultRenderLoop = false;
+        window.clearTimeout(leavingSafetyTimer);
+        leavingSafetyTimer = window.setTimeout(() => {
+          if (!viewer.isDestroyed()) syncViewportLoop();
+        }, 700);
+      };
+      window.addEventListener('grace:route-leaving', onRouteLeaving);
+
       syncViewportLoop();
 
       return () => {
         if (recoverTimer) clearTimeout(recoverTimer);
+        window.clearTimeout(leavingSafetyTimer);
         ro.disconnect();
         document.removeEventListener('visibilitychange', syncViewportLoop);
+        window.removeEventListener('grace:route-leaving', onRouteLeaving);
         if (typeof removeTileProgressListener === 'function') removeTileProgressListener();
         if (typeof removeRenderErrorListener === 'function') removeRenderErrorListener();
         viewer.scene?.canvas?.removeEventListener('webglcontextlost', handleWebglContextLost);
@@ -837,9 +851,16 @@ export default function CesiumGlobe({
         domEl.removeEventListener('touchstart', onUserCesiumInput, { capture: true });
         if (programTimerRef.current) clearTimeout(programTimerRef.current);
         handler.destroy();
-        if (!viewer.isDestroyed()) viewer.destroy();
+        if (!viewer.isDestroyed()) {
+          viewer.useDefaultRenderLoop = false;
+        }
         viewerRef.current = null;
         setViewerReady(null);
+        window.requestAnimationFrame(() => {
+          window.setTimeout(() => {
+            if (!viewer.isDestroyed()) viewer.destroy();
+          }, 90);
+        });
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'WebGL context error';
