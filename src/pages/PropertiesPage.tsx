@@ -473,16 +473,93 @@ export function PropertiesPage() {
               </h2>
             </div>
 
-            <div className="overflow-x-auto border border-[#E2E8EF]">
-              <table className="w-full text-left border-collapse text-[13px]">
+            <div className="overflow-x-hidden md:overflow-x-auto border border-[#E2E8EF]">
+              {/* Mobile stacked cards: displays all comparison fields with zero side scroll */}
+              <div className="md:hidden divide-y divide-[#E2E8EF]">
+                {filteredProjects.length === 0 ? (
+                  <div className="py-8 px-4 text-center text-[13.5px] text-[#55565A]">
+                    No developments match your selected search or filter criteria.
+                  </div>
+                ) : (
+                  filteredProjects.map((p) => (
+                    <div
+                      key={p.id}
+                      data-testid="spec-matrix-mobile-card"
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('a, button')) return;
+                        notifyRouteLeaving();
+                        navigate(`/properties/${p.slug}`);
+                      }}
+                      className="p-4 space-y-3 hover:bg-[#F7F9FB]/60 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <Link
+                          to={`/properties/${p.slug}`}
+                          className="font-heading text-[15px] font-bold text-[#1C2733] hover:text-[#1264A0] hover:underline min-w-0"
+                        >
+                          {p.title}
+                        </Link>
+                        <span className="shrink-0 px-2.5 py-0.5 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
+                          {p.status}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12px]">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#708198]">
+                            Corridor
+                          </span>
+                          <span className="block text-[#55565A] font-medium break-words">
+                            {p.corridorFilter}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#708198]">
+                            Type
+                          </span>
+                          <span className="block text-[#55565A] font-medium break-words">
+                            {p.category}
+                          </span>
+                        </div>
+                        <div className="col-span-2 min-w-0">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#708198]">
+                            Plot Dimensions
+                          </span>
+                          <span className="block text-[#55565A] font-medium break-words">
+                            {p.plotDimensionsSummary}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E8EF]/70 text-[12.5px]">
+                        <Link
+                          to={`/properties/${p.slug}#explore-layout`}
+                          className="font-semibold text-[#164B78] hover:text-[#1264A0] hover:underline"
+                        >
+                          Explore Layout
+                        </Link>
+                        <Link
+                          to={`/properties/${p.slug}`}
+                          className="font-semibold text-[#1264A0] hover:underline"
+                        >
+                          Inspect →
+                        </Link>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Tablet / Desktop comparison table */}
+              <table className="hidden md:table w-full text-left border-collapse text-[13px]">
                 <thead>
                   <tr className="bg-[#F7F9FB] border-b border-[#E2E8EF] text-[#1C2733]">
-                    <th className="py-3.5 px-4 font-semibold">Development Entry</th>
-                    <th className="py-3.5 px-4 font-semibold">Corridor</th>
-                    <th className="py-3.5 px-4 font-semibold">Type</th>
-                    <th className="py-3.5 px-4 font-semibold">Plot Dimensions</th>
-                    <th className="py-3.5 px-4 font-semibold">Status</th>
-                    <th className="py-3.5 px-4 font-semibold text-right">Action</th>
+                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Development Entry</th>
+                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Corridor</th>
+                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Type</th>
+                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Plot Dimensions</th>
+                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Status</th>
+                    <th className="py-3.5 px-3 lg:px-4 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8EF]">
@@ -504,7 +581,7 @@ export function PropertiesPage() {
                       }}
                       className="cursor-pointer hover:bg-[#F7F9FB]/60 transition-colors"
                     >
-                      <td className="py-3.5 px-4 font-medium text-[#1C2733]">
+                      <td className="py-3.5 px-3 lg:px-4 font-medium text-[#1C2733]">
                         <Link
                           to={`/properties/${p.slug}`}
                           className="hover:text-[#1264A0] hover:underline"
@@ -512,15 +589,15 @@ export function PropertiesPage() {
                           {p.title}
                         </Link>
                       </td>
-                      <td className="py-3.5 px-4 text-[#55565A]">{p.corridorFilter}</td>
-                      <td className="py-3.5 px-4 text-[#55565A]">{p.category}</td>
-                      <td className="py-3.5 px-4 text-[#55565A]">{p.plotDimensionsSummary}</td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.corridorFilter}</td>
+                      <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.category}</td>
+                      <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.plotDimensionsSummary}</td>
+                      <td className="py-3.5 px-3 lg:px-4">
                         <span className="px-2.5 py-1 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
                           {p.status}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right space-x-3 whitespace-nowrap">
+                      <td className="py-3.5 px-3 lg:px-4 text-right space-x-3 whitespace-nowrap">
                         <Link
                           to={`/properties/${p.slug}#explore-layout`}
                           className="font-semibold text-[#164B78] hover:text-[#1264A0] hover:underline"
