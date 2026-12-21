@@ -1,17 +1,29 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUpRight,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
   Compass,
-  MapPin,
-  Maximize2,
-  Navigation,
-  Tag,
+  Home,
+  Maximize,
   MessageCircle,
+  PhoneCall,
+  Route,
+  Ruler,
+  Tag,
   X,
 } from 'lucide-react';
 import type { GisPlot } from '../../gis/types';
-import { formatAreaSqYards, formatINR } from '../../gis/utils/formatters';
+import {
+  formatAreaSqYards,
+  formatINR,
+  formatPricePerSqYard,
+  getStatusMeta,
+} from '../../gis/utils/formatters';
+import { getExternalImageCrossOrigin } from '../../utils/responsiveImage';
 import { useOptionalWhatsApp } from '../WhatsAppWidget';
 import {
   buildPlotOfferWhatsAppMessage,
@@ -25,44 +37,37 @@ interface HomePlotDetailDrawerProps {
   onClose: () => void;
   onReturnToVenture: () => void;
   onEnquirePlot: (plot: GisPlot) => void;
+  onScheduleSiteVisit?: (plot: GisPlot) => void;
   contained?: boolean;
 }
 
-const STATUS_BADGE: Record<
-  string,
-  { label: string; bg: string; dot: string }
-> = {
-  available: {
-    label: 'Available',
-    bg: 'bg-[#00C853]/15 border-[#00C853]/40 text-[#4ADE80]',
-    dot: 'bg-[#00C853]',
-  },
-  booked: {
-    label: 'Booked',
-    bg: 'bg-[#FFD600]/15 border-[#FFD600]/40 text-[#FDE047]',
-    dot: 'bg-[#FFD600]',
-  },
-  sold: {
-    label: 'Sold',
-    bg: 'bg-[#F44336]/15 border-[#F44336]/40 text-[#F87171]',
-    dot: 'bg-[#F44336]',
-  },
-  registered: {
-    label: 'Registered',
-    bg: 'bg-[#2196F3]/15 border-[#2196F3]/40 text-[#60A5FA]',
-    dot: 'bg-[#2196F3]',
-  },
-  reserved: {
-    label: 'Reserved',
-    bg: 'bg-[#FF9800]/15 border-[#FF9800]/40 text-[#FB923C]',
-    dot: 'bg-[#FF9800]',
-  },
-  blocked: {
-    label: 'Blocked',
-    bg: 'bg-white/10 border-white/25 text-white/75',
-    dot: 'bg-slate-400',
-  },
-};
+function SpecTile({
+  icon: Icon,
+  label,
+  value,
+  compact = false,
+}: {
+  icon: typeof Compass;
+  label: string;
+  value: string;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-xl border border-slate-200/80 bg-white ${
+        compact ? 'px-3 py-2' : 'px-3.5 py-2.5'
+      }`}
+    >
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+        <Icon className="w-3.5 h-3.5 text-[#1264A0] shrink-0" />
+        <span>{label}</span>
+      </div>
+      <div className="admin-num text-xs sm:text-sm font-bold text-slate-900 mt-1 truncate">
+        {value}
+      </div>
+    </div>
+  );
+}
 
 export function HomePlotDetailDrawer({
   plot,
@@ -71,199 +76,364 @@ export function HomePlotDetailDrawer({
   onClose,
   onReturnToVenture,
   onEnquirePlot,
+  onScheduleSiteVisit,
   contained = false,
 }: HomePlotDetailDrawerProps) {
   const waCtx = useOptionalWhatsApp();
+  const [mobileExpanded, setMobileExpanded] = useState(true);
+
+  useEffect(() => {
+    setMobileExpanded(true);
+  }, [plot?.plotNumber]);
 
   if (!plot) return null;
 
-  const badge = STATUS_BADGE[plot.status] || STATUS_BADGE.available;
-  const centroidLng = plot.anchorCentroid?.[0] ?? plot.centroid?.[0] ?? null;
-  const centroidLat = plot.anchorCentroid?.[1] ?? plot.centroid?.[1] ?? null;
+  const statusMeta = getStatusMeta(plot.status);
+  const isAvailable = String(plot.status).toLowerCase() === 'available';
+  const hasOffer = Boolean(
+    (plot.offerTag && plot.offerTag.trim()) || (plot.offerDetails && plot.offerDetails.trim())
+  );
   const priceLabel =
     plot.priceINR && plot.priceINR > 0
       ? formatINR(plot.priceINR)
       : plot.priceDisplay || 'Price on Request';
   const areaDisplay = formatAreaSqYards(plot.areaSqYards, plot.unit || 'sq. yd.');
-  const sqFt =
-    plot.unit === 'sq. ft.'
-      ? Math.round(plot.areaSqYards)
-      : Math.round((plot.areaSqYards || 0) * 9);
+  const rawFacing = (plot.facing || 'East').trim();
+  const facingLabel = /facing/i.test(rawFacing) ? rawFacing : `${rawFacing} Facing`;
+  const roadLabel = plot.roadWidthFt ? `${plot.roadWidthFt} ft` : 'Internal Road';
+  const roadDesktopLabel = plot.roadWidthFt ? `${plot.roadWidthFt} ft Road` : 'Internal Road';
+
+  const plotPageUrl =
+    typeof window !== 'undefined'
+      ? ventureSlug
+        ? `${window.location.origin}/properties/${ventureSlug}`
+        : window.location.href
+      : '';
+  const plotOfferWaMsg = hasOffer
+    ? buildPlotOfferWhatsAppMessage({
+        ventureTitle: ventureTitle || 'Visakhapatnam Layout',
+        plotNumber: plot.plotNumber,
+        areaLabel: areaDisplay,
+        dimensions: plot.dimensions,
+        facing: plot.facing,
+        offerTag: plot.offerTag,
+        offerDetails: plot.offerDetails,
+        pageUrl: plotPageUrl,
+      })
+    : '';
+  const plotOfferWaHref = hasOffer
+    ? waCtx
+      ? waCtx.getDirectWhatsAppHref(plotOfferWaMsg)
+      : formatDirectWhatsAppHref(null, plotOfferWaMsg)
+    : '';
+
+  const siteVisitHref = `/contact?intent=site-visit${
+    ventureSlug ? `&project=${encodeURIComponent(ventureSlug)}` : ''
+  }${plot.plotNumber ? `&plot=${encodeURIComponent(plot.plotNumber)}` : ''}`;
+
+  const renderSiteVisitButton = (compact = false) => {
+    const cls = `${
+      compact ? 'w-full py-2 px-3' : 'w-full py-2 px-4'
+    } rounded-xl border border-[#1264A0] bg-white hover:bg-[#F7F9FB] text-[#1264A0] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer`;
+    if (onScheduleSiteVisit) {
+      return (
+        <button type="button" onClick={() => onScheduleSiteVisit(plot)} className={cls}>
+          <Calendar className="w-3.5 h-3.5" />
+          Schedule a Site Visit
+        </button>
+      );
+    }
+    return (
+      <Link to={siteVisitHref} className={cls}>
+        <Calendar className="w-3.5 h-3.5" />
+        Schedule a Site Visit
+      </Link>
+    );
+  };
 
   return (
-    <aside
-      className={`pointer-events-auto z-30 w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-white/15 bg-[#050505]/90 p-5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-xl transition-all duration-300 ${
-        contained
-          ? 'absolute bottom-4 right-4 sm:bottom-auto sm:right-6 sm:top-20'
-          : 'fixed bottom-4 right-4 sm:bottom-auto sm:right-14 sm:top-28'
-      }`}
-      aria-label={`Plot ${plot.plotNumber} Details`}
-    >
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#31C6E8]">
-            {ventureTitle}
-          </span>
-          <h2 className="mt-1 font-display text-3xl font-semibold text-white">
-            Plot {plot.plotNumber}
-          </h2>
+    <>
+      {/* Desktop Light Floating Card */}
+      <aside
+        aria-label={`Plot ${plot.plotNumber} Details`}
+        onWheel={(e) => e.stopPropagation()}
+        className={`hidden sm:flex flex-col w-[325px] bg-white/98 border border-[#E2E8EF] rounded-2xl shadow-2xl overflow-hidden pointer-events-auto z-30 text-slate-900 ${
+          contained
+            ? 'absolute right-6 top-36 max-h-[calc(100%-10.25rem)]'
+            : 'fixed right-14 top-36 max-h-[calc(100%-10.5rem)]'
+        }`}
+      >
+        <div className="px-4 pt-3.5 pb-3 border-b border-slate-100 bg-gradient-to-br from-[#F7F9FB] via-white to-white shrink-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-sky-100 text-[#1264A0]">
+                  <Home className="w-3 h-3" />
+                  Plot Parcel
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                  {plot.availabilityStatus || statusMeta.label}
+                </span>
+                {hasOffer && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-amber-300 bg-amber-50 text-amber-900">
+                    <Tag className="w-2.5 h-2.5 text-amber-700" />
+                    {plot.offerTag || 'Special Offer'}
+                  </span>
+                )}
+              </div>
+              {ventureTitle && (
+                <p className="text-[11px] font-semibold text-[#1264A0] mb-0.5 truncate max-w-[230px]">
+                  {ventureTitle}
+                </p>
+              )}
+              <h3 className="font-heading text-xl font-bold text-slate-900 tracking-tight">
+                Plot {plot.plotNumber}
+              </h3>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close plot details"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close plot details"
-          className="rounded-full border border-white/15 p-1.5 text-white/70 transition hover:border-white/40 hover:text-white"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Availability Pill & Plot Offer Tag */}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${badge.bg}`}
-        >
-          <span className={`h-2 w-2 rounded-full ${badge.dot}`} />
-          {plot.availabilityStatus || badge.label}
-        </span>
-        {(plot.offerTag || plot.offerDetails) && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300">
-            <Tag className="h-3 w-3 shrink-0" />
-            <span>{plot.offerTag || 'Plot Offer'}</span>
-          </span>
-        )}
-      </div>
-
-      {(plot.offerTag || plot.offerDetails) && (() => {
-        const plotPageUrl =
-          typeof window !== 'undefined'
-            ? ventureSlug
-              ? `${window.location.origin}/properties/${ventureSlug}`
-              : window.location.href
-            : '';
-        const msg = buildPlotOfferWhatsAppMessage({
-          ventureTitle: ventureTitle || 'Visakhapatnam Layout',
-          plotNumber: plot.plotNumber,
-          areaLabel: areaDisplay,
-          dimensions: plot.dimensions,
-          facing: plot.facing,
-          offerTag: plot.offerTag,
-          offerDetails: plot.offerDetails,
-          pageUrl: plotPageUrl,
-        });
-        const waHref = waCtx ? waCtx.getDirectWhatsAppHref(msg) : formatDirectWhatsAppHref(null, msg);
-        return (
-          <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2.5 text-xs space-y-2">
-            <div>
-              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                <Tag className="h-3 w-3 shrink-0" />
-                <span>{plot.offerTag || 'Special Offer for This Plot'}</span>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3">
+          {hasOffer && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 space-y-2">
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  <Tag className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>{plot.offerTag || 'Special Offer for This Plot'}</span>
+                </div>
+                {plot.offerDetails && (
+                  <p className="text-[12px] text-amber-950/90 leading-relaxed">{plot.offerDetails}</p>
+                )}
               </div>
-              {plot.offerDetails && (
-                <p className="mt-1 text-amber-100 leading-relaxed">{plot.offerDetails}</p>
+              {plotOfferWaHref && (
+                <a
+                  href={plotOfferWaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#173B70] hover:bg-[#176BA0] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-[#DDF5FA]" />
+                  <span>Enquire About Offer</span>
+                </a>
               )}
             </div>
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1264A0] hover:bg-[#176BA0] px-3 py-1.5 text-[11px] font-semibold text-white transition"
-            >
-              <MessageCircle className="h-3.5 w-3.5 text-[#DDF5FA]" />
-              <span>Enquire About Offer</span>
-            </a>
-          </div>
-        );
-      })()}
+          )}
 
-      {/* Specifications Grid */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-white/55">
-            <Maximize2 className="h-3 w-3 text-[#31C6E8]" />
-            Dimensions
+          <div className="rounded-xl bg-[#164B78] text-white p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-200">
+                Listed Price
+              </div>
+              <div className="admin-num text-xl font-bold tracking-tight mt-0.5">
+                {priceLabel}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] text-sky-200/80">Rate</div>
+              <div className="admin-num text-xs font-semibold text-sky-100 mt-0.5">
+                {formatPricePerSqYard(plot.priceINR, plot.areaSqYards)}
+              </div>
+            </div>
           </div>
-          <div className="mt-1 text-sm font-semibold text-white">
-            {plot.dimensions || 'Verified Layout'}
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <SpecTile icon={Maximize} label="Plot Area" value={areaDisplay} />
+            <SpecTile icon={Ruler} label="Dimensions" value={plot.dimensions || 'Verified Layout'} />
+            <SpecTile icon={Compass} label="Facing" value={facingLabel} />
+            <SpecTile icon={Route} label="Road Width" value={roadDesktopLabel} />
+          </div>
+
+          {plot.imageUrl && (
+            <div className="rounded-xl overflow-hidden border border-[#E2E8EF] bg-[#F7F9FB]">
+              <img
+                src={plot.imageUrl}
+                alt={`Plot ${plot.plotNumber}`}
+                crossOrigin={getExternalImageCrossOrigin(plot.imageUrl)}
+                className="w-full h-32 object-cover"
+              />
+            </div>
+          )}
+
+          {plot.description && (
+            <div className="rounded-lg bg-[#F7F9FB] border border-[#E2E8EF] px-3 py-2 text-[11px] text-slate-600">
+              {plot.description}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+            <button
+              type="button"
+              onClick={onReturnToVenture}
+              className="inline-flex items-center gap-1 font-semibold text-[#1264A0] hover:underline cursor-pointer"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              Venture View
+            </button>
+            {ventureSlug && (
+              <Link
+                to={`/properties/${ventureSlug}`}
+                className="inline-flex items-center gap-1 font-semibold text-[#1264A0] hover:underline"
+              >
+                Full Page
+                <ArrowUpRight className="w-3 h-3" />
+              </Link>
+            )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-white/55">
-            <MapPin className="h-3 w-3 text-[#31C6E8]" />
-            Plot Area
-          </div>
-          <div className="mt-1 text-sm font-semibold text-white">{areaDisplay}</div>
-          {sqFt > 0 && (
-            <div className="text-[11px] text-white/55">{sqFt.toLocaleString()} sq.ft</div>
+        <div className="p-3.5 border-t border-slate-100 bg-white shrink-0">
+          {isAvailable ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => onEnquirePlot(plot)}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#1264A0] hover:bg-[#164B78] text-white font-semibold text-xs flex items-center justify-center gap-2 shadow transition cursor-pointer"
+              >
+                <PhoneCall className="w-3.5 h-3.5" />
+                Enquire About This Plot
+              </button>
+              {renderSiteVisitButton(false)}
+            </div>
+          ) : (
+            <div className="text-center py-2 px-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-medium">
+              Plot {plot.plotNumber} is currently marked {plot.availabilityStatus || statusMeta.label}
+            </div>
           )}
         </div>
+      </aside>
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-white/55">
-            <Compass className="h-3 w-3 text-[#31C6E8]" />
-            Facing
-          </div>
-          <div className="mt-1 text-sm font-semibold text-white">
-            {plot.facing || 'East'}
-          </div>
-        </div>
+      {/* Mobile Light Bottom Overlay Card */}
+      <div
+        aria-label={`Mobile details for Plot ${plot.plotNumber}`}
+        onWheel={(e) => e.stopPropagation()}
+        className={`sm:hidden inset-x-2 bottom-2.5 z-30 pointer-events-auto text-slate-900 ${
+          contained ? 'absolute' : 'fixed'
+        }`}
+      >
+        <div className="bg-white/98 border border-[#E2E8EF] rounded-2xl shadow-2xl overflow-hidden">
+          <div className="px-3.5 py-2.5 border-b border-slate-100">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                {ventureTitle && (
+                  <p className="text-[10px] font-semibold text-[#1264A0] truncate">
+                    {ventureTitle}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <h3 className="font-heading text-base font-bold text-slate-900 truncate">
+                    Plot {plot.plotNumber}
+                  </h3>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                    {plot.availabilityStatus || statusMeta.label}
+                  </span>
+                  {hasOffer && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border border-amber-300 bg-amber-50 text-amber-900">
+                      <Tag className="w-2.5 h-2.5 text-amber-700" />
+                      {plot.offerTag || 'Offer'}
+                    </span>
+                  )}
+                </div>
+              </div>
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-white/55">
-            <Navigation className="h-3 w-3 text-[#31C6E8]" />
-            Avenue Width
-          </div>
-          <div className="mt-1 text-sm font-semibold text-white">
-            {plot.roadWidthFt ? `${plot.roadWidthFt} ft Road` : 'Internal Road'}
-          </div>
-        </div>
-      </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileExpanded((prev) => !prev)}
+                  aria-label="Toggle plot sheet"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                >
+                  {mobileExpanded ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronUp className="w-4 h-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close plot details"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
-      {/* Price / Tariff & Geodetic Anchor */}
-      <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs">
-        <div className="text-[10px] uppercase tracking-wider text-white/50">Valuation / Tariff</div>
-        <div className="mt-0.5 font-medium text-white/90">{priceLabel}</div>
-        {centroidLat !== null && centroidLng !== null && (
-          <div className="mt-1 font-mono text-[10px] text-white/45">
-            Centroid: {centroidLat.toFixed(6)}° N, {centroidLng.toFixed(6)}° E
+            <div className="flex items-center justify-between gap-2 mt-1 text-xs">
+              <span className="admin-num font-bold text-[#1264A0] truncate">{priceLabel}</span>
+              <span className="admin-num text-slate-600 truncate">
+                {areaDisplay}
+                {plot.dimensions ? ` • ${plot.dimensions}` : ''}
+              </span>
+            </div>
           </div>
-        )}
-      </div>
 
-      {/* Actions */}
-      <div className="mt-4 flex flex-col gap-2">
-        {plot.status !== 'sold' && (
-          <button
-            type="button"
-            onClick={() => onEnquirePlot(plot)}
-            className="w-full rounded-xl bg-[#142F80] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-[#1a3ca1] focus:outline-none focus:ring-2 focus:ring-[#31C6E8]"
-          >
-            Enquire About Plot {plot.plotNumber}
-          </button>
-        )}
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={onReturnToVenture}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-medium text-white/85 transition hover:border-[#31C6E8]/60 hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#31C6E8]" />
-            Venture View
-          </button>
-          {ventureSlug && (
-            <Link
-              to={`/properties/${ventureSlug}`}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-medium text-[#7DD3FC] transition hover:border-[#31C6E8]/60 hover:text-white"
-            >
-              <span>Full Page</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
+          {mobileExpanded && (
+            <div className="px-3.5 py-2.5 space-y-2">
+              {hasOffer && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-950 space-y-1.5">
+                  <div>
+                    <span className="inline-flex items-center gap-1 font-bold text-amber-900">
+                      <Tag className="w-3 h-3 text-amber-700" />
+                      {plot.offerTag || 'Plot Offer'}:
+                    </span>{' '}
+                    <span>{plot.offerDetails || 'Exclusive offer on this plot'}</span>
+                  </div>
+                  {plotOfferWaHref && (
+                    <a
+                      href={plotOfferWaHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#173B70] hover:bg-[#176BA0] px-2.5 py-1 text-[10.5px] font-semibold text-white transition-colors cursor-pointer"
+                    >
+                      <MessageCircle className="w-3 h-3 text-[#DDF5FA]" />
+                      <span>Enquire About Offer</span>
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <SpecTile icon={Compass} label="Facing" value={facingLabel} compact />
+                <SpecTile icon={Route} label="Road" value={roadLabel} compact />
+              </div>
+
+              {isAvailable ? (
+                <div className="grid grid-cols-1 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onEnquirePlot(plot)}
+                    className="w-full py-2 px-3 rounded-xl bg-[#1264A0] text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5" />
+                    Enquire About This Plot
+                  </button>
+                  {renderSiteVisitButton(true)}
+                </div>
+              ) : (
+                <div className="text-center py-2 px-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-medium">
+                  Plot {plot.plotNumber} is currently marked {plot.availabilityStatus || statusMeta.label}
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
-    </aside>
+    </>
   );
 }

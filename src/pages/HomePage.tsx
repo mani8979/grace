@@ -516,16 +516,24 @@ export function HomePage() {
     setReturnToVentureTrigger((c) => c + 1);
   }, []);
 
-  const handleEnquirePlot = useCallback(
-    (plot: GisPlot) => {
-      const params = new URLSearchParams({
-        intent: 'plot-enquiry',
-      });
+  const openPlotContactIntent = useCallback(
+    (plot: GisPlot, intent: 'plot-enquiry' | 'site-visit') => {
+      const params = new URLSearchParams({ intent });
       if (selectedLocation?.slug) params.set('project', selectedLocation.slug);
       if (plot.plotNumber) params.set('plot', plot.plotNumber);
       navigate(`/contact?${params.toString()}`);
     },
     [navigate, selectedLocation]
+  );
+
+  const handleEnquirePlot = useCallback(
+    (plot: GisPlot) => openPlotContactIntent(plot, 'plot-enquiry'),
+    [openPlotContactIntent]
+  );
+
+  const handleScheduleSiteVisit = useCallback(
+    (plot: GisPlot) => openPlotContactIntent(plot, 'site-visit'),
+    [openPlotContactIntent]
   );
 
   const heroVisibility = useMemo(
@@ -706,6 +714,7 @@ export function HomePage() {
                     onClose={() => setSelectedPlot(null)}
                     onReturnToVenture={handleReturnToVenture}
                     onEnquirePlot={handleEnquirePlot}
+                    onScheduleSiteVisit={handleScheduleSiteVisit}
                   />
                 </Suspense>
               )}

@@ -75,11 +75,13 @@ function startCesiumEntityRenderPump(viewer: Viewer, maxMs = 8000): () => void {
     framesRendered += 1;
     const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt;
     const isReady = Boolean((viewer as any).dataSourceDisplay?.ready);
-    if (framesRendered >= 3 && elapsed >= 450 && isReady) {
+    if (framesRendered >= 6 && elapsed >= 1800 && isReady) {
       settledAfterReady += 1;
-      if (settledAfterReady >= 2) {
+      if (settledAfterReady >= 3) {
         stop(removePostRender);
       }
+    } else if (!isReady) {
+      settledAfterReady = 0;
     }
   };
 

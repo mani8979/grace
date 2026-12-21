@@ -290,6 +290,7 @@ export function HomeEarthViewport({
   const lastEmittedStageRef = useRef<string>('');
   const isStageActiveRef = useRef<boolean>(isStageActive);
   isStageActiveRef.current = isStageActive;
+  const ventureLayerPreloadedRef = useRef(false);
 
   const [viewerInstance, setViewerInstance] = useState<Cesium.Viewer | null>(null);
   const [hoveredPlot, setHoveredPlot] = useState<GisPlot | null>(null);
@@ -1058,6 +1059,10 @@ export function HomeEarthViewport({
     }
 
     const hudVisible = p >= 0.74;
+    if (hudVisible && !ventureLayerPreloadedRef.current) {
+      ventureLayerPreloadedRef.current = true;
+      void import('../../gis/components/CesiumVentureLayer').catch(() => {});
+    }
     const now = performance.now();
     const stageTransition = lastEmittedStageRef.current !== `${loadingStage}:${pose.stageId}:${Boolean(selectedLocation)}`;
     if ((hudVisible && (now - lastTelemetryEmitRef.current >= 110 || stageTransition)) || stageTransition) {

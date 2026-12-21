@@ -407,7 +407,7 @@ export function HomeJourneyHUD({
               {locations.length > 1 && (
                 <div className="flex items-center gap-2 border-t border-white/10 pt-2">
                   <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-white/55">
-                    Plots:
+                    Lands:
                   </span>
                   <PropertyPinNumberButtons
                     locations={locations}
