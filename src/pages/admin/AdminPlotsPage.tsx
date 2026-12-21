@@ -16,20 +16,19 @@ import {
   Grid,
   Tag,
   Download,
-  SlidersHorizontal,
-  Crosshair,
   RotateCcw,
-  Bug,
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
+  Palette,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
-import { VIZAG_DEFAULT_ANCHOR } from '../../gis/mapConfig';
 import {
-  CalibrationControlPoint,
+  EDITABLE_PLOT_STATUS_KEYS,
+  VIZAG_DEFAULT_ANCHOR,
+  getStatusPillStyle,
+  normalizeHexColor,
+  resolveStatusColorMap,
+} from '../../gis/mapConfig';
+import {
   GeoAnchor,
   GisPlot,
   LocalBounds,
@@ -41,7 +40,6 @@ import {
   VentureReferencePoint,
   VentureRoad,
 } from '../../gis/types';
-import { solveSimilarityCalibration } from '../../gis/utils/calibrationMath';
 import { getStatusMeta } from '../../gis/utils/formatters';
 import {
   extractLatLngFromTextOrUrl,
@@ -50,7 +48,6 @@ import {
   parseSingleCoordinate,
 } from '../../gis/utils/coordinateParser';
 import { usePageMeta } from '../../utils/usePageMeta';
-import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import {
   AdminBadge,
   AdminConfirmDialog,
@@ -67,7 +64,6 @@ import {
   adminInputCls,
   adminLabelCls,
   adminSelectCls,
-  adminSubCardCls,
 } from '../../admin/components/AdminUI';
 
 // Coordinate parsing lives in ../../gis/utils/coordinateParser.ts
@@ -110,6 +106,7 @@ interface PlotRow {
   geometrySource?: string;
   geometryAccuracy?: string;
   imageUrl?: string | null;
+  customColor?: string;
   offerTag?: string;
   offerDetails?: string;
   description: string;
@@ -146,6 +143,7 @@ interface ParentPropertyInfo {
     referencePoints?: VentureReferencePoint[];
     calibration?: VentureCalibration | null;
     ventureBounds: LocalBounds | null;
+    statusColors?: Record<string, string>;
     sourceType?: string;
     sourceName?: string;
   };
@@ -203,17 +201,16 @@ export function AdminPlotsPage() {
   const anchorScaleRef = useRef(1.0);
   anchorBearingRef.current = anchorBearing;
   anchorScaleRef.current = anchorScale;
-  const [calPanelOpen, setCalPanelOpen] = useState(false);
   const [debugOverlay, setDebugOverlay] = useState(false);
-  const [calControlPoints, setCalControlPoints] = useState<CalibrationControlPoint[]>([]);
-  const [activePickCpId, setActivePickCpId] = useState<string | null>(null);
+  const [statusColors, setStatusColors] = useState<Record<string, string>>({});
+  const [savingColors, setSavingColors] = useState(false);
+  const colorSaveTimerRef = useRef<number | null>(null);
   const [savingAnchor, setSavingAnchor] = useState(false);
   const [anchorFocusSeq, setAnchorFocusSeq] = useState(0);
   const anchorSaveSeqRef = useRef(0);
   const geoFileRef = useRef<HTMLInputElement | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [plotMediaPickerOpen, setPlotMediaPickerOpen] = useState(false);
   const [editingPlot, setEditingPlot] = useState<PlotRow | null>(null);
   const [confirmSoldRevert, setConfirmSoldRevert] = useState(false);
   const [form, setForm] = useState({
@@ -226,13 +223,10 @@ export function AdminPlotsPage() {
     price: '',
     pricePublic: true,
     availabilityStatus: 'Available' as PlotAvailability,
-    deltaEastM: '0',
-    deltaNorthM: '0',
-    imageUrl: '',
+    customColor: '',
     offerTag: '',
     offerDetails: '',
     description: '',
-    notes: '',
   });
 
   const [bulkStatus, setBulkStatus] = useState<PlotAvailability>('Available');
@@ -280,6 +274,7 @@ export function AdminPlotsPage() {
       setPlots(sortedPlots);
       setTotal(plotsRes.total || 0);
       setParentProperty(propRes.property || null);
+      setStatusColors(propRes.property?.ventureGeo?.statusColors || {});
       setSelectedIds([]);
 
       const anchorSrc = propRes.property?.ventureGeo?.anchor;
@@ -320,13 +315,17 @@ export function AdminPlotsPage() {
         setAnchorScale(s);
       }
     }
-    const cal = parentProperty?.ventureGeo?.calibration;
-    if (cal?.controlPoints?.length) {
-      setCalControlPoints(cal.controlPoints);
-    } else if (cal?.controlPointPresets?.length) {
-      setCalControlPoints((prev) => (prev.length ? prev : cal.controlPointPresets!));
-    }
-  }, [parentProperty?.ventureGeo?.anchor, parentProperty?.ventureGeo?.calibration]);
+  }, [parentProperty?.ventureGeo?.anchor]);
+
+  useEffect(() => {
+    return () => {
+      if (colorSaveTimerRef.current) {
+        window.clearTimeout(colorSaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const resolvedStatusColors = useMemo(() => resolveStatusColorMap(statusColors), [statusColors]);
 
   const currentAnchor: GeoAnchor = useMemo(() => {
     const a = parentProperty?.ventureGeo?.anchor;
@@ -384,6 +383,7 @@ export function AdminPlotsPage() {
           plotId: p.plotId || '',
           blockId: p.blockId || '',
           blockColor: p.blockColor || '',
+          customColor: p.customColor || '',
           geometrySource: p.geometrySource || '',
           geometryAccuracy: p.geometryAccuracy || '',
         })),
@@ -730,7 +730,7 @@ export function AdminPlotsPage() {
   const handleDownloadGeoJson = async () => {
     try {
       const { buildAnchoredLayoutGeoJSON } = await import('../../gis/utils/geojsonNormalizer');
-      const liveCalibration = buildLiveCalibration();
+      const liveCalibration = parentProperty?.ventureGeo?.calibration || null;
       const collection = buildAnchoredLayoutGeoJSON(
         {
           plots: gisPlots,
@@ -775,171 +775,52 @@ export function AdminPlotsPage() {
     }
   };
 
-  const buildLiveCalibration = (): VentureCalibration | null => {
-    const existing = parentProperty?.ventureGeo?.calibration;
-    if (!existing && !calControlPoints.length && anchorBearing === 0 && anchorScale === 1) {
-      return null;
-    }
-    return {
-      anchorLat: Number(currentAnchor.lat.toFixed(7)),
-      anchorLng: Number(currentAnchor.lng.toFixed(7)),
-      bearingDeg: Number(anchorBearing.toFixed(2)),
-      scaleFactor: Number(anchorScale.toFixed(4)),
-      isCalibrated: Boolean(existing?.isCalibrated),
-      accuracyLabel: existing?.accuracyLabel || 'approximate_uncalibrated',
-      rmsErrorMeters: existing?.rmsErrorMeters ?? null,
-      calibratedAt: existing?.calibratedAt || null,
-      note:
-        existing?.note ||
-        'Geographic coordinates are approximate until calibrated against satellite control points.',
-      controlPoints: calControlPoints,
-      controlPointPresets: existing?.controlPointPresets || [],
-    };
-  };
+  const liveCalibration: VentureCalibration | null = parentProperty?.ventureGeo?.calibration || null;
 
-  const liveCalibration: VentureCalibration | null = buildLiveCalibration();
-  const activePickCp = calControlPoints.find((cp) => cp.id === activePickCpId) || null;
-  const pickedCount = calControlPoints.filter(
-    (cp) => Array.isArray(cp.geoLngLat) && cp.geoLngLat.length === 2
-  ).length;
-  const solvedPreview = useMemo(
-    () => solveSimilarityCalibration(calControlPoints),
-    [calControlPoints]
-  );
-
-  const handleApplyCalibrationTransform = async () => {
-    if (savingAnchor || !parentProperty) return;
-    const baseCal = buildLiveCalibration();
-    const updatedCal: VentureCalibration = {
-      anchorLat: Number(currentAnchor.lat.toFixed(7)),
-      anchorLng: Number(currentAnchor.lng.toFixed(7)),
-      bearingDeg: Number(anchorBearing.toFixed(2)),
-      scaleFactor: Number(anchorScale.toFixed(4)),
-      isCalibrated: Boolean(baseCal?.isCalibrated),
-      accuracyLabel: baseCal?.isCalibrated ? 'calibrated_approximate' : 'approximate_uncalibrated',
-      rmsErrorMeters: baseCal?.rmsErrorMeters ?? null,
-      calibratedAt: baseCal?.calibratedAt || null,
-      note:
-        baseCal?.note ||
-        'Manually adjusted anchor, bearing, and scale. Verify against field survey before legal use.',
-      controlPoints: calControlPoints,
-      controlPointPresets: baseCal?.controlPointPresets || [],
-    };
-    await persistAnchorToDb(
-      {
-        lat: currentAnchor.lat,
-        lng: currentAnchor.lng,
-        bearingDeg: anchorBearing,
-        scaleFactor: anchorScale,
-        calibration: updatedCal,
-      },
-      { focusMap: true }
-    );
-  };
-
-  const handleResetToReferenceAnchor = async (
-    lat: number,
-    lng: number,
-    label: string
-  ) => {
-    if (savingAnchor || !parentProperty) return;
-    const existing = parentProperty?.ventureGeo?.calibration;
-    setAnchorLat(lat.toFixed(6));
-    setAnchorLng(lng.toFixed(6));
-    setAnchorBearing(0);
-    setAnchorScale(1.0);
-    setActivePickCpId(null);
-    const updatedCal: VentureCalibration = {
-      anchorLat: lat,
-      anchorLng: lng,
-      bearingDeg: 0,
-      scaleFactor: 1.0,
-      isCalibrated: false,
-      accuracyLabel: 'approximate_uncalibrated',
-      rmsErrorMeters: null,
-      calibratedAt: null,
-      note: `Reset to ${label} (${lat.toFixed(6)}, ${lng.toFixed(6)}). Uncalibrated approximate placement.`,
-      controlPoints: calControlPoints.map((cp) => ({
-        id: cp.id,
-        label: cp.label,
-        brochureLocalXZ: cp.brochureLocalXZ,
-      })),
-      controlPointPresets: existing?.controlPointPresets || [],
-    };
-    setCalControlPoints(updatedCal.controlPoints || []);
-    await persistAnchorToDb(
-      {
-        lat,
-        lng,
-        bearingDeg: 0,
-        scaleFactor: 1.0,
-        calibration: updatedCal,
-      },
-      { focusMap: true }
-    );
-  };
-
-  const handlePickCalibrationPoint = ({ lng, lat }: { lng: number; lat: number }) => {
-    if (!activePickCpId) return;
-    const nextPts = calControlPoints.map((cp) =>
-      cp.id === activePickCpId
-        ? { ...cp, geoLngLat: [Number(lng.toFixed(7)), Number(lat.toFixed(7))] as [number, number] }
-        : cp
-    );
-    setCalControlPoints(nextPts);
-    const picked = nextPts.find((cp) => cp.id === activePickCpId);
-    setActivePickCpId(null);
-    setFeedback({
-      type: 'ok',
-      text: `Captured satellite point for "${picked?.label || activePickCpId}" (${lat.toFixed(6)}, ${lng.toFixed(6)}). Pick at least 2 points and click Solve Calibration.`,
-    });
-  };
-
-  const handleClearControlPoint = (cpId: string) => {
-    setCalControlPoints((prev) =>
-      prev.map((cp) => (cp.id === cpId ? { ...cp, geoLngLat: null } : cp))
-    );
-    if (activePickCpId === cpId) setActivePickCpId(null);
-  };
-
-  const handleSolveCalibration = async () => {
-    if (savingAnchor || !parentProperty) return;
-    const solved = solveSimilarityCalibration(calControlPoints);
-    if (!solved) {
+  const persistStatusColors = async (nextColors: Record<string, string>) => {
+    if (!propertyId) return;
+    setSavingColors(true);
+    try {
+      const res = await apiRequest<{ statusColors?: Record<string, string>; message: string }>(
+        `/api/admin/properties/${propertyId}/status-colors`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({ statusColors: nextColors }),
+        }
+      );
+      if (res.statusColors) {
+        setStatusColors(res.statusColors);
+      }
+    } catch (err) {
       setFeedback({
         type: 'err',
-        text: 'Pick at least 2 distinct control points on the satellite map before solving calibration.',
+        text: err instanceof Error ? err.message : 'Unable to save map status colors.',
       });
-      return;
+    } finally {
+      setSavingColors(false);
     }
-    const existing = parentProperty?.ventureGeo?.calibration;
-    const updatedCal: VentureCalibration = {
-      anchorLat: solved.anchorLat,
-      anchorLng: solved.anchorLng,
-      bearingDeg: solved.bearingDeg,
-      scaleFactor: solved.scaleFactor,
-      isCalibrated: true,
-      accuracyLabel: 'calibrated_approximate',
-      rmsErrorMeters: solved.rmsErrorMeters,
-      calibratedAt: new Date().toISOString(),
-      note: `Calibrated via ${pickedCount} satellite control points (RMS error: ${solved.rmsErrorMeters} m). Approximate visual alignment only; not a legal survey.`,
-      controlPoints: calControlPoints,
-      controlPointPresets: existing?.controlPointPresets || [],
-    };
-    setAnchorLat(solved.anchorLat.toFixed(6));
-    setAnchorLng(solved.anchorLng.toFixed(6));
-    setAnchorBearing(solved.bearingDeg);
-    setAnchorScale(solved.scaleFactor);
-    await persistAnchorToDb(
-      {
-        lat: solved.anchorLat,
-        lng: solved.anchorLng,
-        bearingDeg: solved.bearingDeg,
-        scaleFactor: solved.scaleFactor,
-        calibration: updatedCal,
-      },
-      { focusMap: true }
-    );
+  };
+
+  const handleStatusColorChange = (key: PlotStatusKey, rawHex: string) => {
+    const clean = normalizeHexColor(rawHex);
+    if (!clean) return;
+    const next = { ...statusColors, [key]: clean };
+    setStatusColors(next);
+    if (colorSaveTimerRef.current) {
+      window.clearTimeout(colorSaveTimerRef.current);
+    }
+    colorSaveTimerRef.current = window.setTimeout(() => {
+      void persistStatusColors(next);
+    }, 180);
+  };
+
+  const handleResetStatusColors = async () => {
+    if (colorSaveTimerRef.current) {
+      window.clearTimeout(colorSaveTimerRef.current);
+    }
+    setStatusColors({});
+    await persistStatusColors({});
+    setFeedback({ type: 'ok', text: 'Reset plot map status colors to defaults.' });
   };
 
   const handleAutoPlaceGridPolygons = async () => {
@@ -980,13 +861,10 @@ export function AdminPlotsPage() {
       price: '',
       pricePublic: true,
       availabilityStatus: 'Available',
-      deltaEastM: '0',
-      deltaNorthM: '0',
-      imageUrl: '',
+      customColor: '',
       offerTag: '',
       offerDetails: '',
       description: '',
-      notes: '',
     });
     setModalOpen(true);
   };
@@ -1004,13 +882,10 @@ export function AdminPlotsPage() {
       price: row.price !== null && row.price !== undefined ? String(row.price) : '',
       pricePublic: row.pricePublic !== false,
       availabilityStatus: row.availabilityStatus,
-      deltaEastM: '0',
-      deltaNorthM: '0',
-      imageUrl: row.imageUrl || '',
+      customColor: row.customColor || '',
       offerTag: row.offerTag || '',
       offerDetails: row.offerDetails || '',
       description: row.description || '',
-      notes: row.notes || '',
     });
     setModalOpen(true);
   };
@@ -1021,14 +896,25 @@ export function AdminPlotsPage() {
     confirmTransition: boolean
   ) => {
     setFeedback(null);
+    const prevStatus = row.availabilityStatus;
+    setPlots((prev) =>
+      prev.map((p) => (p._id === row._id ? { ...p, availabilityStatus: nextStatus } : p))
+    );
     try {
-      const res = await apiRequest<{ message: string }>(`/api/admin/plots/${row._id}`, {
+      const res = await apiRequest<{ message: string; plot?: Partial<PlotRow> }>(`/api/admin/plots/${row._id}`, {
         method: 'PUT',
         body: JSON.stringify({ availabilityStatus: nextStatus, confirmTransition }),
       });
+      if (res.plot) {
+        setPlots((prev) =>
+          prev.map((p) => (p._id === row._id ? { ...p, ...res.plot } : p))
+        );
+      }
       setFeedback({ type: 'ok', text: res.message });
-      await loadData();
     } catch (err) {
+      setPlots((prev) =>
+        prev.map((p) => (p._id === row._id ? { ...p, availabilityStatus: prevStatus } : p))
+      );
       setFeedback({
         type: 'err',
         text: err instanceof Error ? err.message : 'Unable to update plot status.',
@@ -1085,20 +971,32 @@ export function AdminPlotsPage() {
         price: form.price === '' ? null : Number(form.price),
         pricePublic: form.pricePublic,
         availabilityStatus: form.availabilityStatus,
-        deltaEastM: Number(form.deltaEastM) || 0,
-        deltaNorthM: Number(form.deltaNorthM) || 0,
-        imageUrl: form.imageUrl.trim() || null,
+        customColor: normalizeHexColor(form.customColor),
         offerTag: form.offerTag.trim(),
         offerDetails: form.offerDetails.trim(),
         description: form.description.trim(),
-        notes: form.notes.trim(),
         confirmTransition: confirmSoldRevert,
       };
       if (editingPlot) {
-        const res = await apiRequest<{ message: string }>(`/api/admin/plots/${editingPlot._id}`, {
+        const res = await apiRequest<{ message: string; plot?: Partial<PlotRow> }>(`/api/admin/plots/${editingPlot._id}`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         });
+        if (res.plot) {
+          setPlots((prev) =>
+            prev
+              .map((p) => (p._id === editingPlot._id ? { ...p, ...res.plot } : p))
+              .slice()
+              .sort((a, b) =>
+                String(a.plotNumber || '').localeCompare(String(b.plotNumber || ''), undefined, {
+                  numeric: true,
+                  sensitivity: 'base',
+                })
+              )
+          );
+        } else {
+          await loadData();
+        }
         setFeedback({ type: 'ok', text: res.message });
       } else {
         const res = await apiRequest<{ message: string }>('/api/admin/plots', {
@@ -1106,9 +1004,9 @@ export function AdminPlotsPage() {
           body: JSON.stringify(payload),
         });
         setFeedback({ type: 'ok', text: res.message });
+        await loadData();
       }
       setModalOpen(false);
-      await loadData();
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Unable to save plot.' });
     } finally {
@@ -1419,27 +1317,16 @@ export function AdminPlotsPage() {
 
             <button
               type="button"
-              data-testid="toggle-calibration-panel-btn"
-              onClick={() => setCalPanelOpen((v) => !v)}
-              className={`${adminBtnSecondaryCls} py-2 text-[12px] ${
-                calPanelOpen ? 'bg-[#12345A] text-white border-[#12345A] hover:bg-[#0B2545]' : ''
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Calibration</span>
-              {calPanelOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
-
-            <button
-              type="button"
               data-testid="header-toggle-debug-btn"
               onClick={() => setDebugOverlay((v) => !v)}
-              className={`${adminBtnSecondaryCls} py-2 text-[12px] ${
-                debugOverlay ? 'bg-amber-600 text-white border-amber-700 hover:bg-amber-700' : ''
-              }`}
+              className={
+                debugOverlay
+                  ? 'inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#12345A] text-white border border-[#12345A] hover:bg-[#0B2545] text-[12px] font-semibold rounded-xl cursor-pointer shadow-xs transition-colors'
+                  : `${adminBtnSecondaryCls} py-2 text-[12px]`
+              }
             >
-              <Bug className="w-3.5 h-3.5" />
-              <span>Debug</span>
+              <Layers className="w-3.5 h-3.5 text-current" />
+              <span>{debugOverlay ? 'Inspector On' : 'Plot Inspector'}</span>
             </button>
 
             {plotsMissingGeometry > 0 && (
@@ -1569,233 +1456,68 @@ export function AdminPlotsPage() {
           </div>
         </form>
 
-        {/* Collapsible Brochure Calibration & Coordinate Discrepancy Audit Panel */}
-        {calPanelOpen && (
-          <div
-            data-testid="calibration-panel"
-            className="rounded-xl bg-[#F4F7FB] border border-[#E4EAF1] p-4 space-y-4"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-[13.5px] font-bold text-[#12345A] flex items-center gap-2">
-                  <SlidersHorizontal className="w-4 h-4 text-[#1677C8]" />
-                  <span>Brochure Calibration &amp; Discrepancy Audit</span>
-                </h3>
-                <p className="text-[12px] text-[#708198] mt-0.5 max-w-2xl">
-                  Brochure-reconstructed layouts use local dimensions and compass orientation. Match 2 or more
-                  identifiable points on the satellite map to solve translation, rotation, and scale.
-                </p>
-              </div>
-              {liveCalibration?.isCalibrated ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11.5px] font-semibold text-emerald-700">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Calibrated (RMS {liveCalibration.rmsErrorMeters ?? 0} m · Approx)
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11.5px] font-semibold text-amber-800">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  Approximate / Uncalibrated
-                </span>
-              )}
-            </div>
-
-            {parentProperty?.slug === 'suburban-residential-development' && (
-              <div className="rounded-lg bg-white border border-[#E4EAF1] p-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-[11.5px] text-[#172B42] space-y-0.5">
-                  <div className="font-semibold text-[#12345A]">
-                    Coordinate Discrepancy Check (Prasanthi Nagar–2)
-                  </div>
-                  <div className="text-[#708198]">
-                    Google Maps Pin (<span className="font-mono text-[#172B42]">17.784833, 83.092028</span>) and
-                    previous Admin Anchor (<span className="font-mono text-[#172B42]">17.784734, 83.092777</span>) differ by{' '}
-                    <strong className="text-amber-700">80.07 m</strong> east.
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={savingAnchor}
-                    onClick={() =>
-                      handleResetToReferenceAnchor(17.784833, 83.092028, 'Google Maps Pin')
-                    }
-                    className={`${adminBtnSecondaryCls} py-1.5 text-[11.5px]`}
-                  >
-                    Use Google Pin (Default)
-                  </button>
-                  <button
-                    type="button"
-                    disabled={savingAnchor}
-                    onClick={() =>
-                      handleResetToReferenceAnchor(17.784734, 83.092777, 'Previous Admin Anchor')
-                    }
-                    className={`${adminBtnSecondaryCls} py-1.5 text-[11.5px]`}
-                  >
-                    Use Prev Admin Anchor
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-              <label className="block bg-white border border-[#E4EAF1] rounded-lg p-3">
-                <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#12345A] mb-2">
-                  <span>Rotation (Bearing)</span>
-                  <span className="admin-num font-mono text-[#1677C8]">{anchorBearing.toFixed(1)}°</span>
-                </div>
-                <input
-                  type="range"
-                  data-testid="calibration-bearing-slider"
-                  min={-180}
-                  max={180}
-                  step={0.5}
-                  value={anchorBearing}
-                  onChange={(e) => setAnchorBearing(Number(e.target.value))}
-                  className="w-full accent-[#1677C8] cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] text-[#708198] mt-1">
-                  <span>-180°</span>
-                  <span>0°</span>
-                  <span>+180°</span>
-                </div>
-              </label>
-
-              <label className="block bg-white border border-[#E4EAF1] rounded-lg p-3">
-                <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#12345A] mb-2">
-                  <span>Uniform Scale Factor</span>
-                  <span className="admin-num font-mono text-[#1677C8]">{anchorScale.toFixed(3)}×</span>
-                </div>
-                <input
-                  type="range"
-                  data-testid="calibration-scale-slider"
-                  min={0.7}
-                  max={1.4}
-                  step={0.005}
-                  value={anchorScale}
-                  onChange={(e) => setAnchorScale(Number(e.target.value))}
-                  className="w-full accent-[#1677C8] cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] text-[#708198] mt-1">
-                  <span>0.70×</span>
-                  <span>1.00×</span>
-                  <span>1.40×</span>
-                </div>
-              </label>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  data-testid="apply-calibration-transform-btn"
-                  disabled={savingAnchor || !parentProperty}
-                  onClick={handleApplyCalibrationTransform}
-                  className={`${adminBtnPrimaryCls} py-2 text-[12px]`}
+        {/* Plot Map Status Color Palette Bar */}
+        <div
+          data-testid="status-color-palette-bar"
+          className="rounded-xl bg-[#F4F7FB] border border-[#E4EAF1] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#12345A] mr-1">
+              <Palette className="w-3.5 h-3.5 text-[#1677C8]" />
+              <span>Plot Map Colors:</span>
+            </span>
+            {EDITABLE_PLOT_STATUS_KEYS.map((key) => {
+              const label =
+                key === 'available'
+                  ? 'Available'
+                  : key === 'booked'
+                  ? 'Booked'
+                  : key === 'reserved'
+                  ? 'Reserved'
+                  : key === 'sold'
+                  ? 'Sold'
+                  : key === 'registered'
+                  ? 'Registered'
+                  : 'Blocked';
+              return (
+                <label
+                  key={key}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E4EAF1] cursor-pointer hover:border-[#1677C8]/50 transition-colors"
+                  title={`Customize ${label} plot color on 2D/3D map`}
                 >
-                  {savingAnchor && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Apply Rotation &amp; Scale</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={savingAnchor}
-                  onClick={() => {
-                    setAnchorBearing(0);
-                    setAnchorScale(1.0);
-                  }}
-                  className={`${adminBtnSecondaryCls} py-2 text-[12px]`}
-                  title="Reset sliders to 0° / 1.000×"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset</span>
-                </button>
-              </div>
-            </div>
-
-            {calControlPoints.length > 0 && (
-              <div className="rounded-lg bg-white border border-[#E4EAF1] overflow-hidden">
-                <div className="px-3 py-2 border-b border-[#E4EAF1] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
-                  <span className="text-[11.5px] font-semibold text-[#12345A]">
-                    Satellite Control Points ({pickedCount} / {calControlPoints.length} picked)
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {solvedPreview && (
-                      <span className="text-[11px] font-mono text-emerald-700">
-                        Preview: {solvedPreview.bearingDeg}° · {solvedPreview.scaleFactor}× · RMS{' '}
-                        {solvedPreview.rmsErrorMeters} m
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      data-testid="solve-calibration-btn"
-                      disabled={savingAnchor || pickedCount < 2}
-                      onClick={handleSolveCalibration}
-                      className={`${adminBtnPrimaryCls} py-1 px-3 text-[11.5px]`}
-                    >
-                      Solve Calibration (Fit Points)
-                    </button>
-                  </div>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[11.5px]">
-                    <thead className="bg-[#F4F7FB] text-[#708198] uppercase text-[10px] tracking-wide">
-                      <tr>
-                        <th className="px-3 py-2">Brochure Point</th>
-                        <th className="px-3 py-2">Local (X, Z m)</th>
-                        <th className="px-3 py-2">Satellite (Lat, Lng)</th>
-                        <th className="px-3 py-2">Residual</th>
-                        <th className="px-3 py-2 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E4EAF1]">
-                      {calControlPoints.map((cp) => {
-                        const resEntry = solvedPreview?.residuals.find((r) => r.id === cp.id);
-                        const isPicking = activePickCpId === cp.id;
-                        return (
-                          <tr key={cp.id} className={isPicking ? 'bg-amber-50/70' : ''}>
-                            <td className="px-3 py-2 font-medium text-[#172B42]">{cp.label}</td>
-                            <td className="px-3 py-2 font-mono text-[#708198]">
-                              {cp.brochureLocalXZ[0].toFixed(1)}, {cp.brochureLocalXZ[1].toFixed(1)}
-                            </td>
-                            <td className="px-3 py-2 font-mono text-[#172B42]">
-                              {Array.isArray(cp.geoLngLat) && cp.geoLngLat.length === 2
-                                ? `${cp.geoLngLat[1].toFixed(6)}, ${cp.geoLngLat[0].toFixed(6)}`
-                                : '—'}
-                            </td>
-                            <td className="px-3 py-2 font-mono text-[#708198]">
-                              {resEntry ? `${resEntry.errorMeters} m` : '—'}
-                            </td>
-                            <td className="px-3 py-2 text-right whitespace-nowrap space-x-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setActivePickCpId((cur) => (cur === cp.id ? null : cp.id))
-                                }
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
-                                  isPicking
-                                    ? 'bg-amber-600 text-white border-amber-700'
-                                    : 'bg-white text-[#1677C8] border-[#1677C8]/40 hover:bg-[#F4F7FB]'
-                                }`}
-                              >
-                                <Crosshair className="w-3 h-3" />
-                                <span>{isPicking ? 'Click 2D Map…' : 'Pick on Map'}</span>
-                              </button>
-                              {Array.isArray(cp.geoLngLat) && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleClearControlPoint(cp.id)}
-                                  className="px-2 py-1 rounded-lg text-[11px] text-[#708198] hover:text-rose-600 border border-[#E4EAF1] bg-white cursor-pointer"
-                                >
-                                  Clear
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+                  <input
+                    type="color"
+                    data-testid={`status-color-picker-${key}`}
+                    aria-label={`${label} plot map color`}
+                    value={resolvedStatusColors[key]}
+                    onChange={(e) => handleStatusColorChange(key, e.target.value)}
+                    className="w-5 h-5 rounded border-0 bg-transparent p-0 cursor-pointer"
+                  />
+                  <span className="text-[11.5px] font-semibold text-[#172B42]">{label}</span>
+                </label>
+              );
+            })}
           </div>
-        )}
+
+          <div className="flex items-center gap-2">
+            {savingColors && (
+              <span className="text-[11px] text-[#708198] inline-flex items-center gap-1">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                Saving...
+              </span>
+            )}
+            <button
+              type="button"
+              data-testid="reset-status-colors-btn"
+              disabled={savingColors || !parentProperty}
+              onClick={handleResetStatusColors}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#12345A] bg-white border border-[#E4EAF1] hover:border-[#1677C8]/50 cursor-pointer disabled:opacity-50"
+            >
+              <RotateCcw className="w-3 h-3 text-[#1677C8]" />
+              <span>Reset Colors</span>
+            </button>
+          </div>
+        </div>
 
         {/* Inline GeoJSON Import Action Bar */}
         {pendingLayoutImport && (
@@ -1887,12 +1609,10 @@ export function AdminPlotsPage() {
               ventureBounds={parentProperty?.ventureGeo?.ventureBounds || null}
               selectedPlotNumber={selectedPlotNumber}
               onSelectPlotNumber={setSelectedPlotNumber}
+              statusColors={statusColors}
               isAdmin
               debugOverlay={debugOverlay}
               onToggleDebugOverlay={() => setDebugOverlay((v) => !v)}
-              calibrationPickLabel={activePickCp?.label || null}
-              onPickCalibrationPoint={handlePickCalibrationPoint}
-              onCancelCalibrationPick={() => setActivePickCpId(null)}
               onAnchorCommit={(next) =>
                 persistAnchorToDb({
                   lat: next.lat,
@@ -2069,6 +1789,10 @@ export function AdminPlotsPage() {
                 {plots.map((row) => {
                   const isSelectedOnMap = selectedPlotNumber === row.plotNumber;
                   const statusMeta = getStatusMeta(row.availabilityStatus);
+                  const activeCustomHex =
+                    normalizeHexColor(row.customColor) ||
+                    normalizeHexColor(statusColors[toStatusKey(row.availabilityStatus)]);
+                  const customPillStyle = getStatusPillStyle(activeCustomHex);
                   return (
                     <tr
                       key={row._id}
@@ -2104,6 +1828,13 @@ export function AdminPlotsPage() {
                             <MapPin className="w-3.5 h-3.5 text-[#1677C8]" />
                             {row.plotNumber}
                           </button>
+                          {normalizeHexColor(row.customColor) && (
+                            <span
+                              title={`Custom Plot Color: ${normalizeHexColor(row.customColor)}`}
+                              className="inline-block w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                              style={{ backgroundColor: normalizeHexColor(row.customColor) }}
+                            />
+                          )}
                           {(row.offerTag || row.offerDetails) && (
                             <span title={row.offerDetails || row.offerTag}>
                               <AdminBadge variant="warning">
@@ -2121,7 +1852,12 @@ export function AdminPlotsPage() {
                           onChange={(e) =>
                             handleQuickStatusChange(row, e.target.value as PlotAvailability)
                           }
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer focus:outline-none ${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`}
+                          style={customPillStyle}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer focus:outline-none ${
+                            customPillStyle
+                              ? ''
+                              : `${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`
+                          }`}
                         >
                           <option value="Available">Available</option>
                           <option value="Booked">Booked</option>
@@ -2310,34 +2046,38 @@ export function AdminPlotsPage() {
             </div>
           </div>
 
-          {editingPlot && (
-            <div className={`${adminSubCardCls} grid grid-cols-2 gap-3`}>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#1677C8] mb-1">
-                  Shift East (+m) / West (-m)
-                </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  value={form.deltaEastM}
-                  onChange={(e) => setForm((f) => ({ ...f, deltaEastM: e.target.value }))}
-                  className={`${inputCls} admin-num`}
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#1677C8] mb-1">
-                  Shift North (+m) / South (-m)
-                </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  value={form.deltaNorthM}
-                  onChange={(e) => setForm((f) => ({ ...f, deltaNorthM: e.target.value }))}
-                  className={`${inputCls} admin-num`}
-                />
-              </div>
+          <div className="rounded-xl border border-[#E4EAF1] bg-[#F8FAFC] p-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[11.5px] font-bold text-[#12345A]">
+                Custom Plot Map Color (Optional)
+              </p>
+              <p className="text-[11px] text-[#708198]">
+                Override the default {form.availabilityStatus} color for this individual plot on the map.
+              </p>
             </div>
-          )}
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                data-testid="plot-custom-color-picker"
+                aria-label="Custom Plot Color"
+                value={
+                  normalizeHexColor(form.customColor) ||
+                  resolvedStatusColors[toStatusKey(form.availabilityStatus)]
+                }
+                onChange={(e) => setForm((f) => ({ ...f, customColor: e.target.value.toUpperCase() }))}
+                className="w-8 h-8 rounded-lg border border-[#E4EAF1] bg-white p-0.5 cursor-pointer"
+              />
+              {normalizeHexColor(form.customColor) && (
+                <button
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, customColor: '' }))}
+                  className="px-2.5 py-1 rounded-lg border border-[#E4EAF1] bg-white text-[11px] font-semibold text-[#708198] hover:text-[#172B42] cursor-pointer"
+                >
+                  Use Status Color
+                </button>
+              )}
+            </div>
+          </div>
 
           {(editingPlot?.availabilityStatus === 'Sold' ||
             editingPlot?.availabilityStatus === 'Registered') &&
@@ -2356,33 +2096,6 @@ export function AdminPlotsPage() {
                 </span>
               </label>
             )}
-
-          <div>
-            <label className={adminLabelCls}>Plot Image (Optional)</label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={form.imageUrl}
-                onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
-                placeholder="https://res.cloudinary.com/... or pick from Media Library"
-                className={inputCls}
-              />
-              <button
-                type="button"
-                onClick={() => setPlotMediaPickerOpen(true)}
-                className={`${adminBtnSecondaryCls} py-2 whitespace-nowrap`}
-              >
-                Pick / Upload
-              </button>
-            </div>
-            {form.imageUrl && (
-              <img
-                src={form.imageUrl}
-                alt="Plot preview"
-                className="mt-2 h-20 w-32 rounded-xl object-cover border border-[#E4EAF1]"
-              />
-            )}
-          </div>
 
           <div className="rounded-xl border border-[#E6A23C]/35 bg-[#E6A23C]/8 p-3.5 space-y-2.5">
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9A5E08]">
@@ -2425,16 +2138,6 @@ export function AdminPlotsPage() {
               type="text"
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              className={inputCls}
-            />
-          </div>
-
-          <div>
-            <label className={adminLabelCls}>Internal Admin Notes (Private)</label>
-            <textarea
-              rows={2}
-              value={form.notes}
-              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
               className={inputCls}
             />
           </div>
@@ -2489,14 +2192,6 @@ export function AdminPlotsPage() {
             setConfirmDialog(null);
           }
         }}
-      />
-
-      <MediaPickerModal
-        open={plotMediaPickerOpen}
-        onClose={() => setPlotMediaPickerOpen(false)}
-        defaultCategory="property-gallery"
-        title="Select or Upload Plot Image"
-        onSelect={(media) => setForm((f) => ({ ...f, imageUrl: media.url }))}
       />
     </div>
   );

@@ -1,6 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { GeoJSONSource, Map as MapLibreMapType, Popup } from 'maplibre-gl';
-import { PLOT_STATUS_COLORS, PLOT_STATUS_META, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
+import {
+  PLOT_STATUS_COLORS,
+  PLOT_STATUS_META,
+  VIZAG_DEFAULT_ANCHOR,
+  isLightHexColor,
+  normalizeHexColor,
+  resolveStatusColorMap,
+} from '../mapConfig';
 import { DragPreviewDelta, GeoAnchor, GisPlot } from '../types';
 import { getPlotCentroid } from '../utils/geoUtils';
 import { isCoarseOrMobileViewport } from '../utils/mobilePerf';
@@ -37,10 +44,12 @@ export function buildPlotsFeatureCollections(
   hoveredPlotNumber: string | null,
   matchingPlotSet: Set<string> | null,
   isFilterActive: boolean,
-  dragPreviewDelta: DragPreviewDelta | null = null
+  dragPreviewDelta: DragPreviewDelta | null = null,
+  statusColors?: Record<string, string> | null
 ) {
   const features: any[] = [];
   const labelFeatures: any[] = [];
+  const resolvedPalette = resolveStatusColorMap(statusColors);
 
   for (const plot of plots || []) {
     let coords = plot.rawCoordinates;
@@ -70,6 +79,13 @@ export function buildPlotsFeatureCollections(
     const compactOfferLabel = rawBadge.length > 16 ? `${rawBadge.slice(0, 15)}…` : rawBadge;
     const areaUnitLabel = plot.unit === 'sq. ft.' ? 'Sq.Ft' : 'Sq.Yd';
 
+    const statusKey = (plot.status || 'available').toLowerCase();
+    const effectiveHex =
+      normalizeHexColor(plot.customColor) ||
+      resolvedPalette[statusKey] ||
+      resolvedPalette.available;
+    const lightFill = isLightHexColor(effectiveHex);
+
     features.push({
       type: 'Feature',
       geometry: {
@@ -80,8 +96,11 @@ export function buildPlotsFeatureCollections(
         plotId: plot.plotId || '',
         blockId: plot.blockId || '',
         blockColor: plot.blockColor || '',
+        customColor: normalizeHexColor(plot.customColor),
+        fillColor: effectiveHex,
+        isLightFill: lightFill,
         plotNumber: plot.plotNumber,
-        status: plot.status || 'available',
+        status: statusKey,
         selected: isSelected,
         hovered: isHovered,
         dimmed: !isMatched,
@@ -114,7 +133,8 @@ export function buildPlotsFeatureCollections(
         plotNumber: plot.plotNumber,
         plotId: idPrefix,
         blockId: plot.blockId || '',
-        status: plot.status || 'available',
+        status: statusKey,
+        isLightFill: lightFill,
         hasOffer,
         shortLabel: hasOffer ? `${plot.plotNumber}\n★ ${compactOfferLabel}` : plot.plotNumber,
         detailLabel: hasOffer
@@ -140,6 +160,7 @@ interface GeoJSONLayerProps {
   anchoredLayoutGeoJSON: any;
   propertyAnchor?: GeoAnchor;
   dragPreviewDelta?: DragPreviewDelta | null;
+  statusColors?: Record<string, string> | null;
   selectedPlotNumber: string | null;
   hoveredPlotNumber: string | null;
   matchingPlotSet: Set<string> | null;
@@ -159,6 +180,7 @@ export default function GeoJSONLayer({
   anchoredLayoutGeoJSON,
   propertyAnchor = VIZAG_DEFAULT_ANCHOR,
   dragPreviewDelta = null,
+  statusColors = null,
   selectedPlotNumber,
   hoveredPlotNumber,
   matchingPlotSet,
@@ -183,6 +205,7 @@ export default function GeoJSONLayer({
     matchingPlotSet,
     isFilterActive,
     dragPreviewDelta,
+    statusColors,
   });
   onSelectPlotRef.current = onSelectPlot;
   onHoverPlotRef.current = onHoverPlot;
@@ -194,6 +217,7 @@ export default function GeoJSONLayer({
     matchingPlotSet,
     isFilterActive,
     dragPreviewDelta,
+    statusColors,
   };
 
   useEffect(() => {
@@ -306,7 +330,8 @@ export default function GeoJSONLayer({
           latestPlots.hoveredPlotNumber,
           latestPlots.matchingPlotSet,
           latestPlots.isFilterActive,
-          latestPlots.dragPreviewDelta
+          latestPlots.dragPreviewDelta,
+          latestPlots.statusColors
         );
 
         if (!map.getSource('venture-plots-src')) {
@@ -334,23 +359,7 @@ export default function GeoJSONLayer({
                 'case',
                 ['boolean', ['get', 'selected'], false],
                 PLOT_STATUS_COLORS.selected,
-                [
-                  'match',
-                  ['get', 'status'],
-                  'available',
-                  PLOT_STATUS_COLORS.available,
-                  'booked',
-                  PLOT_STATUS_COLORS.booked,
-                  'sold',
-                  PLOT_STATUS_COLORS.sold,
-                  'registered',
-                  PLOT_STATUS_COLORS.registered,
-                  'reserved',
-                  PLOT_STATUS_COLORS.reserved,
-                  'blocked',
-                  PLOT_STATUS_COLORS.blocked,
-                  PLOT_STATUS_COLORS.available,
-                ],
+                ['coalesce', ['get', 'fillColor'], PLOT_STATUS_COLORS.available],
               ],
               'fill-opacity': [
                 'case',
@@ -568,13 +577,13 @@ export default function GeoJSONLayer({
             paint: {
               'text-color': [
                 'case',
-                ['==', ['get', 'status'], 'available'],
+                ['boolean', ['get', 'isLightFill'], false],
                 '#0F172A',
                 '#FFFFFF',
               ],
               'text-halo-color': [
                 'case',
-                ['==', ['get', 'status'], 'available'],
+                ['boolean', ['get', 'isLightFill'], false],
                 '#FFFFFF',
                 '#0F172A',
               ],
@@ -827,7 +836,8 @@ export default function GeoJSONLayer({
       hoveredPlotNumber,
       matchingPlotSet,
       isFilterActive,
-      dragPreviewDelta
+      dragPreviewDelta,
+      statusColors
     );
     polySrc.setData(polygonsFC as any);
     lblSrc.setData(labelsFC as any);
@@ -835,6 +845,7 @@ export default function GeoJSONLayer({
     map,
     styleVersion,
     plots,
+    statusColors,
     selectedPlotNumber,
     hoveredPlotNumber,
     matchingPlotSet,

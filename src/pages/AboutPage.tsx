@@ -249,7 +249,7 @@ export function AboutPage() {
             </div>
 
             <div className="lg:col-span-5">
-              <ScrollReveal delay={0.08}>
+              <ScrollReveal delay={0.08} eager>
                 <div className="space-y-5">
                   {/* Official Brand Logo Showcase at Top-Right */}
                   <div className="rounded-2xl border border-[#E2E8EF] bg-white px-4 py-4 sm:px-6 sm:py-6 flex items-center justify-center shadow-xs">

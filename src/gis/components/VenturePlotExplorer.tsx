@@ -19,7 +19,7 @@ import {
   RotateCw,
   RotateCcw,
 } from 'lucide-react';
-import { GEO_SCALE_PRESETS, PLOT_STATUS_COLORS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
+import { GEO_SCALE_PRESETS, VIZAG_DEFAULT_ANCHOR, resolveStatusColorMap } from '../mapConfig';
 import { SharedMapStateProvider, useSharedMapState } from '../context/SharedMapState';
 import { useMeasurement } from '../hooks/useMeasurement';
 import {
@@ -63,6 +63,7 @@ interface ExplorerShellProps {
   calibration?: VentureCalibration | null;
   ventureBounds: LocalBounds | null;
   selectedPlotNumber: string | null;
+  statusColors?: Record<string, string> | null;
   onSelectPlotNumber: (plotNo: string | null) => void;
   isAdmin?: boolean;
   defaultLegendOpen?: boolean;
@@ -89,6 +90,7 @@ function VentureExplorerInner({
   calibration = null,
   ventureBounds,
   selectedPlotNumber,
+  statusColors = null,
   onSelectPlotNumber,
   isAdmin = false,
   defaultLegendOpen,
@@ -136,6 +138,7 @@ function VentureExplorerInner({
     () => (defaultLegendOpen !== undefined ? defaultLegendOpen : false)
   );
   const [internalDebug, setInternalDebug] = useState(false);
+  const resolvedColors = useMemo(() => resolveStatusColorMap(statusColors), [statusColors]);
   const debugOverlay = debugOverlayProp !== undefined ? debugOverlayProp : internalDebug;
   const toggleDebug = () => {
     if (onToggleDebugOverlay) onToggleDebugOverlay();
@@ -492,7 +495,7 @@ function VentureExplorerInner({
             <HeaderStatChip
               label="Avail"
               count={statistics.available}
-              dot={PLOT_STATUS_COLORS.available}
+              dot={resolvedColors.available}
               onClick={() => {
                 setStatusFilter('available');
                 setQueryDrawerOpen(true);
@@ -501,7 +504,7 @@ function VentureExplorerInner({
             <HeaderStatChip
               label="Booked"
               count={statistics.booked}
-              dot={PLOT_STATUS_COLORS.booked}
+              dot={resolvedColors.booked}
               onClick={() => {
                 setStatusFilter('booked');
                 setQueryDrawerOpen(true);
@@ -510,7 +513,7 @@ function VentureExplorerInner({
             <HeaderStatChip
               label="Res."
               count={statistics.reserved}
-              dot={PLOT_STATUS_COLORS.reserved}
+              dot={resolvedColors.reserved}
               onClick={() => {
                 setStatusFilter('reserved');
                 setQueryDrawerOpen(true);
@@ -519,7 +522,7 @@ function VentureExplorerInner({
             <HeaderStatChip
               label="Sold"
               count={statistics.sold}
-              dot={PLOT_STATUS_COLORS.sold}
+              dot={resolvedColors.sold}
               onClick={() => {
                 setStatusFilter('sold');
                 setQueryDrawerOpen(true);
@@ -528,7 +531,7 @@ function VentureExplorerInner({
             <HeaderStatChip
               label="Reg."
               count={statistics.registered}
-              dot={PLOT_STATUS_COLORS.registered}
+              dot={resolvedColors.registered}
               onClick={() => {
                 setStatusFilter('registered');
                 setQueryDrawerOpen(true);
@@ -649,7 +652,7 @@ function VentureExplorerInner({
                 type="button"
                 onClick={toggleDebug}
                 data-testid="toggle-gis-debug-btn"
-                title="Show plot IDs, block IDs, roads, irregular boundary, reference points & calibration links"
+                title="Inspect plot IDs, block IDs, roads, irregular boundary & reference points"
                 className={`inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                   debugOverlay
                     ? 'bg-amber-400 text-slate-950 border-amber-200 shadow'
@@ -657,7 +660,7 @@ function VentureExplorerInner({
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>{debugOverlay ? 'Debug On' : 'Debug'}</span>
+                <span>{debugOverlay ? 'Inspector On' : 'Plot Inspector'}</span>
               </button>
             )}
           </div>
@@ -766,6 +769,7 @@ function VentureExplorerInner({
           roads={roads}
           parks={parks}
           boundaryPolygon={boundaryPolygon}
+          statusColors={statusColors}
           ventureBounds={ventureBounds}
           layoutObjects={layoutObjects}
           anchoredLayoutGeoJSON={anchoredLayoutGeoJSON}
@@ -1149,7 +1153,7 @@ function VentureExplorerInner({
 
         {showLegendPopover && !queryDrawerOpen && (
           <div className={`absolute bottom-2.5 left-2.5 sm:bottom-3 sm:left-3 z-20 ${selectedPlot ? 'hidden lg:block' : ''}`}>
-            <MapLegend validation={validation} showValidation={isAdmin} />
+            <MapLegend validation={validation} showValidation={isAdmin} statusColors={statusColors} />
           </div>
         )}
       </div>

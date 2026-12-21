@@ -39,6 +39,7 @@ export interface IPlot extends Document {
   plotId?: string;
   blockId?: string;
   blockColor?: string;
+  customColor?: string;
   geometrySource?: string;
   geometryAccuracy?: string;
   imageUrl?: string | null;
@@ -131,6 +132,7 @@ const PlotSchema = new Schema<IPlot>(
     plotId: { type: String, trim: true, default: '' },
     blockId: { type: String, trim: true, default: '' },
     blockColor: { type: String, trim: true, default: '' },
+    customColor: { type: String, trim: true, default: '' },
     geometrySource: { type: String, trim: true, default: '' },
     geometryAccuracy: { type: String, trim: true, default: '' },
     imageUrl: { type: String, trim: true, default: null },

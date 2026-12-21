@@ -5,6 +5,8 @@ import { attemptSafeChunkReload, isChunkLoadError } from '../utils/chunkRecovery
 interface AppErrorBoundaryProps {
   children: React.ReactNode;
   fallbackTitle?: string;
+  compact?: boolean;
+  resetKey?: string;
 }
 
 interface AppErrorBoundaryState {
@@ -32,6 +34,12 @@ export class AppErrorBoundary extends React.Component<
       isChunkError: isChunkLoadError(error),
       errorMessage: error?.message || 'Unexpected display error.',
     };
+  }
+
+  componentDidUpdate(prevProps: AppErrorBoundaryProps): void {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, isChunkError: false, errorMessage: '' });
+    }
   }
 
   componentDidCatch(error: Error): void {
@@ -62,9 +70,41 @@ export class AppErrorBoundary extends React.Component<
     window.location.assign('/');
   };
 
+  private handleRetryInline = () => {
+    this.setState({ hasError: false, isChunkError: false, errorMessage: '' });
+  };
+
   render() {
     if (!this.state.hasError) {
       return this.props.children;
+    }
+
+    if (this.props.compact) {
+      return (
+        <div className="h-full w-full min-h-[320px] flex items-center justify-center bg-[#081726] px-4 py-8 text-center text-white">
+          <div className="max-w-sm w-full rounded-xl border border-[#20B7D5]/30 bg-slate-900/95 p-5 shadow-xl space-y-3">
+            <AlertTriangle className="mx-auto w-6 h-6 text-amber-400" />
+            <h3 className="font-heading text-base font-bold text-white">
+              {this.props.fallbackTitle || 'Map View Temporarily Interrupted'}
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-300">
+              {this.state.isChunkError
+                ? 'A newer update is ready or the map module timed out while loading.'
+                : 'A temporary WebGL or graphics interruption occurred while switching views.'}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={this.state.isChunkError ? this.handleReload : this.handleRetryInline}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1264A0] hover:bg-[#164B78] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>{this.state.isChunkError ? 'Reload Page' : 'Retry Map View'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
     }
 
     return (

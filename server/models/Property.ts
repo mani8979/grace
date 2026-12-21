@@ -145,6 +145,7 @@ export interface IProperty extends Document {
     referencePoints?: unknown[];
     calibration?: unknown;
     ventureBounds: unknown;
+    statusColors?: Record<string, string>;
     sourceType: string;
     sourceName: string;
   };
@@ -355,6 +356,7 @@ const PropertySchema = new Schema<IProperty>(
       referencePoints: { type: Schema.Types.Mixed, default: [] },
       calibration: { type: Schema.Types.Mixed, default: null },
       ventureBounds: { type: Schema.Types.Mixed, default: null },
+      statusColors: { type: Schema.Types.Mixed, default: {} },
       sourceType: { type: String, trim: true, default: 'manual' },
       sourceName: { type: String, trim: true, default: '' },
     },

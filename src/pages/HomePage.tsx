@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import type Lenis from 'lenis';
@@ -6,6 +6,9 @@ import { AlertTriangle } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import type { GisPlot } from '../gis/types';
 import { usePageMeta } from '../utils/usePageMeta';
+import { notifyRouteLeaving } from '../utils/routePreload';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { AppErrorBoundary } from '../components/AppErrorBoundary';
 import { MobileQuickActionBar } from '../components/MobileQuickActionBar';
 import { HomeCinematicIntro } from '../components/home/HomeCinematicIntro';
 import { HomeEditorialSections } from '../components/home/HomeEditorialSections';
@@ -21,15 +24,15 @@ import {
   type TelemetryState,
 } from '../components/home/homeJourneyConfig';
 
-const HeroCloudTransition = lazy(() =>
+const HeroCloudTransition = lazyWithRetry(() =>
   import('../components/home/HeroCloudTransition').then((m) => ({
     default: m.HeroCloudTransition,
   }))
 );
-const HomeEarthViewport = lazy(() =>
+const HomeEarthViewport = lazyWithRetry(() =>
   import('../components/home/HomeEarthViewport').then((m) => ({ default: m.HomeEarthViewport }))
 );
-const HomePlotDetailDrawer = lazy(() =>
+const HomePlotDetailDrawer = lazyWithRetry(() =>
   import('../components/home/HomePlotDetailDrawer').then((m) => ({ default: m.HomePlotDetailDrawer }))
 );
 
@@ -521,6 +524,7 @@ export function HomePage() {
       const params = new URLSearchParams({ intent });
       if (selectedLocation?.slug) params.set('project', selectedLocation.slug);
       if (plot.plotNumber) params.set('plot', plot.plotNumber);
+      notifyRouteLeaving();
       navigate(`/contact?${params.toString()}`);
     },
     [navigate, selectedLocation]
@@ -632,30 +636,32 @@ export function HomePage() {
           ) : (
             <>
               {earthMounted && (
-                <Suspense fallback={null}>
-                  <HomeEarthViewport
-                    scrollProgress={scrollProgress}
-                    mapMode="3d"
-                    locations={locations}
-                    selectedLocation={selectedLocation}
-                    highlightedLocationId={highlightedLocationId}
-                    selectedPlot={selectedPlot}
-                    reducedMotion={reducedMotion}
-                    introActive={introActive}
-                    isStageActive={!introActive && !isStageOffscreen}
-                    isTouchDevice={isTouchDevice}
-                    touchOrbitActive={touchOrbitActive}
-                    onHoverLocation={setHighlightedLocationId}
-                    onSelectLocation={handleSelectLocation}
-                    onSelectPlot={setSelectedPlot}
-                    onPlotsLoaded={setPlots}
-                    onPlotsLoadingChange={setLoadingPlots}
-                    onTelemetryChange={setTelemetry}
-                    onWebGLError={setWebGLError}
-                    returnToVentureTrigger={returnToVentureTrigger}
-                    zoomStepTrigger={zoomStepTrigger}
-                  />
-                </Suspense>
+                <AppErrorBoundary compact fallbackTitle="3D Earth Preview Paused">
+                  <Suspense fallback={null}>
+                    <HomeEarthViewport
+                      scrollProgress={scrollProgress}
+                      mapMode="3d"
+                      locations={locations}
+                      selectedLocation={selectedLocation}
+                      highlightedLocationId={highlightedLocationId}
+                      selectedPlot={selectedPlot}
+                      reducedMotion={reducedMotion}
+                      introActive={introActive}
+                      isStageActive={!introActive && !isStageOffscreen}
+                      isTouchDevice={isTouchDevice}
+                      touchOrbitActive={touchOrbitActive}
+                      onHoverLocation={setHighlightedLocationId}
+                      onSelectLocation={handleSelectLocation}
+                      onSelectPlot={setSelectedPlot}
+                      onPlotsLoaded={setPlots}
+                      onPlotsLoadingChange={setLoadingPlots}
+                      onTelemetryChange={setTelemetry}
+                      onWebGLError={setWebGLError}
+                      returnToVentureTrigger={returnToVentureTrigger}
+                      zoomStepTrigger={zoomStepTrigger}
+                    />
+                  </Suspense>
+                </AppErrorBoundary>
               )}
 
               {/* Scene 2: Single Full-Screen Sunrise Aerial Landscape Hero */}
@@ -684,6 +690,7 @@ export function HomePage() {
                 telemetry={telemetry}
                 locations={locations}
                 earthCopy={earthCopy}
+                statusColors={selectedLocation?.project?.ventureGeo?.statusColors || null}
                 selectedLocation={selectedLocation}
                 highlightedLocationId={highlightedLocationId}
                 plots={plots}

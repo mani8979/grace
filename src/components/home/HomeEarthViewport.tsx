@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import type { GeoAnchor, GisPlot, LocalBounds, VenturePark, VentureRoad } from '../../gis/types';
 import { hasWebGLSupport, readCesiumCenterMetrics } from '../../gis/utils/cesiumHelpers';
 import {
@@ -24,7 +25,7 @@ import {
 import { applyCesiumSatelliteLayers } from '../../gis/components/SatelliteLayer';
 import { applyCesiumTerrain } from '../../gis/components/TerrainLayer';
 
-const CesiumVentureLayer = lazy(() => import('../../gis/components/CesiumVentureLayer'));
+const CesiumVentureLayer = lazyWithRetry(() => import('../../gis/components/CesiumVentureLayer'));
 import { createEarthCloudCanvas } from './cloudTexture';
 import { HomeLocationPinsOverlay } from './HomeLocationPinsOverlay';
 import {
@@ -1519,8 +1520,14 @@ export function HomeEarthViewport({
             plots={venturePlots}
             roads={ventureRoads}
             parks={ventureParks}
+            boundaryPolygon={matchedGisPayload?.ventureGeo?.boundaryPolygon || null}
             ventureBounds={ventureBounds}
             layoutObjects={ventureLayoutObjects}
+            statusColors={
+              matchedGisPayload?.ventureGeo?.statusColors ||
+              selectedLocation.project?.ventureGeo?.statusColors ||
+              null
+            }
             selectedPlotNumber={selectedPlot?.plotNumber || null}
             hoveredPlotNumber={hoveredPlot?.plotNumber || null}
             matchingPlotSet={null}

@@ -83,7 +83,7 @@ const AdminSettingsPage = lazyWithRetry(() =>
 
 function RouteFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-white/95 backdrop-blur-xs">
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-[2px] bg-[#20B7D5] animate-pulse" />
         <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#1264A0]">

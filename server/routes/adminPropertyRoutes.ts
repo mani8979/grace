@@ -1476,11 +1476,20 @@ router.post(
     }
     const upserted = bulkUpsertOps.length;
 
+    const savedAnchorLat = Number.isFinite(lat) ? Number(lat.toFixed(7)) : 17.781;
+    const savedAnchorLng = Number.isFinite(lng) ? Number(lng.toFixed(7)) : 83.344;
+    const existingStatusColors =
+      (prop.ventureGeo?.statusColors as Record<string, string> | undefined) || {};
+    const nextStatusColors =
+      incomingGeo.statusColors && typeof incomingGeo.statusColors === 'object'
+        ? (incomingGeo.statusColors as Record<string, string>)
+        : existingStatusColors;
+
     prop.ventureGeo = {
       enabled: true,
       anchor: {
-        lat: Number.isFinite(lat) ? Number(lat.toFixed(7)) : 17.781,
-        lng: Number.isFinite(lng) ? Number(lng.toFixed(7)) : 83.344,
+        lat: savedAnchorLat,
+        lng: savedAnchorLng,
         bearingDeg: Number.isFinite(bearingDeg) ? Number(bearingDeg.toFixed(2)) : 0,
         scaleFactor,
         label: String(incomingAnchor.label || prop.title).trim(),
@@ -1492,13 +1501,14 @@ router.post(
       referencePoints: Array.isArray(incomingGeo.referencePoints) ? incomingGeo.referencePoints : [],
       calibration: incomingGeo.calibration || null,
       ventureBounds: incomingGeo.ventureBounds || prop.ventureGeo?.ventureBounds || null,
+      statusColors: nextStatusColors,
       sourceType: String(incomingGeo.sourceType || 'geojson'),
       sourceName: String(incomingGeo.sourceName || 'Uploaded GeoJSON Layout'),
     };
     prop.markModified('ventureGeo');
     if (prop.mapIntegration) {
-      prop.mapIntegration.latitude = prop.ventureGeo.anchor.lat;
-      prop.mapIntegration.longitude = prop.ventureGeo.anchor.lng;
+      prop.mapIntegration.latitude = savedAnchorLat;
+      prop.mapIntegration.longitude = savedAnchorLng;
     }
     if (upserted > 0 && prop.totalPlots < upserted) {
       prop.totalPlots = upserted;
@@ -1526,6 +1536,74 @@ router.post(
       plots: refreshedPlots,
       upsertedCount: upserted,
       message: `Venture GeoJSON layout saved with ${upserted} interactive plot(s).`,
+    });
+  })
+);
+
+// PUT /api/admin/properties/:id/status-colors — update per-status map hex colors for a venture
+router.put(
+  '/:id/status-colors',
+  requireRole('Super Admin', 'Admin', 'Editor'),
+  validateObjectId('id'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const prop = await Property.findById(req.params.id);
+    if (!prop) {
+      res.status(404).json({ error: 'Property not found.' });
+      return;
+    }
+
+    const incoming = (req.body?.statusColors || {}) as Record<string, unknown>;
+    const allowedKeys = ['available', 'booked', 'reserved', 'sold', 'registered', 'blocked'];
+    const cleanColors: Record<string, string> = {};
+    for (const key of allowedKeys) {
+      const val = String(incoming[key] || '').trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+        cleanColors[key] = val.toUpperCase();
+      }
+    }
+
+    const currentVenture = prop.ventureGeo
+      ? typeof (prop.ventureGeo as unknown as { toObject?: () => unknown }).toObject === 'function'
+        ? (prop.ventureGeo as unknown as { toObject: () => Record<string, unknown> }).toObject()
+        : (JSON.parse(JSON.stringify(prop.ventureGeo)) as Record<string, unknown>)
+      : {
+          enabled: false,
+          anchor: {
+            lat: prop.mapIntegration?.latitude ?? 17.781,
+            lng: prop.mapIntegration?.longitude ?? 83.344,
+            bearingDeg: 0,
+            scaleFactor: 1.0,
+            label: prop.title,
+          },
+          roads: [],
+          parks: [],
+          amenities: [],
+          ventureBounds: null,
+          sourceType: 'manual',
+          sourceName: '',
+        };
+
+    prop.ventureGeo = {
+      ...currentVenture,
+      statusColors: cleanColors,
+    } as typeof prop.ventureGeo;
+    prop.markModified('ventureGeo');
+    prop.updatedBy = req.admin!.id as unknown as typeof prop.updatedBy;
+    await prop.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'Properties',
+      recordId: prop._id,
+      recordLabel: prop.title,
+      summary: `Updated plot status color palette for "${prop.title}"`,
+    });
+
+    res.json({
+      property: prop.toObject(),
+      statusColors: cleanColors,
+      message: 'Plot status colors saved & synced to public maps.',
     });
   })
 );

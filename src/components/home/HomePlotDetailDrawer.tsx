@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { notifyRouteLeaving, preloadRouteForPath } from '../../utils/routePreload';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -284,6 +285,9 @@ export function HomePlotDetailDrawer({
             {ventureSlug && (
               <Link
                 to={`/properties/${ventureSlug}`}
+                onMouseEnter={() => preloadRouteForPath(`/properties/${ventureSlug}`, { includeGisExplorer: true })}
+                onTouchStart={() => preloadRouteForPath(`/properties/${ventureSlug}`, { includeGisExplorer: true })}
+                onClick={() => notifyRouteLeaving()}
                 className="inline-flex items-center gap-1 font-semibold text-[#1264A0] hover:underline"
               >
                 Full Page

@@ -1,4 +1,6 @@
-import { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useRef, useEffect, useMemo, Suspense } from 'react';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { AppErrorBoundary } from '../components/AppErrorBoundary';
 import { useParams, Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import {
   MapPin,
@@ -63,7 +65,7 @@ import {
 
 const PLOT_REGISTER_BATCH = 10;
 
-const VenturePlotExplorer = lazy(() =>
+const VenturePlotExplorer = lazyWithRetry(() =>
   import('../gis/components/VenturePlotExplorer').then((m) => ({
     default: m.VenturePlotExplorer,
   }))
@@ -1173,50 +1175,60 @@ export function PropertyDetailPage() {
                 </button>
               </div>
             ) : (
-              <Suspense
-                fallback={
-                  <div className="h-[72svh] min-h-[480px] sm:h-[620px] bg-slate-950 flex items-center justify-center text-white text-sm gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#20B7D5]" />
-                    Initializing 2D / 3D GIS Engine...
-                  </div>
-                }
+              <AppErrorBoundary
+                compact
+                resetKey={project.slug}
+                fallbackTitle="Interactive Plot Map Interrupted"
               >
-                {publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && (
-                  <div className="bg-[#164B78] text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      <strong>Regional Location View:</strong> Synchronized 2D &amp; 3D terrain and
-                      corridor surroundings for {project.title}.
-                    </span>
-                  </div>
-                )}
-                <VenturePlotExplorer
-                  ventureName={project.title}
-                  initialAnchor={publicVentureAnchor}
-                  defaultMode={requestedMapMode || '2d'}
-                  rawPlots={publicGisPlots}
-                  roads={(gisPayload?.ventureGeo?.roads || []) as VentureRoad[]}
-                  parks={(gisPayload?.ventureGeo?.parks || []) as VenturePark[]}
-                  amenities={(gisPayload?.ventureGeo?.amenities || []) as VentureAmenity[]}
-                  boundaryPolygon={gisPayload?.ventureGeo?.boundaryPolygon || null}
-                  referencePoints={(gisPayload?.ventureGeo?.referencePoints || []) as any}
-                  calibration={(gisPayload?.ventureGeo?.calibration || null) as any}
-                  ventureBounds={gisPayload?.ventureGeo?.ventureBounds || null}
-                  selectedPlotNumber={selectedPlotNo || null}
-                  onSelectPlotNumber={(num) => {
-                    const nextNum = num || '';
-                    setSelectedPlotNo(nextNum);
-                    if (nextNum) {
-                      const matchIdx = visiblePlots.findIndex((p) => p.plotNo === nextNum);
-                      if (matchIdx >= plotDisplayLimit) {
-                        setPlotDisplayLimit(Math.min(visiblePlots.length, matchIdx + PLOT_REGISTER_BATCH));
-                      }
+                <Suspense
+                  fallback={
+                    <div className="h-[72svh] min-h-[480px] sm:h-[620px] bg-slate-950 flex items-center justify-center text-white text-sm gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin text-[#20B7D5]" />
+                      Initializing 2D / 3D GIS Engine...
+                    </div>
+                  }
+                >
+                  {publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && (
+                    <div className="bg-[#164B78] text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <strong>Regional Location View:</strong> Synchronized 2D &amp; 3D terrain and
+                        corridor surroundings for {project.title}.
+                      </span>
+                    </div>
+                  )}
+                  <VenturePlotExplorer
+                    key={project.slug}
+                    ventureName={project.title}
+                    initialAnchor={publicVentureAnchor}
+                    defaultMode={requestedMapMode || '2d'}
+                    rawPlots={publicGisPlots}
+                    roads={(gisPayload?.ventureGeo?.roads || []) as VentureRoad[]}
+                    parks={(gisPayload?.ventureGeo?.parks || []) as VenturePark[]}
+                    amenities={(gisPayload?.ventureGeo?.amenities || []) as VentureAmenity[]}
+                    boundaryPolygon={gisPayload?.ventureGeo?.boundaryPolygon || null}
+                    referencePoints={(gisPayload?.ventureGeo?.referencePoints || []) as any}
+                    calibration={(gisPayload?.ventureGeo?.calibration || null) as any}
+                    ventureBounds={gisPayload?.ventureGeo?.ventureBounds || null}
+                    statusColors={
+                      gisPayload?.ventureGeo?.statusColors || project.ventureGeo?.statusColors || null
                     }
-                  }}
-                  onEnquirePlot={(gp) => jumpToPlotEnquiry(gp.plotNumber)}
-                  onScheduleSiteVisit={(gp) => jumpToPlotSiteVisit(gp.plotNumber)}
-                  heightClass="h-[72svh] min-h-[460px] sm:h-[600px] lg:h-[640px]"
-                />
-              </Suspense>
+                    selectedPlotNumber={selectedPlotNo || null}
+                    onSelectPlotNumber={(num) => {
+                      const nextNum = num || '';
+                      setSelectedPlotNo(nextNum);
+                      if (nextNum) {
+                        const matchIdx = visiblePlots.findIndex((p) => p.plotNo === nextNum);
+                        if (matchIdx >= plotDisplayLimit) {
+                          setPlotDisplayLimit(Math.min(visiblePlots.length, matchIdx + PLOT_REGISTER_BATCH));
+                        }
+                      }
+                    }}
+                    onEnquirePlot={(gp) => jumpToPlotEnquiry(gp.plotNumber)}
+                    onScheduleSiteVisit={(gp) => jumpToPlotSiteVisit(gp.plotNumber)}
+                    heightClass="h-[72svh] min-h-[460px] sm:h-[600px] lg:h-[640px]"
+                  />
+                </Suspense>
+              </AppErrorBoundary>
             )}
           </div>
         </div>

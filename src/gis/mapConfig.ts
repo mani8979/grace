@@ -32,6 +32,64 @@ export const PLOT_STATUS_COLORS: Record<string, string> = {
   selected: '#00B0FF',
 };
 
+export const EDITABLE_PLOT_STATUS_KEYS = [
+  'available',
+  'booked',
+  'reserved',
+  'sold',
+  'registered',
+  'blocked',
+] as const;
+
+export function normalizeHexColor(raw: unknown): string {
+  const s = String(raw || '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toUpperCase() : '';
+}
+
+export function resolveStatusColorMap(
+  customStatusColors?: Record<string, string | undefined> | null
+): Record<string, string> {
+  const out: Record<string, string> = { ...PLOT_STATUS_COLORS };
+  if (customStatusColors && typeof customStatusColors === 'object') {
+    for (const key of EDITABLE_PLOT_STATUS_KEYS) {
+      const hex = normalizeHexColor(customStatusColors[key]);
+      if (hex) out[key] = hex;
+    }
+  }
+  return out;
+}
+
+export function isLightHexColor(hex: string): boolean {
+  const clean = normalizeHexColor(hex);
+  if (!clean) return false;
+  const r = parseInt(clean.slice(1, 3), 16);
+  const g = parseInt(clean.slice(3, 5), 16);
+  const b = parseInt(clean.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance >= 0.72;
+}
+
+export function getStatusPillStyle(hex?: string | null): {
+  backgroundColor: string;
+  borderColor: string;
+  color: string;
+} | undefined {
+  const clean = normalizeHexColor(hex);
+  if (!clean) return undefined;
+  const r = parseInt(clean.slice(1, 3), 16);
+  const g = parseInt(clean.slice(3, 5), 16);
+  const b = parseInt(clean.slice(5, 7), 16);
+  const light = isLightHexColor(clean);
+  const textHex = light
+    ? `rgb(${Math.round(r * 0.42)}, ${Math.round(g * 0.36)}, ${Math.round(b * 0.2)})`
+    : `rgb(${Math.round(r * 0.58)}, ${Math.round(g * 0.52)}, ${Math.round(b * 0.52)})`;
+  return {
+    backgroundColor: `rgba(${r}, ${g}, ${b}, 0.16)`,
+    borderColor: `rgba(${r}, ${g}, ${b}, 0.65)`,
+    color: textHex,
+  };
+}
+
 export interface StatusMetaItem {
   label: string;
   color: string;

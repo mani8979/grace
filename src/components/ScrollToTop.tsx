@@ -5,6 +5,10 @@ export function ScrollToTop() {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     if (pathname !== '/') return;
     const raf = window.requestAnimationFrame(() => {

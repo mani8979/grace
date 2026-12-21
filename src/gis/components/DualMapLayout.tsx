@@ -1,9 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSharedMapState } from '../context/SharedMapState';
 import { GisPlot, LocalBounds, VenturePark, VentureRoad } from '../types';
 import { isMobileScreenWidth } from '../utils/mobilePerf';
-const MapLibreMap = lazy(() => import('./MapLibreMap'));
-const CesiumGlobe = lazy(() => import('./CesiumGlobe'));
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { preloadCesiumGlobeChunk } from '../../utils/routePreload';
+import { AppErrorBoundary } from '../../components/AppErrorBoundary';
+
+const MapLibreMap = lazyWithRetry(() => import('./MapLibreMap'));
+const CesiumGlobe = lazyWithRetry(() => import('./CesiumGlobe'));
 
 interface DualMapLayoutProps {
   plots: GisPlot[];
@@ -17,6 +21,7 @@ interface DualMapLayoutProps {
   hoveredPlotNumber: string | null;
   matchingPlotSet: Set<string> | null;
   isFilterActive: boolean;
+  statusColors?: Record<string, string> | null;
   measureMode?: 'distance' | 'area' | null;
   measurePointsGeo?: [number, number][];
   onAddMeasureGeoPoint?: (pt: [number, number]) => void;
@@ -39,6 +44,7 @@ export default function DualMapLayout({
   hoveredPlotNumber,
   matchingPlotSet,
   isFilterActive,
+  statusColors = null,
   measureMode = null,
   measurePointsGeo = [],
   onAddMeasureGeoPoint,
@@ -74,12 +80,24 @@ export default function DualMapLayout({
   const [hasMounted3D, setHasMounted3D] = useState(isRightVisible);
 
   useEffect(() => {
-    if (isLeftVisible) setHasMounted2D(true);
-  }, [isLeftVisible]);
+    if (isLeftVisible && !hasMounted2D) setHasMounted2D(true);
+  }, [isLeftVisible, hasMounted2D]);
 
   useEffect(() => {
-    if (isRightVisible) setHasMounted3D(true);
-  }, [isRightVisible]);
+    if (isRightVisible && !hasMounted3D) setHasMounted3D(true);
+  }, [isRightVisible, hasMounted3D]);
+
+  // Pre-warm the 3D chunk quietly while the visitor browses 2D on mobile so 2D -> 3D toggles smoothly
+  useEffect(() => {
+    if (hasMounted3D || isRightVisible) return;
+    const conn = (navigator as any)?.connection;
+    if (conn?.saveData) return;
+    const t = window.setTimeout(() => preloadCesiumGlobeChunk(), 1400);
+    return () => window.clearTimeout(t);
+  }, [hasMounted3D, isRightVisible]);
+
+  const mount2D = hasMounted2D || isLeftVisible;
+  const mount3D = hasMounted3D || isRightVisible;
 
   const leftSectionClass = isLeftVisible
     ? isSplitDesktop
@@ -98,32 +116,35 @@ export default function DualMapLayout({
         aria-label="2D Satellite Map Panel"
         className={`relative h-full min-h-0 overflow-hidden ${leftSectionClass}`}
       >
-        {hasMounted2D && (
-          <Suspense
-            fallback={
-              <div className="w-full h-full flex items-center justify-center bg-slate-950 text-white text-xs">
-                Loading 2D Satellite Map...
-              </div>
-            }
-          >
-            <MapLibreMap
-              plots={plots}
-              anchoredLayoutGeoJSON={anchoredLayoutGeoJSON}
-              selectedPlotNumber={selectedPlotNumber}
-              hoveredPlotNumber={hoveredPlotNumber}
-              matchingPlotSet={matchingPlotSet}
-              isFilterActive={isFilterActive}
-              measureMode={measureMode}
-              measurePoints={measurePointsGeo}
-              onAddMeasurePoint={onAddMeasureGeoPoint}
-              debugOverlay={debugOverlay}
-              calibrationPickActive={calibrationPickActive}
-              onPickCalibrationPoint={onPickCalibrationPoint}
-              onSelectPlot={onSelectPlot}
-              onHoverPlot={onHoverPlot}
-              isVisible={isLeftVisible}
-            />
-          </Suspense>
+        {mount2D && (
+          <AppErrorBoundary compact fallbackTitle="2D Map View Paused">
+            <Suspense
+              fallback={
+                <div className="w-full h-full flex items-center justify-center bg-slate-950 text-white text-xs">
+                  Loading 2D Satellite Map...
+                </div>
+              }
+            >
+              <MapLibreMap
+                plots={plots}
+                anchoredLayoutGeoJSON={anchoredLayoutGeoJSON}
+                selectedPlotNumber={selectedPlotNumber}
+                hoveredPlotNumber={hoveredPlotNumber}
+                matchingPlotSet={matchingPlotSet}
+                isFilterActive={isFilterActive}
+                measureMode={measureMode}
+                measurePoints={measurePointsGeo}
+                onAddMeasurePoint={onAddMeasureGeoPoint}
+                debugOverlay={debugOverlay}
+                statusColors={statusColors}
+                calibrationPickActive={calibrationPickActive}
+                onPickCalibrationPoint={onPickCalibrationPoint}
+                onSelectPlot={onSelectPlot}
+                onHoverPlot={onHoverPlot}
+                isVisible={isLeftVisible}
+              />
+            </Suspense>
+          </AppErrorBoundary>
         )}
       </section>
 
@@ -131,31 +152,34 @@ export default function DualMapLayout({
         aria-label="3D Globe Panel"
         className={`relative h-full min-h-0 overflow-hidden ${rightSectionClass}`}
       >
-        {hasMounted3D && (
-          <Suspense
-            fallback={
-              <div className="w-full h-full flex items-center justify-center bg-slate-950 text-white text-xs">
-                Loading 3D Venture Engine...
-              </div>
-            }
-          >
-            <CesiumGlobe
-              plots={plots}
-              roads={roads}
-              parks={parks}
-              boundaryPolygon={boundaryPolygon}
-              ventureBounds={ventureBounds}
-              layoutObjects={layoutObjects}
-              selectedPlotNumber={selectedPlotNumber}
-              hoveredPlotNumber={hoveredPlotNumber}
-              matchingPlotSet={matchingPlotSet}
-              isFilterActive={isFilterActive}
-              debugOverlay={debugOverlay}
-              onSelectPlot={onSelectPlot}
-              onHoverPlot={onHoverPlot}
-              isVisible={isRightVisible}
-            />
-          </Suspense>
+        {mount3D && (
+          <AppErrorBoundary compact fallbackTitle="3D Globe View Paused">
+            <Suspense
+              fallback={
+                <div className="w-full h-full flex items-center justify-center bg-slate-950 text-white text-xs">
+                  Loading 3D Venture Engine...
+                </div>
+              }
+            >
+              <CesiumGlobe
+                plots={plots}
+                roads={roads}
+                parks={parks}
+                boundaryPolygon={boundaryPolygon}
+                ventureBounds={ventureBounds}
+                layoutObjects={layoutObjects}
+                selectedPlotNumber={selectedPlotNumber}
+                hoveredPlotNumber={hoveredPlotNumber}
+                matchingPlotSet={matchingPlotSet}
+                isFilterActive={isFilterActive}
+                debugOverlay={debugOverlay}
+                statusColors={statusColors}
+                onSelectPlot={onSelectPlot}
+                onHoverPlot={onHoverPlot}
+                isVisible={isRightVisible}
+              />
+            </Suspense>
+          </AppErrorBoundary>
         )}
       </section>
     </div>

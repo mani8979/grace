@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { notifyRouteLeaving, preloadRouteForPath } from '../../utils/routePreload';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -51,6 +52,7 @@ interface HomeJourneyHUDProps {
   hideScrollBelow?: boolean;
   topPaddingClass?: string;
   earthCopy?: HomeEarthCopy;
+  statusColors?: Record<string, string> | null;
 }
 
 function formatAltitude(altMeters: number): string {
@@ -126,6 +128,7 @@ export function HomeJourneyHUD({
   hideScrollBelow = false,
   topPaddingClass,
   earthCopy,
+  statusColors,
 }: HomeJourneyHUDProps) {
   if (!visible) return null;
 
@@ -207,6 +210,9 @@ export function HomeJourneyHUD({
                   </span>
                   <Link
                     to={`/properties/${selectedLocation.slug}`}
+                    onMouseEnter={() => preloadRouteForPath(`/properties/${selectedLocation.slug}`, { includeGisExplorer: true })}
+                    onTouchStart={() => preloadRouteForPath(`/properties/${selectedLocation.slug}`, { includeGisExplorer: true })}
+                    onClick={() => notifyRouteLeaving()}
                     className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white sm:hidden"
                   >
                     Details
@@ -248,6 +254,9 @@ export function HomeJourneyHUD({
                   </span>
                   <Link
                     to={`/properties/${selectedLocation.slug}`}
+                    onMouseEnter={() => preloadRouteForPath(`/properties/${selectedLocation.slug}`, { includeGisExplorer: true })}
+                    onTouchStart={() => preloadRouteForPath(`/properties/${selectedLocation.slug}`, { includeGisExplorer: true })}
+                    onClick={() => notifyRouteLeaving()}
                     className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white transition hover:border-[#31C6E8]/60 hover:text-[#31C6E8]"
                   >
                     Property Details
@@ -428,26 +437,41 @@ export function HomeJourneyHUD({
                 <>
                   <span className="h-3 w-px bg-white/15" />
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#00C853]" />
+                    <span
+                      className="h-2.5 w-2.5 rounded-sm"
+                      style={{ backgroundColor: statusColors?.available || '#00C853' }}
+                    />
                     Available ({availableCount})
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#FFD600]" />
+                    <span
+                      className="h-2.5 w-2.5 rounded-sm"
+                      style={{ backgroundColor: statusColors?.booked || '#FFD600' }}
+                    />
                     Booked ({bookedCount})
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#F44336]" />
+                    <span
+                      className="h-2.5 w-2.5 rounded-sm"
+                      style={{ backgroundColor: statusColors?.sold || '#F44336' }}
+                    />
                     Sold ({soldCount})
                   </span>
                   {registeredCount > 0 && (
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-sm bg-[#2196F3]" />
+                      <span
+                        className="h-2.5 w-2.5 rounded-sm"
+                        style={{ backgroundColor: statusColors?.registered || '#2196F3' }}
+                      />
                       Registered ({registeredCount})
                     </span>
                   )}
                   {reservedCount > 0 && (
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-sm bg-[#FF9800]" />
+                      <span
+                        className="h-2.5 w-2.5 rounded-sm"
+                        style={{ backgroundColor: statusColors?.reserved || '#FF9800' }}
+                      />
                       Reserved ({reservedCount})
                     </span>
                   )}

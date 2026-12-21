@@ -117,6 +117,7 @@ export function mapPublicPlotRecordsToGis(plots: PlotRecord[] = []): GisPlot[] {
         plotId: p.plotId || '',
         blockId: p.blockId || '',
         blockColor: p.blockColor || '',
+        customColor: p.customColor || '',
         geometrySource: p.geometrySource || '',
         geometryAccuracy: p.geometryAccuracy || '',
       };

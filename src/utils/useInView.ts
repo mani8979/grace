@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from './motionPrefs';
 
 interface UseInViewOptions {
@@ -10,8 +10,8 @@ interface UseInViewOptions {
 }
 
 /**
- * Lightweight IntersectionObserver hook with reduced-motion and already-visible safety checks
- * so elements are never permanently trapped invisible without forcing synchronous reflows.
+ * Lightweight IntersectionObserver hook with synchronous mount check, scroll fallback,
+ * and reduced-motion safety so route transitions never leave sections stuck at opacity 0.
  */
 export function useInView<T extends HTMLElement = HTMLDivElement>({
   threshold = 0.08,
@@ -25,19 +25,36 @@ export function useInView<T extends HTMLElement = HTMLDivElement>({
     return prefersReducedMotion() || typeof IntersectionObserver === 'undefined';
   });
 
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || inView || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    if (rect.height >= 0 && rect.top <= window.innerHeight + 60) {
+      setInView(true);
+    }
+  }, [inView]);
+
   useEffect(() => {
     const el = ref.current;
-    if (!el || prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+    if (!el || inView) return;
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
       setInView(true);
       return;
     }
 
-    let observedOnce = false;
+    const revealIfVisible = () => {
+      const latest = el.getBoundingClientRect();
+      if (latest.top <= window.innerHeight + 80) {
+        setInView(true);
+        return true;
+      }
+      return false;
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
-        observedOnce = true;
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight * 0.96) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 40) {
             setInView(true);
             if (once) observer.unobserve(entry.target);
           } else if (!once) {
@@ -50,20 +67,25 @@ export function useInView<T extends HTMLElement = HTMLDivElement>({
 
     observer.observe(el);
 
-    // Safety net: ensure element never stays hidden if browser tab was backgrounded or resized
-    const safetyTimer = window.setTimeout(() => {
-      if (observedOnce) return;
-      const latest = el.getBoundingClientRect();
-      if (latest.top <= window.innerHeight) {
-        setInView(true);
+    const onScrollCheck = () => {
+      if (revealIfVisible() && once) {
+        observer.unobserve(el);
+        window.removeEventListener('scroll', onScrollCheck);
       }
-    }, 1400);
+    };
+    window.addEventListener('scroll', onScrollCheck, { passive: true });
+
+    // Unconditional post-paint safety checks so delayed scroll-resets / layout shifts never trap opacity: 0
+    const tFast = window.setTimeout(() => revealIfVisible(), 180);
+    const tSafe = window.setTimeout(() => revealIfVisible(), 850);
 
     return () => {
-      window.clearTimeout(safetyTimer);
+      window.clearTimeout(tFast);
+      window.clearTimeout(tSafe);
+      window.removeEventListener('scroll', onScrollCheck);
       observer.disconnect();
     };
-  }, [threshold, rootMargin, once]);
+  }, [threshold, rootMargin, once, inView]);
 
   return { ref, inView };
 }

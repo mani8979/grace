@@ -21,6 +21,7 @@ export const loadJoinPageModule = () => import('../pages/JoinPage');
 export const loadGalleryPageModule = () => import('../pages/GalleryPage');
 export const loadVenturePlotExplorerModule = () =>
   import('../gis/components/VenturePlotExplorer');
+export const loadCesiumGlobeModule = () => import('../gis/components/CesiumGlobe');
 
 export function preloadRouteForPath(rawPath: string, opts?: { includeGisExplorer?: boolean }): void {
   if (typeof window === 'undefined') return;
@@ -32,6 +33,7 @@ export function preloadRouteForPath(rawPath: string, opts?: { includeGisExplorer
   }
   if (pathOnly === '/properties' || pathOnly === '/projects') {
     void runOnce('route:properties', loadPropertiesPageModule).catch(() => {});
+    void runOnce('route:property-detail', loadPropertyDetailPageModule).catch(() => {});
     return;
   }
   if (pathOnly.startsWith('/properties/')) {
@@ -58,6 +60,11 @@ export function preloadRouteForPath(rawPath: string, opts?: { includeGisExplorer
   }
 }
 
+export function preloadCesiumGlobeChunk(): void {
+  if (typeof window === 'undefined') return;
+  void runOnce('chunk:cesium-globe', loadCesiumGlobeModule).catch(() => {});
+}
+
 let idlePreloadScheduled = false;
 
 /**
@@ -66,6 +73,10 @@ let idlePreloadScheduled = false;
  */
 export function notifyRouteLeaving(): void {
   if (typeof window === 'undefined') return;
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+  }
   window.dispatchEvent(new CustomEvent('grace:route-leaving'));
 }
 
@@ -83,7 +94,7 @@ export function scheduleIdlePublicRoutePreload(): void {
   if (eff === 'slow-2g' || eff === '2g') return;
 
   const warm = () => {
-    const routes = ['/properties', '/about', '/contact', '/join'];
+    const routes = ['/properties', '/properties/_warm', '/about', '/contact', '/join', '/'];
     routes.forEach((route, i) => {
       window.setTimeout(() => preloadRouteForPath(route), i * 240);
     });
@@ -95,5 +106,5 @@ export function scheduleIdlePublicRoutePreload(): void {
     } else {
       warm();
     }
-  }, 3200);
+  }, 2800);
 }

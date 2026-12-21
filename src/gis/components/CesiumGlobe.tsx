@@ -77,6 +77,7 @@ interface CesiumGlobeProps {
   matchingPlotSet: Set<string> | null;
   isFilterActive: boolean;
   debugOverlay?: boolean;
+  statusColors?: Record<string, string> | null;
   onSelectPlot?: (plotNumber: string) => void;
   onHoverPlot?: (plotNumber: string | null) => void;
   isVisible?: boolean;
@@ -93,6 +94,7 @@ export default function CesiumGlobe({
   hoveredPlotNumber,
   matchingPlotSet,
   isFilterActive,
+  statusColors = null,
   onSelectPlot,
   onHoverPlot,
   isVisible = true,
@@ -245,8 +247,8 @@ export default function CesiumGlobe({
         showRenderLoopErrors: false,
         requestRenderMode: true,
         maximumRenderTimeChange: Infinity,
-        shadows: !mobilePerf,
-        terrainShadows: mobilePerf ? ShadowMode.DISABLED : ShadowMode.ENABLED,
+        shadows: false,
+        terrainShadows: ShadowMode.DISABLED,
         msaaSamples: mobilePerf ? 2 : 4,
         contextOptions: {
           webgl: {
@@ -272,13 +274,13 @@ export default function CesiumGlobe({
       if (viewer.scene.skyAtmosphere) viewer.scene.skyAtmosphere.show = true;
       if (viewer.scene.fog) viewer.scene.fog.enabled = !mobilePerf;
 
-      viewer.clock.currentTime = JulianDate.fromIso8601('2026-04-15T06:45:00Z');
-      viewer.scene.light = new SunLight({ intensity: 3.1 });
+      viewer.clock.currentTime = JulianDate.fromIso8601('2026-04-15T06:15:00Z');
+      viewer.scene.light = new SunLight({ intensity: 5.4 });
       viewer.scene.globe.baseColor = Color.fromCssColorString('#081726');
       viewer.scene.globe.enableLighting = false;
-      viewer.scene.globe.depthTestAgainstTerrain = true;
-      viewer.scene.globe.maximumScreenSpaceError = mobilePerf ? 1.35 : 1.25;
-      viewer.scene.globe.tileCacheSize = mobilePerf ? 160 : 320;
+      viewer.scene.globe.depthTestAgainstTerrain = false;
+      viewer.scene.globe.maximumScreenSpaceError = mobilePerf ? 1.25 : 1.15;
+      viewer.scene.globe.tileCacheSize = mobilePerf ? 200 : 380;
 
       const ctrl = viewer.scene.screenSpaceCameraController;
       ctrl.enableInputs = true;
@@ -293,9 +295,21 @@ export default function CesiumGlobe({
       ctrl.zoomFactor = 3.2;
       viewer.scene.pickTranslucentDepth = false;
 
-      applyCesiumSatelliteLayers(viewer, mapStyleMode, (msg) => {
+      const tunePrimaryImageryLayer = () => {
+        if (viewer.isDestroyed()) return;
+        const layers = viewer.imageryLayers;
+        const satLayer = layers.length > 1 ? layers.get(1) : layers.length > 0 ? layers.get(0) : null;
+        if (satLayer) {
+          satLayer.brightness = 1.07;
+          satLayer.contrast = 1.10;
+          satLayer.saturation = 1.14;
+        }
+        safeRequestRender(viewer, containerRef.current);
+      };
+
+      void applyCesiumSatelliteLayers(viewer, mapStyleMode, (msg) => {
         if (!viewer.isDestroyed()) setGlobeNotice(msg);
-      });
+      }).then(tunePrimaryImageryLayer);
       applyCesiumTerrain(viewer, (label) => {
         if (!viewer.isDestroyed()) setTerrainLabel(label);
       });
@@ -889,9 +903,11 @@ export default function CesiumGlobe({
     };
     const raf = requestAnimationFrame(syncSize);
     const t = setTimeout(syncSize, 80);
+    const tLate = setTimeout(syncSize, 260);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(t);
+      clearTimeout(tLate);
     };
   }, [isVisible]);
 
@@ -903,8 +919,18 @@ export default function CesiumGlobe({
       return;
     }
     setGlobeNotice(null);
-    applyCesiumSatelliteLayers(viewer, mapStyleMode, (msg) => {
+    void applyCesiumSatelliteLayers(viewer, mapStyleMode, (msg) => {
       if (!viewer.isDestroyed()) setGlobeNotice(msg);
+    }).then(() => {
+      if (viewer.isDestroyed()) return;
+      const layers = viewer.imageryLayers;
+      const satLayer = layers.length > 1 ? layers.get(1) : layers.length > 0 ? layers.get(0) : null;
+      if (satLayer) {
+        satLayer.brightness = 1.07;
+        satLayer.contrast = 1.10;
+        satLayer.saturation = 1.14;
+      }
+      safeRequestRender(viewer, containerRef.current);
     });
     viewer.scene.requestRender();
   }, [mapStyleMode]);
@@ -1280,6 +1306,7 @@ export default function CesiumGlobe({
         hoveredPlotNumber={hoveredPlotNumber}
         matchingPlotSet={matchingPlotSet}
         isFilterActive={isFilterActive}
+        statusColors={statusColors}
         detailTier={detailTier}
         onTerrainInfoChange={(info) => {
           setTerrainLabel(info);

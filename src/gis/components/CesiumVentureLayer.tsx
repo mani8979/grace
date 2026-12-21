@@ -17,7 +17,12 @@ import {
   Viewer,
   sampleTerrainMostDetailed,
 } from 'cesium';
-import { PLOT_STATUS_COLORS, VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
+import {
+  VIZAG_DEFAULT_ANCHOR,
+  isLightHexColor,
+  normalizeHexColor,
+  resolveStatusColorMap,
+} from '../mapConfig';
 import { GeoAnchor, GisPlot, LocalBounds, VenturePark, VentureRoad } from '../types';
 import { buildEnuFrame, localXZToWGS84Cartesian } from '../utils/cesiumFrame';
 import { computeLocalBounds, offsetRingPoints } from '../utils/geojsonNormalizer';
@@ -144,18 +149,35 @@ function resolvePlotOfferLabel(plot: GisPlot, isSelected: boolean) {
 
 function resolvePlotVisualColors(
   plot: GisPlot,
-  { isSelected, isHovered, isMatched }: { isSelected: boolean; isHovered: boolean; isMatched: boolean }
+  {
+    isSelected,
+    isHovered,
+    isMatched,
+    statusColors,
+  }: {
+    isSelected: boolean;
+    isHovered: boolean;
+    isMatched: boolean;
+    statusColors?: Record<string, string> | null;
+  }
 ) {
+  const palette = resolveStatusColorMap(statusColors);
+  const statusKey = (plot.status || 'available').toLowerCase();
+  const customHex = normalizeHexColor(plot.customColor);
+  const hasCustomStatusColor = Boolean(normalizeHexColor(statusColors?.[statusKey]));
   const baseHex = isSelected
-    ? PLOT_STATUS_COLORS.selected
-    : PLOT_STATUS_COLORS[plot.status] || PLOT_STATUS_COLORS.available;
+    ? palette.selected
+    : customHex ||
+      (statusKey === 'available' && !hasCustomStatusColor
+        ? '#FFF8CC'
+        : palette[statusKey] || '#FFF8CC');
   const hasOffer = Boolean((plot.offerTag && plot.offerTag.trim()) || (plot.offerDetails && plot.offerDetails.trim()));
 
   let fillColor = Color.fromCssColorString(baseHex);
   if (isHovered && !isSelected) {
-    fillColor = fillColor.brighten(0.18, new Color());
+    fillColor = fillColor.brighten(0.16, new Color());
   }
-  const fillAlpha = !isMatched ? 0.28 : isSelected ? 0.98 : isHovered ? 0.97 : 0.96;
+  const fillAlpha = !isMatched ? 0.28 : isSelected ? 1.0 : isHovered ? 0.99 : 1.0;
   const blockHex =
     plot.blockColor === 'orange'
       ? '#ea580c'
@@ -168,8 +190,8 @@ function resolvePlotVisualColors(
     ? '#ffffff'
     : hasOffer
     ? '#f59e0b'
-    : blockHex || '#e7e2d5';
-  const wallColor = Color.fromCssColorString(wallHex).withAlpha(!isMatched ? 0.4 : 0.96);
+    : blockHex || '#d9c58c';
+  const wallColor = Color.fromCssColorString(wallHex).withAlpha(!isMatched ? 0.4 : 0.98);
   const wallOutlineColor = Color.fromCssColorString(
     isSelected
       ? '#93c5fd'
@@ -177,12 +199,12 @@ function resolvePlotVisualColors(
       ? '#0f172a'
       : hasOffer
       ? '#b45309'
-      : '#334155'
+      : '#64748b'
   );
 
   return {
     hasOffer,
-    isLightFill: !isSelected && plot.status === 'available',
+    isLightFill: !isSelected && isLightHexColor(baseHex),
     washColor: fillColor.withAlpha(fillAlpha),
     soilAlpha: !isMatched ? 0.4 : 0.98,
     wallColor,
@@ -203,6 +225,7 @@ interface CesiumVentureLayerProps {
   hoveredPlotNumber: string | null;
   matchingPlotSet: Set<string> | null;
   isFilterActive: boolean;
+  statusColors?: Record<string, string> | null;
   detailTier?: 'far' | 'preload' | 'near';
   onTerrainInfoChange?: (info: string) => void;
 }
@@ -220,6 +243,7 @@ export default function CesiumVentureLayer({
   hoveredPlotNumber,
   matchingPlotSet,
   isFilterActive,
+  statusColors = null,
   detailTier = 'far',
   onTerrainInfoChange,
 }: CesiumVentureLayerProps) {
@@ -348,10 +372,10 @@ export default function CesiumVentureLayer({
       addEntity({
         id: 'venture-irregular-boundary',
         polyline: {
-          positions: localRingToCartesians(boundaryRing, enu, bearingDeg, 0.35, scaleFactor),
-          width: 3,
-          material: Color.fromCssColorString('#20B7D5').withAlpha(0.95),
-          clampToGround: true,
+          positions: localRingToCartesians(boundaryRing, enu, bearingDeg, 0.24, scaleFactor),
+          width: 2.8,
+          material: Color.fromCssColorString('#20B7D5').withAlpha(0.92),
+          clampToGround: false,
           distanceDisplayCondition: distRegionalOutline,
         },
       });
@@ -372,10 +396,10 @@ export default function CesiumVentureLayer({
       addEntity({
         id: 'venture-regional-footprint',
         polyline: {
-          positions: localRingToCartesians(fallbackCorners, enu, bearingDeg, 0.5, scaleFactor),
+          positions: localRingToCartesians(fallbackCorners, enu, bearingDeg, 0.24, scaleFactor),
           width: 2.5,
           material: Color.fromCssColorString('#20B7D5').withAlpha(0.85),
-          clampToGround: true,
+          clampToGround: false,
           distanceDisplayCondition: distRegionalOutline,
         },
       });
@@ -390,11 +414,11 @@ export default function CesiumVentureLayer({
           id: `venture-road-paver-${rIdx}-${pIdx}`,
           polygon: {
             hierarchy: new PolygonHierarchy(localRingToCartesians(ring, enu, bearingDeg, 0, scaleFactor)),
-            height: groundBaseElev + 0.02,
-            extrudedHeight: groundBaseElev + 0.12,
-            material: Color.fromCssColorString('#181C22').withAlpha(0.97),
+            height: groundBaseElev + 0.01,
+            extrudedHeight: groundBaseElev + 0.09,
+            material: Color.fromCssColorString('#2C333D').withAlpha(0.98),
             outline: true,
-            outlineColor: Color.fromCssColorString('#cbd5e1').withAlpha(0.78),
+            outlineColor: Color.fromCssColorString('#CBD5E1').withAlpha(0.45),
             shadows: ShadowMode.DISABLED,
             distanceDisplayCondition: distVentureDetail,
           },
@@ -483,6 +507,7 @@ export default function CesiumVentureLayer({
         isSelected: false,
         isHovered: false,
         isMatched: true,
+        statusColors,
       });
 
       const soilEnt = viewer.entities.add({
@@ -490,32 +515,18 @@ export default function CesiumVentureLayer({
         properties: { plotNumber: plot.plotNumber },
         polygon: {
           hierarchy: new PolygonHierarchy(localRingToCartesians(outer, enu, bearingDeg, 0, scaleFactor)),
-          height: groundBaseElev - 0.15,
-          extrudedHeight: groundBaseElev + baseElev + 0.04,
+          height: groundBaseElev + 0.02,
+          extrudedHeight: groundBaseElev + baseElev + 0.02,
           material: new ColorMaterialProperty(
-            Color.fromCssColorString('#e2dac6').withAlpha(vis.soilAlpha)
+            Color.fromCssColorString('#dfd7c2').withAlpha(vis.soilAlpha)
           ),
           shadows: ShadowMode.DISABLED,
           distanceDisplayCondition: distPlots,
         },
       });
 
-      const insetSurface = offsetRingPoints(outer, -0.18);
-      const washEnt = viewer.entities.add({
-        id: `cesium-plot-wash-${plot.plotNumber}`,
-        properties: { plotNumber: plot.plotNumber },
-        polygon: {
-          hierarchy: new PolygonHierarchy(localRingToCartesians(insetSurface, enu, bearingDeg, 0, scaleFactor)),
-          height: groundBaseElev + baseElev + 0.06,
-          extrudedHeight: groundBaseElev + baseElev + extrudeH + 0.14,
-          material: new ColorMaterialProperty(vis.washColor),
-          shadows: ShadowMode.DISABLED,
-          distanceDisplayCondition: distPlots,
-        },
-      });
-
-      const wallOuter = offsetRingPoints(outer, -0.04);
-      const wallInner = offsetRingPoints(outer, -0.2);
+      const wallOuter = offsetRingPoints(outer, -0.02);
+      const wallInner = offsetRingPoints(outer, -0.15);
       const wallEnt = viewer.entities.add({
         id: `cesium-plot-wall-${plot.plotNumber}`,
         properties: { plotNumber: plot.plotNumber },
@@ -525,10 +536,23 @@ export default function CesiumVentureLayer({
             [new PolygonHierarchy(localRingToCartesians(wallInner, enu, bearingDeg, 0, scaleFactor))]
           ),
           height: groundBaseElev + baseElev,
-          extrudedHeight: groundBaseElev + Math.max(boundaryH + 0.06, baseElev + extrudeH + 0.16),
+          extrudedHeight: groundBaseElev + Math.max(boundaryH + 0.05, baseElev + extrudeH + 0.18),
           material: new ColorMaterialProperty(vis.wallColor),
-          outline: true,
-          outlineColor: vis.wallOutlineColor,
+          outline: false,
+          shadows: ShadowMode.DISABLED,
+          distanceDisplayCondition: distPlots,
+        },
+      });
+
+      const insetSurface = offsetRingPoints(outer, -0.17);
+      const washEnt = viewer.entities.add({
+        id: `cesium-plot-wash-${plot.plotNumber}`,
+        properties: { plotNumber: plot.plotNumber },
+        polygon: {
+          hierarchy: new PolygonHierarchy(localRingToCartesians(insetSurface, enu, bearingDeg, 0, scaleFactor)),
+          height: groundBaseElev + baseElev + 0.02,
+          extrudedHeight: groundBaseElev + Math.max(boundaryH + 0.02, baseElev + extrudeH + 0.15),
+          material: new ColorMaterialProperty(vis.washColor),
           shadows: ShadowMode.DISABLED,
           distanceDisplayCondition: distPlots,
         },
@@ -539,29 +563,28 @@ export default function CesiumVentureLayer({
       const lblEnt = viewer.entities.add({
         id: `cesium-plot-lbl-${plot.plotNumber}`,
         properties: { plotNumber: plot.plotNumber },
-        position: localXZToWGS84Cartesian(cx, cz, groundBaseElev + labelH + 0.35, enu, bearingDeg, scaleFactor),
+        position: localXZToWGS84Cartesian(cx, cz, groundBaseElev + labelH + 0.3, enu, bearingDeg, scaleFactor),
         label: {
           text: lblInfo.text,
-          font: mobilePerf ? '600 9.5px Inter, system-ui, sans-serif' : '700 11px Inter, system-ui, sans-serif',
+          font: mobilePerf ? '700 11.5px Inter, system-ui, sans-serif' : '700 13px Inter, system-ui, sans-serif',
           fillColor: lblInfo.hasOffer
             ? Color.fromCssColorString('#fef3c7')
             : vis.isLightFill
             ? Color.fromCssColorString('#0f172a')
             : Color.WHITE,
           outlineColor: Color.fromCssColorString(
-            lblInfo.hasOffer ? '#78350f' : vis.isLightFill ? '#ffffff' : '#0f172a'
+            lblInfo.hasOffer ? '#78350f' : vis.isLightFill ? '#fffce8' : '#0f172a'
           ),
-          outlineWidth: mobilePerf ? 1.5 : 2,
+          outlineWidth: mobilePerf ? 2.5 : 3.2,
           style: LabelStyle.FILL_AND_OUTLINE,
-          showBackground: true,
-          backgroundColor: Color.fromCssColorString(
-            lblInfo.hasOffer ? '#92400e' : vis.isLightFill ? '#fffbeb' : '#0f172a'
-          ).withAlpha(lblInfo.hasOffer ? 0.88 : vis.isLightFill ? 0.78 : 0.74),
-          backgroundPadding: mobilePerf ? new Cartesian2(2.0, 0.8) : new Cartesian2(3.5, 1.5),
+          showBackground: lblInfo.hasOffer,
+          backgroundColor: Color.fromCssColorString('#92400e').withAlpha(0.9),
+          backgroundPadding: mobilePerf ? new Cartesian2(3.0, 1.5) : new Cartesian2(4.0, 2.0),
           verticalOrigin: VerticalOrigin.CENTER,
-          scaleByDistance: mobilePerf ? new NearFarScalar(70, 0.9, 340, 0.44) : new NearFarScalar(95, 1.0, 480, 0.56),
+          scaleByDistance: mobilePerf ? new NearFarScalar(70, 1.0, 520, 0.72) : new NearFarScalar(90, 1.08, 650, 0.78),
+          translucencyByDistance: new NearFarScalar(450, 1.0, mobilePerf ? 920 : 1250, 0.45),
           disableDepthTestDistance: 850,
-          eyeOffset: new Cartesian3(0, 0.15, -0.35),
+          eyeOffset: new Cartesian3(0, 0.12, -0.3),
           distanceDisplayCondition: distLabels,
         },
       });
@@ -629,24 +652,23 @@ export default function CesiumVentureLayer({
       const isHovered = plot.plotNumber === hoveredPlotNumber;
       const isMatched = !isFilterActive || !matchingPlotSet || matchingPlotSet.has(plot.plotNumber);
 
-      const vis = resolvePlotVisualColors(plot, { isSelected, isHovered, isMatched });
+      const vis = resolvePlotVisualColors(plot, { isSelected, isHovered, isMatched, statusColors });
       item.washEnt.polygon.material.color.setValue(vis.washColor);
       item.soilEnt.polygon.material.color.setValue(
         Color.fromCssColorString('#d4ccb8').withAlpha(vis.soilAlpha)
       );
       item.wallEnt.polygon.material.color.setValue(vis.wallColor);
-      item.wallEnt.polygon.outlineColor.setValue(vis.wallOutlineColor);
 
       const lblInfo = resolvePlotOfferLabel(plot, isSelected);
       item.lblEnt.label.text.setValue(lblInfo.text);
       item.lblEnt.label.font.setValue(
         isSelected
           ? mobilePerf
-            ? '700 11px Inter, system-ui, sans-serif'
-            : '800 13px Inter, system-ui, sans-serif'
+            ? '700 12.5px Inter, system-ui, sans-serif'
+            : '800 14px Inter, system-ui, sans-serif'
           : mobilePerf
-          ? '600 9.5px Inter, system-ui, sans-serif'
-          : '700 11px Inter, system-ui, sans-serif'
+          ? '700 11.5px Inter, system-ui, sans-serif'
+          : '700 13px Inter, system-ui, sans-serif'
       );
       item.lblEnt.label.fillColor.setValue(
         lblInfo.hasOffer && !isSelected
@@ -660,20 +682,15 @@ export default function CesiumVentureLayer({
           lblInfo.hasOffer && !isSelected
             ? '#78350f'
             : vis.isLightFill && !isSelected
-            ? '#ffffff'
+            ? '#fffce8'
             : '#0f172a'
         )
       );
+      item.lblEnt.label.showBackground.setValue(isSelected || lblInfo.hasOffer);
       item.lblEnt.label.backgroundColor.setValue(
         Color.fromCssColorString(
-          isSelected
-            ? '#1264A0'
-            : lblInfo.hasOffer
-            ? '#92400e'
-            : vis.isLightFill
-            ? '#fffbeb'
-            : '#0f172a'
-        ).withAlpha(isSelected ? 0.94 : lblInfo.hasOffer ? 0.92 : vis.isLightFill ? 0.88 : 0.78)
+          isSelected ? '#1264A0' : '#92400e'
+        ).withAlpha(isSelected ? 0.94 : 0.9)
       );
     }
 
@@ -706,6 +723,7 @@ export default function CesiumVentureLayer({
     hoveredPlotNumber,
     matchingPlotSet,
     isFilterActive,
+    statusColors,
   ]);
 
   // 3D GLB Architectural & Landscaping Props (only when explicit park/amenity data is configured)
@@ -728,7 +746,7 @@ export default function CesiumVentureLayer({
     const ids: string[] = [];
     const enu = buildEnuFrame(groundBaseElev, anchor);
     const distModels = new DistanceDisplayCondition(0, mobilePerf ? 950 : 2200);
-    const distSmallDetails = new DistanceDisplayCondition(0, mobilePerf ? 420 : 1400);
+    const distSmallDetails = new DistanceDisplayCondition(0, mobilePerf ? 190 : 520);
 
     const bearingRad = (bearingDeg * Math.PI) / 180;
     const addGlb = (
@@ -804,7 +822,7 @@ export default function CesiumVentureLayer({
     });
 
     (layoutObjects.streetlights || []).forEach((l: any, idx: number) => {
-      addGlb(`cesium-glb-light-${idx}`, GLB_URLS.streetlight, { ...l, yOffset: 0.04, scale: 0.86 }, distSmallDetails);
+      addGlb(`cesium-glb-light-${idx}`, GLB_URLS.streetlight, { ...l, yOffset: 0.04, scale: 0.42 }, distSmallDetails);
     });
 
     detailAssetIdsRef.current = ids;

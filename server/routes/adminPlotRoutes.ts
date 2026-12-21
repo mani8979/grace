@@ -34,6 +34,11 @@ const VALID_STATUSES: PlotAvailability[] = [
 ];
 const VALID_UNITS: PlotUnit[] = ['sq. yd.', 'sq. ft.'];
 
+function sanitizeHexColor(raw: unknown): string {
+  const s = String(raw || '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toUpperCase() : '';
+}
+
 function parseCsvRows(csvText: string): Record<string, string>[] {
   const lines = csvText
     .split(/\r?\n/)
@@ -244,6 +249,7 @@ router.post(
       rawCoordinates: Array.isArray(body.rawCoordinates) ? body.rawCoordinates : [],
       anchorCentroid: Array.isArray(body.anchorCentroid) ? body.anchorCentroid : null,
       imageUrl: body.imageUrl ? String(body.imageUrl).trim() : null,
+      customColor: sanitizeHexColor(body.customColor),
       offerTag: String(body.offerTag || '').trim().slice(0, 60),
       offerDetails: String(body.offerDetails || '').trim().slice(0, 600),
       description: String(body.description || '').trim(),
@@ -351,11 +357,13 @@ router.put(
     // Spatial translation in meters (East/North deltas from inline edit OR interactive Map Drag)
     const deltaEastM = Number(body.deltaEastM || 0);
     const deltaNorthM = Number(body.deltaNorthM || 0);
+    let geometryChanged = false;
     if (
       (deltaEastM !== 0 || deltaNorthM !== 0) &&
       Array.isArray(plot.polygons) &&
       (plot.polygons as unknown[]).length > 0
     ) {
+      geometryChanged = true;
       const shifted = shiftLocalPolygonsServer(
         plot.polygons as number[][][][],
         deltaEastM,
@@ -383,6 +391,7 @@ router.put(
         plot.markModified('rawCoordinates');
       }
     } else if (Array.isArray(body.polygons)) {
+      geometryChanged = true;
       const nextPolys = body.polygons as number[][][][];
       plot.polygons = nextPolys;
       const outerRings = nextPolys.map((p) => p[0]).filter(Boolean);
@@ -431,6 +440,9 @@ router.put(
     if (body.imageUrl !== undefined) {
       plot.imageUrl = body.imageUrl ? String(body.imageUrl).trim() : null;
     }
+    if (body.customColor !== undefined) {
+      plot.customColor = sanitizeHexColor(body.customColor);
+    }
     if (body.offerTag !== undefined) plot.offerTag = String(body.offerTag).trim().slice(0, 60);
     if (body.offerDetails !== undefined) {
       plot.offerDetails = String(body.offerDetails).trim().slice(0, 600);
@@ -439,7 +451,7 @@ router.put(
     if (body.notes !== undefined) plot.notes = String(body.notes).trim();
 
     await plot.save();
-    await recomputePropertyPlotStats(plot.propertyId);
+    await recomputePropertyPlotStats(plot.propertyId, { skipBounds: !geometryChanged });
 
     await recordActivity({
       admin: req.admin,
@@ -616,7 +628,9 @@ router.patch(
     );
 
     const affectedPropertyIds = Array.from(new Set(plots.map((p) => String(p.propertyId))));
-    await Promise.all(affectedPropertyIds.map((pid) => recomputePropertyPlotStats(pid)));
+    await Promise.all(
+      affectedPropertyIds.map((pid) => recomputePropertyPlotStats(pid, { skipBounds: true }))
+    );
 
     await recordActivity({
       admin: req.admin,

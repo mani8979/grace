@@ -667,6 +667,9 @@ export function PropertyPortfolioGallery({
                       <Link
                         to={`/properties/${prop.slug}#explore-layout`}
                         tabIndex={isCenter ? 0 : -1}
+                        onMouseEnter={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
+                        onTouchStart={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
+                        onClick={() => notifyRouteLeaving()}
                         className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/35 bg-[#0D1C30]/55 px-2.5 py-2 font-sans text-[11px] font-semibold text-white backdrop-blur-sm transition hover:bg-[#0D1C30]/80"
                       >
                         <Compass className="h-3.5 w-3.5 text-[#7DD3FC]" />
@@ -913,6 +916,9 @@ export function PropertyPortfolioGallery({
                     ) : (
                       <Link
                         to={`/properties/${prop.slug}#explore-layout`}
+                        onMouseEnter={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
+                        onTouchStart={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
+                        onClick={() => notifyRouteLeaving()}
                         className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#20B7D5]/60 bg-[#F7F9FB] px-4 py-2.5 font-sans text-[12.5px] font-semibold text-[#164B78] transition hover:border-[#1264A0] hover:bg-[#EBF3FA]"
                       >
                         <Compass className="h-3.5 w-3.5 text-[#1264A0]" />
@@ -921,6 +927,9 @@ export function PropertyPortfolioGallery({
                     )}
                     <Link
                       to={`/properties/${prop.slug}`}
+                      onMouseEnter={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
+                      onTouchStart={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
+                      onClick={() => notifyRouteLeaving()}
                       className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1264A0] px-4 py-2.5 font-sans text-[13px] font-semibold text-white transition hover:bg-[#164B78]"
                     >
                       <span>View Property</span>

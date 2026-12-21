@@ -32,9 +32,15 @@ export async function ensureUniqueSlug(
   }
 }
 
-export async function recomputePropertyPlotStats(propertyId: string | Types.ObjectId) {
+export async function recomputePropertyPlotStats(
+  propertyId: string | Types.ObjectId,
+  options: { skipBounds?: boolean } = {}
+) {
+  const { skipBounds = false } = options;
   const pid = new Types.ObjectId(String(propertyId));
-  const plots = await Plot.find({ propertyId: pid, isArchived: false }).lean();
+  const query = Plot.find({ propertyId: pid, isArchived: false });
+  if (skipBounds) query.select('availabilityStatus');
+  const plots = await query.lean();
 
   const stats = {
     totalCount: plots.length,
@@ -51,8 +57,8 @@ export async function recomputePropertyPlotStats(propertyId: string | Types.Obje
 
   prop.plotStats = stats;
 
-  // Keep ventureGeo bounds in sync if geometry plots exist and bounds not yet calculated
-  if (plots.some((p) => Array.isArray(p.polygons) && (p.polygons as unknown[]).length > 0)) {
+  // Keep ventureGeo bounds in sync when plot geometry changes
+  if (!skipBounds && plots.some((p) => Array.isArray(p.polygons) && (p.polygons as unknown[]).length > 0)) {
     const outerRings = plots.flatMap((p) =>
       Array.isArray(p.polygons)
         ? (p.polygons as number[][][][]).map((poly) => poly[0]).filter(Boolean)
@@ -182,6 +188,7 @@ export function serializePublicProperty(
       basePlot.plotId = pl.plotId || '';
       basePlot.blockId = pl.blockId || '';
       basePlot.blockColor = pl.blockColor || '';
+      basePlot.customColor = pl.customColor || '';
       basePlot.geometrySource = pl.geometrySource || '';
       basePlot.geometryAccuracy = pl.geometryAccuracy || '';
     }
@@ -319,6 +326,7 @@ export function serializePublicProperty(
           referencePoints: includeGisGeometry ? p.ventureGeo.referencePoints || [] : [],
           calibration: includeGisGeometry ? p.ventureGeo.calibration || null : null,
           ventureBounds: includeGisGeometry ? p.ventureGeo.ventureBounds || null : null,
+          statusColors: p.ventureGeo.statusColors || {},
           sourceType: p.ventureGeo.sourceType || 'manual',
           sourceName: p.ventureGeo.sourceName || '',
         }

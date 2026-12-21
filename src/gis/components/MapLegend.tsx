@@ -1,25 +1,27 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { PLOT_STATUS_COLORS } from '../mapConfig';
+import { resolveStatusColorMap } from '../mapConfig';
 import { VentureValidationResult } from '../types';
-
-const LEGEND_ITEMS = [
-  { label: 'Available', color: PLOT_STATUS_COLORS.available },
-  { label: 'Booked', color: PLOT_STATUS_COLORS.booked },
-  { label: 'Reserved', color: PLOT_STATUS_COLORS.reserved },
-  { label: 'Sold', color: PLOT_STATUS_COLORS.sold },
-  { label: 'Registered', color: PLOT_STATUS_COLORS.registered },
-  { label: 'Selected', color: PLOT_STATUS_COLORS.selected },
-];
 
 export function MapLegend({
   validation = null,
   showValidation = true,
+  statusColors = null,
 }: {
   validation?: VentureValidationResult | null;
   showValidation?: boolean;
+  statusColors?: Record<string, string> | null;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const palette = resolveStatusColorMap(statusColors);
+  const LEGEND_ITEMS = [
+    { label: 'Available', color: palette.available },
+    { label: 'Booked', color: palette.booked },
+    { label: 'Reserved', color: palette.reserved },
+    { label: 'Sold', color: palette.sold },
+    { label: 'Registered', color: palette.registered },
+    { label: 'Selected', color: palette.selected },
+  ];
 
   const counts = validation?.counts;
   const isValid = validation ? validation.isValid : true;

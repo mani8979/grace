@@ -66,6 +66,7 @@ export interface GisPlot {
   plotNumber: string;
   blockId?: string;
   blockColor?: 'orange' | 'blue' | string;
+  customColor?: string;
   geometrySource?: string;
   geometryAccuracy?: string;
   areaSqYards: number;

@@ -53,6 +53,7 @@ export interface PlotRecord {
   plotId?: string;
   blockId?: string;
   blockColor?: string;
+  customColor?: string;
   geometrySource?: string;
   geometryAccuracy?: string;
 }
@@ -82,6 +83,7 @@ export interface PropertyVentureGeo {
     centerX: number;
     centerZ: number;
   } | null;
+  statusColors?: Record<string, string>;
   sourceType?: string;
   sourceName?: string;
 }

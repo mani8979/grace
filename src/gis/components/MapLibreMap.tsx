@@ -53,6 +53,7 @@ interface MapLibreMapProps {
   measurePoints?: [number, number][];
   onAddMeasurePoint?: (pt: [number, number]) => void;
   debugOverlay?: boolean;
+  statusColors?: Record<string, string> | null;
   calibrationPickActive?: boolean;
   onPickCalibrationPoint?: (pt: { lng: number; lat: number }) => void;
   onSelectPlot?: (plotNumber: string) => void;
@@ -71,6 +72,7 @@ export default function MapLibreMap({
   measurePoints = [],
   onAddMeasurePoint,
   debugOverlay = false,
+  statusColors = null,
   calibrationPickActive = false,
   onPickCalibrationPoint,
   onSelectPlot,
@@ -548,6 +550,7 @@ export default function MapLibreMap({
         anchoredLayoutGeoJSON={anchoredLayoutGeoJSON}
         propertyAnchor={activeAnchor}
         dragPreviewDelta={dragPreviewDelta}
+        statusColors={statusColors}
         selectedPlotNumber={selectedPlotNumber}
         hoveredPlotNumber={hoveredPlotNumber}
         matchingPlotSet={matchingPlotSet}
