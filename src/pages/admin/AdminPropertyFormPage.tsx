@@ -1187,16 +1187,6 @@ export function AdminPropertyFormPage() {
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Plot Size Options</label>
-            <input
-              type="text"
-              value={form.plotSizeOptions}
-              onChange={(e) => setForm((p) => ({ ...p, plotSizeOptions: e.target.value }))}
-              placeholder="e.g. 200 – 400 Sq. Yds."
-              className={inputCls}
-            />
-          </div>
-          <div>
             <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Filter Tier</label>
             <select
               value={form.plotSizeTier}
@@ -1209,9 +1199,6 @@ export function AdminPropertyFormPage() {
               <option value="300+ Sq. Yds.">300+ Sq. Yds.</option>
             </select>
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Price / Range Display</label>
             <input
@@ -1220,59 +1207,6 @@ export function AdminPropertyFormPage() {
               onChange={(e) => setForm((p) => ({ ...p, priceDisplay: e.target.value }))}
               className={inputCls}
             />
-          </div>
-          <div>
-            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">
-              Latitude / Longitude (Or Paste Google Maps Link)
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                inputMode="decimal"
-                placeholder="Lat or Maps URL"
-                value={form.latitude}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  const fromUrl = extractLatLngFromTextOrUrl(raw);
-                  if (fromUrl) {
-                    setForm((p) => ({
-                      ...p,
-                      latitude: fromUrl.lat.toFixed(6),
-                      longitude: fromUrl.lng.toFixed(6),
-                      googleMapsLink: isResolvableGoogleMapsUrl(raw.trim())
-                        ? raw.trim()
-                        : p.googleMapsLink,
-                    }));
-                  } else {
-                    setForm((p) => ({ ...p, latitude: raw }));
-                  }
-                }}
-                className={inputCls}
-              />
-              <input
-                type="text"
-                inputMode="decimal"
-                placeholder="Lng (e.g. 82.980458)"
-                value={form.longitude}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  const fromUrl = extractLatLngFromTextOrUrl(raw);
-                  if (fromUrl) {
-                    setForm((p) => ({
-                      ...p,
-                      latitude: fromUrl.lat.toFixed(6),
-                      longitude: fromUrl.lng.toFixed(6),
-                      googleMapsLink: isResolvableGoogleMapsUrl(raw.trim())
-                        ? raw.trim()
-                        : p.googleMapsLink,
-                    }));
-                  } else {
-                    setForm((p) => ({ ...p, longitude: raw }));
-                  }
-                }}
-                className={inputCls}
-              />
-            </div>
           </div>
         </div>
       </section>
