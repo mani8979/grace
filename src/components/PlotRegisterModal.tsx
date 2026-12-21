@@ -183,7 +183,33 @@ interface PlotRegisterTableProps {
   scrollClassName?: string;
 }
 
-/** Shared tabular register displaying plots with selection and enquiry triggers. */
+function getAvailabilityTextCls(availability: PlotRecord['availability']): string {
+  switch (availability) {
+    case 'Available':
+      return 'text-[#1264A0]';
+    case 'Sold':
+      return 'text-red-700';
+    case 'Registered':
+      return 'text-blue-700';
+    default:
+      return 'text-amber-700';
+  }
+}
+
+function getAvailabilityBadgeCls(availability: PlotRecord['availability']): string {
+  switch (availability) {
+    case 'Available':
+      return 'text-[#1264A0] bg-[#DDF5FA]/50 border-[#1264A0]/20';
+    case 'Sold':
+      return 'text-red-700 bg-red-50 border-red-200';
+    case 'Registered':
+      return 'text-blue-700 bg-blue-50 border-blue-200';
+    default:
+      return 'text-amber-700 bg-amber-50 border-amber-200';
+  }
+}
+
+/** Shared tabular register displaying plots cleanly across mobile cards and desktop table. */
 export function PlotRegisterTable({
   plots,
   selectedPlotNo,
@@ -191,20 +217,110 @@ export function PlotRegisterTable({
   onEnquirePlot,
   scrollRef,
   onScroll,
-  scrollClassName = 'overflow-x-auto',
+  scrollClassName = 'overflow-x-hidden md:overflow-x-auto',
 }: PlotRegisterTableProps) {
   return (
     <div ref={scrollRef} onScroll={onScroll} className={scrollClassName}>
-      <table className="w-full text-left border-collapse text-[13px]">
+      {/* Mobile stacked layout: displays all plot attributes cleanly with zero side scroll */}
+      <div className="md:hidden divide-y divide-[#E2E8EF]">
+        {plots.map((row) => {
+          const isSelected = selectedPlotNo === row.plotNo;
+          return (
+            <div
+              key={row.plotNo}
+              data-testid="plot-register-mobile-card"
+              onClick={() => onSelectPlot(row.plotNo)}
+              className={`p-3.5 space-y-2.5 transition-colors cursor-pointer ${
+                isSelected ? 'bg-sky-50' : 'hover:bg-[#F7F9FB]/70'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span className="font-heading text-[14px] font-bold text-[#173B70]">
+                    Plot {row.plotNo}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold border ${getAvailabilityBadgeCls(
+                      row.availability
+                    )}`}
+                  >
+                    {row.availability}
+                  </span>
+                  {(row.offerTag || row.offerDetails) && (
+                    <span
+                      title={row.offerDetails || row.offerTag}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900"
+                    >
+                      <Tag className="w-2.5 h-2.5 text-amber-700" />
+                      <span>{row.offerTag || 'Offer'}</span>
+                    </span>
+                  )}
+                </div>
+
+                {row.availability === 'Available' && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEnquirePlot(row.plotNo);
+                    }}
+                    className="shrink-0 rounded-lg bg-[#1264A0] hover:bg-[#173B70] px-2.5 py-1 font-heading text-[11.5px] font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Enquire
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12px]">
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#708198]">
+                    Dimensions
+                  </span>
+                  <span className="block text-[#1C2733] font-medium break-words">
+                    {row.dimensions || '—'}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#708198]">
+                    Area (Sq. Yds.)
+                  </span>
+                  <span className="block text-[#1C2733] font-medium break-words">
+                    {row.areaSqYds || '—'}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#708198]">
+                    Facing
+                  </span>
+                  <span className="block text-[#1C2733] font-medium break-words">
+                    {row.facing || '—'}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#708198]">
+                    Pricing
+                  </span>
+                  <span className="block text-[#1C2733] font-medium break-words">
+                    {row.priceNote || '—'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Tablet / Desktop table */}
+      <table className="hidden md:table w-full text-left border-collapse text-[13px]">
         <thead className="sticky top-0 z-10 bg-[#F5F7FA] shadow-[inset_0_-1px_0_#E2E8EF]">
           <tr className="text-[#173B70]">
-            <th className="py-3 px-4 font-heading font-semibold">Plot No.</th>
-            <th className="py-3 px-4 font-heading font-semibold">Dimensions</th>
-            <th className="py-3 px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
-            <th className="py-3 px-4 font-heading font-semibold">Facing</th>
-            <th className="py-3 px-4 font-heading font-semibold">Availability</th>
-            <th className="py-3 px-4 font-heading font-semibold">Pricing</th>
-            <th className="py-3 px-4 font-heading font-semibold text-right">Action</th>
+            <th className="py-3 px-3 lg:px-4 font-heading font-semibold">Plot No.</th>
+            <th className="py-3 px-3 lg:px-4 font-heading font-semibold">Dimensions</th>
+            <th className="py-3 px-3 lg:px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
+            <th className="py-3 px-3 lg:px-4 font-heading font-semibold">Facing</th>
+            <th className="py-3 px-3 lg:px-4 font-heading font-semibold">Availability</th>
+            <th className="py-3 px-3 lg:px-4 font-heading font-semibold">Pricing</th>
+            <th className="py-3 px-3 lg:px-4 font-heading font-semibold text-right">Action</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[#E2E8EF]">
@@ -216,7 +332,7 @@ export function PlotRegisterTable({
                 selectedPlotNo === row.plotNo ? 'bg-sky-50' : 'hover:bg-[#F7F9FB]/70'
               }`}
             >
-              <td className="py-3 px-4 font-semibold text-[#1C2733]">
+              <td className="py-3 px-3 lg:px-4 font-semibold text-[#1C2733]">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span>{row.plotNo}</span>
                   {(row.offerTag || row.offerDetails) && (
@@ -230,26 +346,16 @@ export function PlotRegisterTable({
                   )}
                 </div>
               </td>
-              <td className="py-3 px-4 text-[#55565A]">{row.dimensions}</td>
-              <td className="py-3 px-4 text-[#55565A]">{row.areaSqYds}</td>
-              <td className="py-3 px-4 text-[#55565A]">{row.facing}</td>
-              <td className="py-3 px-4 font-medium">
-                <span
-                  className={
-                    row.availability === 'Available'
-                      ? 'text-[#1264A0]'
-                      : row.availability === 'Sold'
-                        ? 'text-red-700'
-                        : row.availability === 'Registered'
-                          ? 'text-blue-700'
-                          : 'text-amber-700'
-                  }
-                >
+              <td className="py-3 px-3 lg:px-4 text-[#55565A]">{row.dimensions}</td>
+              <td className="py-3 px-3 lg:px-4 text-[#55565A]">{row.areaSqYds}</td>
+              <td className="py-3 px-3 lg:px-4 text-[#55565A]">{row.facing}</td>
+              <td className="py-3 px-3 lg:px-4 font-medium">
+                <span className={getAvailabilityTextCls(row.availability)}>
                   {row.availability}
                 </span>
               </td>
-              <td className="py-3 px-4 text-[#55565A]">{row.priceNote}</td>
-              <td className="py-3 px-4 text-right">
+              <td className="py-3 px-3 lg:px-4 text-[#55565A]">{row.priceNote}</td>
+              <td className="py-3 px-3 lg:px-4 text-right">
                 {row.availability === 'Available' ? (
                   <button
                     type="button"
@@ -462,7 +568,7 @@ export function PlotRegisterModal({
                   selectedPlotNo={selectedPlotNo}
                   onSelectPlot={onSelectPlot}
                   onEnquirePlot={onEnquirePlot}
-                  scrollClassName="flex-1 min-h-0 overflow-auto overscroll-contain"
+                  scrollClassName="flex-1 min-h-0 overflow-y-auto overflow-x-hidden md:overflow-auto overscroll-contain"
                 />
               </div>
             </>

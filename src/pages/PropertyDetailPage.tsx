@@ -1348,7 +1348,7 @@ export function PropertyDetailPage() {
                       onEnquirePlot={jumpToPlotEnquiry}
                       scrollRef={plotTableScrollRef}
                       onScroll={handlePlotTableScroll}
-                      scrollClassName={`overflow-x-auto ${
+                      scrollClassName={`overflow-x-hidden md:overflow-x-auto ${
                         visiblePlots.length > PLOT_REGISTER_BATCH ? 'max-h-[420px] overflow-y-auto' : ''
                       }`}
                     />
