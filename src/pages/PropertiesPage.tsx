@@ -482,14 +482,13 @@ export function PropertiesPage() {
                     <th className="py-3.5 px-4 font-semibold">Type</th>
                     <th className="py-3.5 px-4 font-semibold">Plot Dimensions</th>
                     <th className="py-3.5 px-4 font-semibold">Status</th>
-                    <th className="py-3.5 px-4 font-semibold">Approvals</th>
                     <th className="py-3.5 px-4 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8EF]">
                   {filteredProjects.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 px-4 text-center text-[13.5px] text-[#55565A]">
+                      <td colSpan={6} className="py-8 px-4 text-center text-[13.5px] text-[#55565A]">
                         No developments match your selected search or filter criteria.
                       </td>
                     </tr>
@@ -520,9 +519,6 @@ export function PropertiesPage() {
                         <span className="px-2.5 py-1 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
                           {p.status}
                         </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-[#55565A]">
-                        {p.approvalDetails.verificationStatus}
                       </td>
                       <td className="py-3.5 px-4 text-right space-x-3 whitespace-nowrap">
                         <Link
