@@ -64,6 +64,7 @@ interface ExplorerShellProps {
   ventureBounds: LocalBounds | null;
   selectedPlotNumber: string | null;
   statusColors?: Record<string, string> | null;
+  deferAnchorSave?: boolean;
   onSelectPlotNumber: (plotNo: string | null) => void;
   isAdmin?: boolean;
   defaultLegendOpen?: boolean;
@@ -91,6 +92,7 @@ function VentureExplorerInner({
   ventureBounds,
   selectedPlotNumber,
   statusColors = null,
+  deferAnchorSave = false,
   onSelectPlotNumber,
   isAdmin = false,
   defaultLegendOpen,
@@ -1002,7 +1004,13 @@ function VentureExplorerInner({
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#1264A0] hover:bg-[#1677C8] disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer"
               >
                 {savingRotation && <Loader2 className="w-3 h-3 animate-spin" />}
-                <span>{savingRotation ? 'Saving...' : 'Save Rotation'}</span>
+                <span>
+                  {savingRotation
+                    ? 'Applying...'
+                    : deferAnchorSave
+                    ? 'Apply Preview'
+                    : 'Save Rotation'}
+                </span>
               </button>
             </div>
             {rotateError && (

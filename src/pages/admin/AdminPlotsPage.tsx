@@ -206,12 +206,21 @@ export function AdminPlotsPage() {
   const [statusColors, setStatusColors] = useState<Record<string, string>>({});
   const [savedStatusColors, setSavedStatusColors] = useState<Record<string, string>>({});
   const [savingColors, setSavingColors] = useState(false);
-  const quickStatusInFlightRef = useRef<Set<string>>(new Set());
-  const quickStatusPendingRef = useRef<
-    Map<string, { status: PlotAvailability; confirmTransition: boolean }>
-  >(new Map());
-  const quickStatusSeqRef = useRef<Map<string, number>>(new Map());
+  const [savingAll, setSavingAll] = useState(false);
   const committedStatusRef = useRef<Map<string, PlotAvailability>>(new Map());
+  const savedAnchorRef = useRef<{
+    lat: string;
+    lng: string;
+    bearingDeg: number;
+    scaleFactor: number;
+    googleMapsLink: string;
+  }>({
+    lat: VIZAG_DEFAULT_ANCHOR.lat.toFixed(6),
+    lng: VIZAG_DEFAULT_ANCHOR.lng.toFixed(6),
+    bearingDeg: 0,
+    scaleFactor: 1.0,
+    googleMapsLink: '',
+  });
   const [savingAnchor, setSavingAnchor] = useState(false);
   const [anchorFocusSeq, setAnchorFocusSeq] = useState(0);
   const anchorSaveSeqRef = useRef(0);
@@ -294,10 +303,28 @@ export function AdminPlotsPage() {
         anchorSrc?.lat ?? propRes.property?.mapIntegration?.latitude ?? VIZAG_DEFAULT_ANCHOR.lat;
       const lngVal =
         anchorSrc?.lng ?? propRes.property?.mapIntegration?.longitude ?? VIZAG_DEFAULT_ANCHOR.lng;
-      setAnchorLat(formatCoord6(latVal, VIZAG_DEFAULT_ANCHOR.lat));
-      setAnchorLng(formatCoord6(lngVal, VIZAG_DEFAULT_ANCHOR.lng));
-      setMapsLocationInput(propRes.property?.mapIntegration?.googleMapsLink || '');
+      const latStr = formatCoord6(latVal, VIZAG_DEFAULT_ANCHOR.lat);
+      const lngStr = formatCoord6(lngVal, VIZAG_DEFAULT_ANCHOR.lng);
+      const bearingVal = Number.isFinite(Number(anchorSrc?.bearingDeg))
+        ? Number(Number(anchorSrc?.bearingDeg).toFixed(2))
+        : 0;
+      const scaleVal =
+        Number.isFinite(Number(anchorSrc?.scaleFactor)) && Number(anchorSrc?.scaleFactor) > 0
+          ? Number(Number(anchorSrc?.scaleFactor).toFixed(4))
+          : 1.0;
+      const mapsLinkVal = propRes.property?.mapIntegration?.googleMapsLink || '';
+
+      setAnchorLat(latStr);
+      setAnchorLng(lngStr);
+      setMapsLocationInput(mapsLinkVal);
       mapsInputDirtyRef.current = false;
+      savedAnchorRef.current = {
+        lat: latStr,
+        lng: lngStr,
+        bearingDeg: bearingVal,
+        scaleFactor: scaleVal,
+        googleMapsLink: mapsLinkVal,
+      };
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -335,13 +362,48 @@ export function AdminPlotsPage() {
     [statusColors, savedStatusColors]
   );
 
+  const dirtyPlotUpdates = useMemo(
+    () =>
+      plots
+        .filter((p) => {
+          const committed = committedStatusRef.current.get(p._id);
+          return committed !== undefined && p.availabilityStatus !== committed;
+        })
+        .map((p) => ({
+          plotId: p._id,
+          plotNumber: p.plotNumber,
+          fromStatus: committedStatusRef.current.get(p._id)!,
+          availabilityStatus: p.availabilityStatus,
+        })),
+    [plots]
+  );
+
+  const dirtyPlotIdsSet = useMemo(
+    () => new Set(dirtyPlotUpdates.map((u) => u.plotId)),
+    [dirtyPlotUpdates]
+  );
+
   const currentAnchor: GeoAnchor = useMemo(() => {
     const a = parentProperty?.ventureGeo?.anchor;
-    const lat = a?.lat ?? parentProperty?.mapIntegration?.latitude ?? VIZAG_DEFAULT_ANCHOR.lat;
-    const lng = a?.lng ?? parentProperty?.mapIntegration?.longitude ?? VIZAG_DEFAULT_ANCHOR.lng;
+    const draftLat = parseSingleCoordinate(anchorLat, 'lat');
+    const draftLng = parseSingleCoordinate(anchorLng, 'lng');
+    const fallbackLat = a?.lat ?? parentProperty?.mapIntegration?.latitude ?? VIZAG_DEFAULT_ANCHOR.lat;
+    const fallbackLng = a?.lng ?? parentProperty?.mapIntegration?.longitude ?? VIZAG_DEFAULT_ANCHOR.lng;
+    const lat =
+      Number.isFinite(draftLat) && Math.abs(draftLat) <= 85
+        ? draftLat
+        : Number.isFinite(Number(fallbackLat))
+        ? Number(fallbackLat)
+        : VIZAG_DEFAULT_ANCHOR.lat;
+    const lng =
+      Number.isFinite(draftLng) && Math.abs(draftLng) <= 180
+        ? draftLng
+        : Number.isFinite(Number(fallbackLng))
+        ? Number(fallbackLng)
+        : VIZAG_DEFAULT_ANCHOR.lng;
     return {
-      lat: Number.isFinite(Number(lat)) ? Number(lat) : VIZAG_DEFAULT_ANCHOR.lat,
-      lng: Number.isFinite(Number(lng)) ? Number(lng) : VIZAG_DEFAULT_ANCHOR.lng,
+      lat,
+      lng,
       bearingDeg: Number.isFinite(anchorBearing) ? anchorBearing : Number(a?.bearingDeg || 0),
       scaleFactor:
         Number.isFinite(anchorScale) && anchorScale >= 0.5 && anchorScale <= 2.0
@@ -350,7 +412,46 @@ export function AdminPlotsPage() {
       label: a?.label || parentProperty?.title || 'Grace SRK Venture',
       isCustomAnchor: true,
     };
-  }, [parentProperty, anchorBearing, anchorScale]);
+  }, [parentProperty, anchorLat, anchorLng, anchorBearing, anchorScale]);
+
+  const anchorDirty = useMemo(() => {
+    if (!parentProperty) return false;
+    const saved = savedAnchorRef.current;
+    return (
+      anchorLat.trim() !== saved.lat.trim() ||
+      anchorLng.trim() !== saved.lng.trim() ||
+      Math.abs(Number(anchorBearing.toFixed(2)) - Number(saved.bearingDeg.toFixed(2))) >= 0.01 ||
+      Math.abs(Number(anchorScale.toFixed(4)) - Number(saved.scaleFactor.toFixed(4))) >= 0.0005 ||
+      mapsLocationInput.trim() !== saved.googleMapsLink.trim()
+    );
+  }, [parentProperty, anchorLat, anchorLng, anchorBearing, anchorScale, mapsLocationInput]);
+
+  const hasUnsavedChanges = colorsDirty || anchorDirty || dirtyPlotUpdates.length > 0;
+
+  const pendingChangesSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (dirtyPlotUpdates.length > 0) {
+      parts.push(`${dirtyPlotUpdates.length} plot status${dirtyPlotUpdates.length === 1 ? '' : 'es'}`);
+    }
+    if (colorsDirty) parts.push('map colors');
+    if (anchorDirty) parts.push('map location / rotation');
+    return parts.join(' · ');
+  }, [dirtyPlotUpdates.length, colorsDirty, anchorDirty]);
+
+  const livePlotStats = useMemo(() => {
+    if (statusFilter === 'All' && !search.trim()) {
+      return {
+        totalCount: plots.length,
+        availableCount: plots.filter((p) => p.availabilityStatus === 'Available').length,
+        bookedCount: plots.filter((p) => p.availabilityStatus === 'Booked').length,
+        reservedCount: plots.filter((p) => p.availabilityStatus === 'Reserved').length,
+        soldCount: plots.filter((p) => p.availabilityStatus === 'Sold').length,
+        registeredCount: plots.filter((p) => p.availabilityStatus === 'Registered').length,
+        blockedCount: plots.filter((p) => p.availabilityStatus === 'Blocked').length,
+      };
+    }
+    return parentProperty?.plotStats;
+  }, [plots, statusFilter, search, parentProperty?.plotStats]);
 
   const gisPlots: GisPlot[] = useMemo(
     () =>
@@ -459,11 +560,31 @@ export function AdminPlotsPage() {
       const committedScale = Number(res.property?.ventureGeo?.anchor?.scaleFactor ?? nextScale);
       anchorBearingRef.current = committedBearing;
       anchorScaleRef.current = committedScale;
-      setParentProperty(res.property);
-      setAnchorLat(formatCoord6(savedLat, VIZAG_DEFAULT_ANCHOR.lat));
-      setAnchorLng(formatCoord6(savedLng, VIZAG_DEFAULT_ANCHOR.lng));
+      const savedLatStr = formatCoord6(savedLat, VIZAG_DEFAULT_ANCHOR.lat);
+      const savedLngStr = formatCoord6(savedLng, VIZAG_DEFAULT_ANCHOR.lng);
+      const nextMapsLink =
+        next.googleMapsLink !== undefined
+          ? next.googleMapsLink
+          : res.property?.mapIntegration?.googleMapsLink || mapsLocationInput.trim();
+      setParentProperty((prev) =>
+        prev
+          ? {
+              ...res.property,
+              plotStats: livePlotStats || res.property?.plotStats,
+            }
+          : res.property
+      );
+      setAnchorLat(savedLatStr);
+      setAnchorLng(savedLngStr);
       setAnchorBearing(committedBearing);
       setAnchorScale(committedScale);
+      savedAnchorRef.current = {
+        lat: savedLatStr,
+        lng: savedLngStr,
+        bearingDeg: committedBearing,
+        scaleFactor: committedScale,
+        googleMapsLink: nextMapsLink || '',
+      };
       setPlots((prev) =>
         prev.some((pl) => pl.isRealGeoCRS)
           ? prev.map((pl) => (pl.isRealGeoCRS ? { ...pl, isRealGeoCRS: false } : pl))
@@ -507,8 +628,6 @@ export function AdminPlotsPage() {
     const mapsTrimmed = mapsLocationInput.trim();
     let lat = parseSingleCoordinate(anchorLat, 'lat');
     let lng = parseSingleCoordinate(anchorLng, 'lng');
-    let resolvedLinkToSave: string | undefined =
-      mapsTrimmed && isResolvableGoogleMapsUrl(mapsTrimmed) ? mapsTrimmed : undefined;
 
     const shouldResolveMaps =
       Boolean(mapsTrimmed) &&
@@ -531,9 +650,6 @@ export function AdminPlotsPage() {
           );
           lat = resolved.lat;
           lng = resolved.lng;
-          if (resolved.resolvedUrl) {
-            resolvedLinkToSave = mapsTrimmed;
-          }
         } catch (err) {
           setSavingAnchor(false);
           setFeedback({
@@ -574,14 +690,31 @@ export function AdminPlotsPage() {
     setAnchorLat(cleanLat.toFixed(6));
     setAnchorLng(cleanLng.toFixed(6));
     mapsInputDirtyRef.current = false;
-    await persistAnchorToDb(
-      { lat: cleanLat, lng: cleanLng, googleMapsLink: resolvedLinkToSave },
-      { focusMap: true, refreshPlots: true }
-    );
+    setShowGisExplorer(true);
+    setAnchorFocusSeq((n) => n + 1);
+    setFeedback({
+      type: 'ok',
+      text: 'Previewing location on map. Click Save Changes when ready to save.',
+    });
   };
 
-  const handleNudgeAnchor = async (deltaEastM: number, deltaNorthM: number) => {
-    if (savingAnchor) return;
+  const handleStageMapAnchorDraft = (next: GeoAnchor) => {
+    const cleanLat = Number(next.lat.toFixed(6));
+    const cleanLng = Number(next.lng.toFixed(6));
+    const nextBearing = Number((next.bearingDeg || 0).toFixed(2));
+    const nextScale = Number(
+      Math.min(2.0, Math.max(0.5, Number(next.scaleFactor || 1.0))).toFixed(4)
+    );
+    anchorBearingRef.current = nextBearing;
+    anchorScaleRef.current = nextScale;
+    setAnchorLat(cleanLat.toFixed(6));
+    setAnchorLng(cleanLng.toFixed(6));
+    setAnchorBearing(nextBearing);
+    setAnchorScale(nextScale);
+    return true;
+  };
+
+  const handleNudgeAnchor = (deltaEastM: number, deltaNorthM: number) => {
     const baseLat = parseSingleCoordinate(anchorLat, 'lat');
     const baseLng = parseSingleCoordinate(anchorLng, 'lng');
     const refLat = Number.isFinite(baseLat) && Math.abs(baseLat) <= 85 ? baseLat : currentAnchor.lat;
@@ -589,13 +722,10 @@ export function AdminPlotsPage() {
     const latRad = (refLat * Math.PI) / 180;
     const nextLat = refLat + deltaNorthM / 110574.2727;
     const nextLng = refLng + deltaEastM / (111319.49079 * Math.cos(latRad));
-    await persistAnchorToDb(
-      {
-        lat: Number(nextLat.toFixed(6)),
-        lng: Number(nextLng.toFixed(6)),
-      },
-      { focusMap: true }
-    );
+    setAnchorLat(Number(nextLat.toFixed(6)).toFixed(6));
+    setAnchorLng(Number(nextLng.toFixed(6)).toFixed(6));
+    setShowGisExplorer(true);
+    setAnchorFocusSeq((n) => n + 1);
   };
 
   const commitParsedGeoJsonLayout = async (
@@ -817,13 +947,170 @@ export function AdminPlotsPage() {
     setStatusColors((prev) => ({ ...prev, [key]: clean }));
   };
 
-  const handleSaveStatusColors = async () => {
-    await persistStatusColors(statusColors);
+  const handleResetStatusColors = () => {
+    setStatusColors({});
+    setFeedback({
+      type: 'ok',
+      text: 'Reset map colors in preview. Click Save Changes to apply to live site.',
+    });
   };
 
-  const handleResetStatusColors = async () => {
-    setStatusColors({});
-    await persistStatusColors({}, 'Reset plot map status colors to defaults.');
+  const executeSaveAllChanges = async (confirmTransition: boolean) => {
+    if (!propertyId || !parentProperty || savingAll) return;
+    setSavingAll(true);
+    setSavingColors(colorsDirty);
+    setFeedback(null);
+
+    try {
+      let didSaveAny = false;
+
+      if (colorsDirty) {
+        const res = await apiRequest<{ statusColors?: Record<string, string>; message: string }>(
+          `/api/admin/properties/${propertyId}/status-colors`,
+          {
+            method: 'PUT',
+            body: JSON.stringify({ statusColors }),
+          }
+        );
+        const persisted = res.statusColors || statusColors;
+        setStatusColors(persisted);
+        setSavedStatusColors(persisted);
+        didSaveAny = true;
+      }
+
+      if (anchorDirty) {
+        const mapsTrimmed = mapsLocationInput.trim();
+        let latToSave = currentAnchor.lat;
+        let lngToSave = currentAnchor.lng;
+        const linkToSave: string | undefined =
+          mapsTrimmed && isResolvableGoogleMapsUrl(mapsTrimmed) ? mapsTrimmed : undefined;
+
+        if (mapsTrimmed && mapsInputDirtyRef.current) {
+          const quick = extractLatLngFromTextOrUrl(mapsTrimmed);
+          if (quick) {
+            latToSave = quick.lat;
+            lngToSave = quick.lng;
+          } else if (isResolvableGoogleMapsUrl(mapsTrimmed)) {
+            const resolved = await apiRequest<{ lat: number; lng: number; resolvedUrl?: string }>(
+              '/api/admin/properties/resolve-google-maps',
+              {
+                method: 'POST',
+                body: JSON.stringify({ url: mapsTrimmed }),
+              }
+            );
+            latToSave = resolved.lat;
+            lngToSave = resolved.lng;
+          }
+          mapsInputDirtyRef.current = false;
+        }
+
+        const ok = await persistAnchorToDb(
+          {
+            lat: Number(latToSave.toFixed(6)),
+            lng: Number(lngToSave.toFixed(6)),
+            bearingDeg: anchorBearing,
+            scaleFactor: anchorScale,
+            googleMapsLink: linkToSave,
+          },
+          { focusMap: false, refreshPlots: false }
+        );
+        if (!ok) {
+          throw new Error('Unable to save map location / rotation.');
+        }
+        didSaveAny = true;
+      }
+
+      if (dirtyPlotUpdates.length > 0) {
+        const res = await apiRequest<{
+          updatedCount: number;
+          plotStats?: ParentPropertyInfo['plotStats'];
+          message: string;
+        }>('/api/admin/plots/batch-status', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            propertyId,
+            updates: dirtyPlotUpdates.map((u) => ({
+              plotId: u.plotId,
+              availabilityStatus: u.availabilityStatus,
+            })),
+            confirmTransition,
+          }),
+        });
+        for (const u of dirtyPlotUpdates) {
+          committedStatusRef.current.set(u.plotId, u.availabilityStatus);
+        }
+        if (res.plotStats) {
+          setParentProperty((prev) => (prev ? { ...prev, plotStats: res.plotStats } : prev));
+        }
+        didSaveAny = true;
+      }
+
+      if (!didSaveAny) {
+        setFeedback({ type: 'ok', text: 'All changes are already saved.' });
+        return;
+      }
+
+      setFeedback({
+        type: 'ok',
+        text: 'All changes saved & synced to public maps.',
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Unable to save changes.',
+      });
+    } finally {
+      setSavingAll(false);
+      setSavingColors(false);
+    }
+  };
+
+  const handleSaveAllChanges = async () => {
+    if (!hasUnsavedChanges) {
+      await persistStatusColors(statusColors);
+      return;
+    }
+    const revertingSold = dirtyPlotUpdates.filter(
+      (u) =>
+        (u.fromStatus === 'Sold' || u.fromStatus === 'Registered') &&
+        u.availabilityStatus !== 'Sold' &&
+        u.availabilityStatus !== 'Registered'
+    );
+    if (revertingSold.length > 0) {
+      const nums = revertingSold.map((u) => u.plotNumber).join(', ');
+      setConfirmDialog({
+        title: `Save Changes & Revert ${revertingSold.length} Sold/Registered Plot(s)?`,
+        message: `Plot(s) ${nums} are currently saved as Sold/Registered. Confirm reverting their status and saving all pending changes?`,
+        confirmLabel: 'Confirm & Save All',
+        variant: 'primary',
+        onConfirm: () => executeSaveAllChanges(true),
+      });
+      return;
+    }
+    await executeSaveAllChanges(false);
+  };
+
+  const handleDiscardAllChanges = () => {
+    setStatusColors(savedStatusColors);
+    setPlots((prev) =>
+      prev.map((p) => {
+        const committed = committedStatusRef.current.get(p._id);
+        return committed && committed !== p.availabilityStatus
+          ? { ...p, availabilityStatus: committed }
+          : p;
+      })
+    );
+    const saved = savedAnchorRef.current;
+    anchorBearingRef.current = saved.bearingDeg;
+    anchorScaleRef.current = saved.scaleFactor;
+    setAnchorLat(saved.lat);
+    setAnchorLng(saved.lng);
+    setAnchorBearing(saved.bearingDeg);
+    setAnchorScale(saved.scaleFactor);
+    setMapsLocationInput(saved.googleMapsLink);
+    mapsInputDirtyRef.current = false;
+    setAnchorFocusSeq((n) => n + 1);
+    setFeedback({ type: 'ok', text: 'Discarded unsaved changes and restored saved values.' });
   };
 
   const handleAutoPlaceGridPolygons = async () => {
@@ -893,111 +1180,11 @@ export function AdminPlotsPage() {
     setModalOpen(true);
   };
 
-  const executeQuickStatusChange = async (
-    row: PlotRow,
-    nextStatus: PlotAvailability,
-    confirmTransition: boolean
-  ) => {
-    const plotId = row._id;
-    setFeedback(null);
-
-    if (!committedStatusRef.current.has(plotId)) {
-      committedStatusRef.current.set(plotId, row.availabilityStatus);
-    }
-
-    const nextSeq = (quickStatusSeqRef.current.get(plotId) || 0) + 1;
-    quickStatusSeqRef.current.set(plotId, nextSeq);
-
-    setPlots((prev) =>
-      prev.map((p) => (p._id === plotId ? { ...p, availabilityStatus: nextStatus } : p))
-    );
-
-    if (quickStatusInFlightRef.current.has(plotId)) {
-      quickStatusPendingRef.current.set(plotId, { status: nextStatus, confirmTransition });
-      return;
-    }
-
-    quickStatusInFlightRef.current.add(plotId);
-    let targetStatus = nextStatus;
-    let targetConfirm = confirmTransition;
-
-    try {
-      while (true) {
-        const currentSeq = quickStatusSeqRef.current.get(plotId) || 0;
-        const res = await apiRequest<{
-          message: string;
-          plot?: Partial<PlotRow>;
-          plotStats?: ParentPropertyInfo['plotStats'];
-        }>(
-          `/api/admin/plots/${plotId}`,
-          {
-            method: 'PUT',
-            body: JSON.stringify({
-              availabilityStatus: targetStatus,
-              confirmTransition: targetConfirm,
-            }),
-          }
-        );
-
-        committedStatusRef.current.set(
-          plotId,
-          (res.plot?.availabilityStatus as PlotAvailability) || targetStatus
-        );
-
-        const queued = quickStatusPendingRef.current.get(plotId);
-        if (queued) {
-          quickStatusPendingRef.current.delete(plotId);
-          targetStatus = queued.status;
-          targetConfirm = targetConfirm || queued.confirmTransition;
-          continue;
-        }
-
-        if ((quickStatusSeqRef.current.get(plotId) || 0) === currentSeq) {
-          if (res.plot) {
-            setPlots((prev) =>
-              prev.map((p) => (p._id === plotId ? { ...p, ...res.plot } : p))
-            );
-          }
-          if (res.plotStats) {
-            setParentProperty((prev) => (prev ? { ...prev, plotStats: res.plotStats } : prev));
-          }
-        }
-        setFeedback({ type: 'ok', text: res.message });
-        break;
-      }
-    } catch (err) {
-      quickStatusPendingRef.current.delete(plotId);
-      const fallbackStatus = committedStatusRef.current.get(plotId) || row.availabilityStatus;
-      setPlots((prev) =>
-        prev.map((p) => (p._id === plotId ? { ...p, availabilityStatus: fallbackStatus } : p))
-      );
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Unable to update plot status.',
-      });
-    } finally {
-      quickStatusInFlightRef.current.delete(plotId);
-    }
-  };
-
-  const handleQuickStatusChange = async (row: PlotRow, nextStatus: PlotAvailability) => {
+  const handleQuickStatusChange = (row: PlotRow, nextStatus: PlotAvailability) => {
     if (row.availabilityStatus === nextStatus) return;
-    setFeedback(null);
-    if (
-      (row.availabilityStatus === 'Sold' || row.availabilityStatus === 'Registered') &&
-      nextStatus !== 'Sold' &&
-      nextStatus !== 'Registered'
-    ) {
-      setConfirmDialog({
-        title: `Revert ${row.plotNumber} Status?`,
-        message: `Plot ${row.plotNumber} is currently marked ${row.availabilityStatus}. Confirm reverting status to "${nextStatus}"?`,
-        confirmLabel: `Mark ${nextStatus}`,
-        variant: 'primary',
-        onConfirm: () => executeQuickStatusChange(row, nextStatus, true),
-      });
-      return;
-    }
-    await executeQuickStatusChange(row, nextStatus, false);
+    setPlots((prev) =>
+      prev.map((p) => (p._id === row._id ? { ...p, availabilityStatus: nextStatus } : p))
+    );
   };
 
   const handleSavePlot = async (e: React.FormEvent) => {
@@ -1263,28 +1450,40 @@ export function AdminPlotsPage() {
           parentProperty && (
             <div className="admin-num flex flex-wrap gap-2 text-[11px] font-semibold">
               <span className="rounded-full bg-white/15 px-3 py-1 text-white">
-                Total: {parentProperty.plotStats?.totalCount ?? total}
+                Total: {livePlotStats?.totalCount ?? total}
               </span>
               <span className="rounded-full bg-[#16A36A]/25 px-3 py-1 text-[#A7F3D0]">
-                Available: {parentProperty.plotStats?.availableCount ?? 0}
+                Available: {livePlotStats?.availableCount ?? 0}
               </span>
               <span className="rounded-full bg-[#E6A23C]/25 px-3 py-1 text-[#FDE68A]">
-                Booked: {parentProperty.plotStats?.bookedCount ?? 0}
+                Booked: {livePlotStats?.bookedCount ?? 0}
               </span>
               <span className="rounded-full bg-white/15 px-3 py-1 text-white">
-                Reserved: {parentProperty.plotStats?.reservedCount ?? 0}
+                Reserved: {livePlotStats?.reservedCount ?? 0}
               </span>
               <span className="rounded-full bg-[#DC4C4C]/30 px-3 py-1 text-[#FECACA]">
-                Sold: {parentProperty.plotStats?.soldCount ?? 0}
+                Sold: {livePlotStats?.soldCount ?? 0}
               </span>
               <span className="rounded-full bg-[#32A5E8]/25 px-3 py-1 text-[#BAE6FD]">
-                Reg.: {parentProperty.plotStats?.registeredCount ?? 0}
+                Reg.: {livePlotStats?.registeredCount ?? 0}
               </span>
             </div>
           )
         }
         actions={
           <>
+            {hasUnsavedChanges && (
+              <button
+                type="button"
+                data-testid="banner-save-all-btn"
+                disabled={savingAll || !parentProperty}
+                onClick={handleSaveAllChanges}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#16A36A] hover:bg-[#128A58] text-white text-[12.5px] font-bold rounded-xl shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {savingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>{savingAll ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            )}
             <Link
               to="/admin/properties"
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white/12 hover:bg-white/22 border border-white/20 text-white text-[12.5px] font-semibold rounded-xl transition-colors"
@@ -1478,10 +1677,10 @@ export function AdminPlotsPage() {
           <button
             type="submit"
             disabled={savingAnchor || !parentProperty}
-            className={`${adminBtnPrimaryCls} py-2 text-[12.5px]`}
+            className={`${adminBtnSecondaryCls} py-2 text-[12.5px]`}
           >
             {savingAnchor && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>{savingAnchor ? 'Applying...' : 'Apply Location'}</span>
+            <span>Preview on Map</span>
           </button>
 
           <div className="inline-flex items-center gap-1 bg-[#F4F7FB] border border-[#E4EAF1] rounded-xl px-2.5 py-1.5 ml-auto">
@@ -1568,34 +1767,44 @@ export function AdminPlotsPage() {
             })}
           </div>
 
-          <div className="flex items-center gap-2">
-            {colorsDirty && !savingColors && (
-              <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                Unsaved
+          <div className="flex flex-wrap items-center gap-2">
+            {hasUnsavedChanges && !savingAll && (
+              <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                Unsaved{pendingChangesSummary ? `: ${pendingChangesSummary}` : ''}
               </span>
+            )}
+            {hasUnsavedChanges && !savingAll && (
+              <button
+                type="button"
+                data-testid="discard-all-changes-btn"
+                onClick={handleDiscardAllChanges}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 cursor-pointer"
+              >
+                <span>Discard</span>
+              </button>
             )}
             <button
               type="button"
               data-testid="save-status-colors-btn"
-              disabled={savingColors || !parentProperty}
-              onClick={handleSaveStatusColors}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11.5px] font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
-                colorsDirty
+              disabled={savingAll || savingColors || !parentProperty}
+              onClick={handleSaveAllChanges}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-lg text-[11.5px] font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
+                hasUnsavedChanges
                   ? 'bg-[#1677C8] hover:bg-[#125FA3] text-white shadow-xs'
                   : 'bg-[#12345A] hover:bg-[#0B2545] text-white'
               }`}
             >
-              {savingColors ? (
+              {savingAll || savingColors ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Save className="w-3.5 h-3.5" />
               )}
-              <span>{savingColors ? 'Saving...' : 'Save Colors'}</span>
+              <span>{savingAll || savingColors ? 'Saving...' : 'Save Changes'}</span>
             </button>
             <button
               type="button"
               data-testid="reset-status-colors-btn"
-              disabled={savingColors || !parentProperty}
+              disabled={savingAll || savingColors || !parentProperty}
               onClick={handleResetStatusColors}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#12345A] bg-white border border-[#E4EAF1] hover:border-[#1677C8]/50 cursor-pointer disabled:opacity-50"
             >
@@ -1696,17 +1905,11 @@ export function AdminPlotsPage() {
               selectedPlotNumber={selectedPlotNumber}
               onSelectPlotNumber={setSelectedPlotNumber}
               statusColors={statusColors}
+              deferAnchorSave
               isAdmin
               debugOverlay={debugOverlay}
               onToggleDebugOverlay={() => setDebugOverlay((v) => !v)}
-              onAnchorCommit={(next) =>
-                persistAnchorToDb({
-                  lat: next.lat,
-                  lng: next.lng,
-                  bearingDeg: next.bearingDeg,
-                  scaleFactor: next.scaleFactor,
-                })
-              }
+              onAnchorCommit={handleStageMapAnchorDraft}
               onAdminEditPlot={(gp) => {
                 const found = plots.find((r) => r.plotNumber === gp.plotNumber);
                 if (found) openEditModal(found);
@@ -1724,14 +1927,35 @@ export function AdminPlotsPage() {
       {/* Plot Inventory Actions + Filter Bar */}
       <div className={`${adminCardCls} p-4 sm:p-5 space-y-4`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="admin-num text-[13px] font-medium text-[#708198]">
-            Showing <strong className="text-[#172B42]">{plots.length}</strong> active plot(s)
-          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <p className="admin-num text-[13px] font-medium text-[#708198]">
+              Showing <strong className="text-[#172B42]">{plots.length}</strong> active plot(s)
+            </p>
+            {dirtyPlotUpdates.length > 0 && (
+              <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                {dirtyPlotUpdates.length} unsaved status change{dirtyPlotUpdates.length === 1 ? '' : 's'}
+              </span>
+            )}
+          </div>
 
-          <button type="button" onClick={openAddModal} className={adminBtnPrimaryCls}>
-            <Plus className="w-4 h-4" />
-            <span>Add Plot</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {hasUnsavedChanges && (
+              <button
+                type="button"
+                data-testid="table-save-all-btn"
+                disabled={savingAll}
+                onClick={handleSaveAllChanges}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#16A36A] hover:bg-[#128A58] text-white text-[13px] font-bold rounded-xl shadow-xs cursor-pointer transition-colors disabled:opacity-50"
+              >
+                {savingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>{savingAll ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            )}
+            <button type="button" onClick={openAddModal} className={adminBtnPrimaryCls}>
+              <Plus className="w-4 h-4" />
+              <span>Add Plot</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -1932,26 +2156,36 @@ export function AdminPlotsPage() {
                         </div>
                       </td>
                       <td className="py-3 px-3">
-                        <select
-                          aria-label={`Quick status change for ${row.plotNumber}`}
-                          value={row.availabilityStatus}
-                          onChange={(e) =>
-                            handleQuickStatusChange(row, e.target.value as PlotAvailability)
-                          }
-                          style={customPillStyle}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer focus:outline-none ${
-                            customPillStyle
-                              ? ''
-                              : `${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`
-                          }`}
-                        >
-                          <option value="Available" className="bg-white text-[#172B42]">Available</option>
-                          <option value="Booked" className="bg-white text-[#172B42]">Booked</option>
-                          <option value="Reserved" className="bg-white text-[#172B42]">Reserved</option>
-                          <option value="Sold" className="bg-white text-[#172B42]">Sold</option>
-                          <option value="Registered" className="bg-white text-[#172B42]">Registered</option>
-                          <option value="Blocked" className="bg-white text-[#172B42]">Blocked</option>
-                        </select>
+                        <div className="inline-flex items-center gap-1.5">
+                          <select
+                            aria-label={`Quick status change for ${row.plotNumber}`}
+                            value={row.availabilityStatus}
+                            onChange={(e) =>
+                              handleQuickStatusChange(row, e.target.value as PlotAvailability)
+                            }
+                            style={customPillStyle}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer focus:outline-none ${
+                              dirtyPlotIdsSet.has(row._id) ? 'ring-2 ring-amber-400/80' : ''
+                            } ${
+                              customPillStyle
+                                ? ''
+                                : `${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`
+                            }`}
+                          >
+                            <option value="Available" className="bg-white text-[#172B42]">Available</option>
+                            <option value="Booked" className="bg-white text-[#172B42]">Booked</option>
+                            <option value="Reserved" className="bg-white text-[#172B42]">Reserved</option>
+                            <option value="Sold" className="bg-white text-[#172B42]">Sold</option>
+                            <option value="Registered" className="bg-white text-[#172B42]">Registered</option>
+                            <option value="Blocked" className="bg-white text-[#172B42]">Blocked</option>
+                          </select>
+                          {dirtyPlotIdsSet.has(row._id) && (
+                            <span
+                              title="Pending save — click Save Changes to apply"
+                              className="inline-block w-2 h-2 rounded-full bg-amber-500 shrink-0"
+                            />
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-3 text-[#172B42] font-medium">
                         {row.plotSize} {row.unit}
@@ -2279,6 +2513,42 @@ export function AdminPlotsPage() {
           }
         }}
       />
+
+      {/* Sticky Unsaved Changes Action Bar */}
+      {hasUnsavedChanges && (
+        <div
+          data-testid="sticky-save-bar"
+          className="sticky bottom-4 z-30 mx-auto max-w-3xl rounded-2xl border border-[#1677C8]/40 bg-[#0B2545]/95 backdrop-blur-md text-white px-4 py-3 shadow-2xl flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="text-[12.5px]">
+            <span className="font-bold text-amber-300">Unsaved changes</span>
+            {pendingChangesSummary && (
+              <span className="text-sky-100/90"> ({pendingChangesSummary})</span>
+            )}
+            <span className="hidden sm:inline text-sky-200/80"> — live preview shown above</span>
+          </div>
+          <div className="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              disabled={savingAll}
+              onClick={handleDiscardAllChanges}
+              className="px-3 py-1.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white text-[12px] font-semibold cursor-pointer disabled:opacity-50"
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              data-testid="sticky-save-all-btn"
+              disabled={savingAll}
+              onClick={handleSaveAllChanges}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#16A36A] hover:bg-[#128A58] text-white text-[12.5px] font-bold shadow cursor-pointer disabled:opacity-50"
+            >
+              {savingAll ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              <span>{savingAll ? 'Saving...' : 'Save Changes'}</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

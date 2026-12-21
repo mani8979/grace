@@ -613,6 +613,107 @@ router.post(
   })
 );
 
+// PATCH /api/admin/plots/batch-status — commit multiple per-plot status changes at once
+router.patch(
+  '/batch-status',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const propertyId = String(req.body?.propertyId || '').trim();
+    const rawUpdates = Array.isArray(req.body?.updates) ? req.body.updates : [];
+    const confirmTransition = Boolean(req.body?.confirmTransition);
+
+    if (!mongoose.Types.ObjectId.isValid(propertyId) || rawUpdates.length === 0) {
+      res.status(400).json({ error: 'Valid propertyId and non-empty updates list are required.' });
+      return;
+    }
+
+    const deduped = new Map<string, PlotAvailability>();
+    for (const item of rawUpdates) {
+      const pid = String((item as { plotId?: unknown })?.plotId || '').trim();
+      const nextSt = String((item as { availabilityStatus?: unknown })?.availabilityStatus || '') as PlotAvailability;
+      if (!mongoose.Types.ObjectId.isValid(pid) || !VALID_STATUSES.includes(nextSt)) {
+        res.status(400).json({ error: 'Invalid plotId or availabilityStatus in batch updates.' });
+        return;
+      }
+      deduped.set(pid, nextSt);
+    }
+
+    const targetIds = Array.from(deduped.keys()).map((id) => new mongoose.Types.ObjectId(id));
+    const existingPlots = await Plot.find({
+      _id: { $in: targetIds },
+      propertyId,
+      isArchived: false,
+    })
+      .select('_id plotNumber availabilityStatus')
+      .lean();
+
+    if (existingPlots.length === 0) {
+      res.status(404).json({ error: 'No matching active plots found to update.' });
+      return;
+    }
+
+    const hasSoldRevert = existingPlots.some((existing) => {
+      const nextSt = deduped.get(String(existing._id));
+      return (
+        nextSt &&
+        nextSt !== 'Sold' &&
+        nextSt !== 'Registered' &&
+        (existing.availabilityStatus === 'Sold' || existing.availabilityStatus === 'Registered')
+      );
+    });
+
+    if (hasSoldRevert) {
+      if (req.admin!.role !== 'Super Admin' && req.admin!.role !== 'Admin') {
+        res.status(403).json({
+          error: 'Only Admin or Super Admin may change the status of Sold or Registered plots.',
+        });
+        return;
+      }
+      if (!confirmTransition) {
+        res.status(409).json({
+          error: 'Selection includes Sold/Registered plot(s). Explicit confirmation is required to save.',
+          requiresConfirmation: true,
+        });
+        return;
+      }
+    }
+
+    const bulkOps = existingPlots
+      .map((existing) => {
+        const nextSt = deduped.get(String(existing._id));
+        if (!nextSt || nextSt === existing.availabilityStatus) return null;
+        return {
+          updateOne: {
+            filter: { _id: existing._id },
+            update: { $set: { availabilityStatus: nextSt } },
+          },
+        };
+      })
+      .filter((op): op is NonNullable<typeof op> => Boolean(op));
+
+    if (bulkOps.length > 0) {
+      await Plot.bulkWrite(bulkOps, { ordered: false });
+    }
+
+    const [plotStats] = await Promise.all([
+      recomputePropertyPlotStats(propertyId, { skipBounds: true }),
+      recordActivity({
+        admin: req.admin,
+        action: 'BULK_UPDATE',
+        collectionName: 'Plots',
+        recordId: new mongoose.Types.ObjectId(propertyId),
+        recordLabel: `${bulkOps.length} plot(s)`,
+        summary: `Saved ${bulkOps.length} plot status change(s)`,
+      }),
+    ]);
+
+    res.json({
+      updatedCount: bulkOps.length,
+      plotStats,
+      message: `Saved ${bulkOps.length} plot status change(s).`,
+    });
+  })
+);
+
 // PATCH /api/admin/plots/bulk-status
 router.patch(
   '/bulk-status',
