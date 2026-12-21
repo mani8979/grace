@@ -33,14 +33,22 @@ export function ProjectCard({
       {/* 1. Project Image (gentle enter scale + subtle hover zoom) */}
       <Link
         to={`/properties/${project.slug}`}
-        className="block relative aspect-[16/10] overflow-hidden bg-[#F4F7FB] shrink-0"
+        className="block relative aspect-[16/9] overflow-hidden bg-[#E8EEF5] shrink-0"
       >
+        <ResponsivePicture
+          src={project.heroImage}
+          alt=""
+          aria-hidden="true"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+          loading="lazy"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-md"
+        />
         <ResponsivePicture
           src={project.heroImage}
           alt={project.title}
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
           loading="lazy"
-          className={`w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03] ${
+          className={`relative z-10 w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03] ${
             inView ? 'scale-100' : 'scale-[1.03]'
           }`}
         />

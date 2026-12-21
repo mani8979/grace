@@ -176,6 +176,7 @@ async function findMediaUsage(url: string): Promise<string[]> {
         { brochureUrl: url },
         { 'layoutPlan.imageUrl': url },
         { 'gallery.url': url },
+        { 'developmentPhotos.url': url },
         { 'beforeAfterComparisons.beforeImageUrl': url },
         { 'beforeAfterComparisons.afterImageUrl': url },
         { 'locationHighlightImages.url': url },
@@ -238,7 +239,7 @@ router.get(
       Media.countDocuments(query),
       Property.find()
         .select(
-          'title heroImage layoutPlan.imageUrl gallery.url beforeAfterComparisons.beforeImageUrl beforeAfterComparisons.afterImageUrl locationHighlightImages.url'
+          'title heroImage layoutPlan.imageUrl gallery.url developmentPhotos.url beforeAfterComparisons.beforeImageUrl beforeAfterComparisons.afterImageUrl locationHighlightImages.url'
         )
         .lean(),
       Plot.find({ imageUrl: { $ne: null } })
@@ -266,6 +267,7 @@ router.get(
       if (p.heroImage) propRefs.add(p.heroImage);
       if (p.layoutPlan?.imageUrl) propRefs.add(p.layoutPlan.imageUrl);
       p.gallery?.forEach((g) => g.url && propRefs.add(g.url));
+      p.developmentPhotos?.forEach((g) => g.url && propRefs.add(g.url));
       p.beforeAfterComparisons?.forEach((pair) => {
         if (pair.beforeImageUrl) propRefs.add(pair.beforeImageUrl);
         if (pair.afterImageUrl) propRefs.add(pair.afterImageUrl);
@@ -328,7 +330,7 @@ router.post(
         const doc = await Media.create({
           ...saved,
           originalName: file.originalname,
-          altText: defaultAlt || path.parse(file.originalname).name.replace(/[-_]+/g, ' '),
+          altText: defaultAlt,
           category,
           uploadedBy: req.admin!.id,
         });
@@ -495,6 +497,11 @@ router.post(
         Property.updateMany(
           { 'gallery.url': oldUrl },
           { $set: { 'gallery.$[elem].url': saved.url } },
+          { arrayFilters: [{ 'elem.url': oldUrl }] }
+        ),
+        Property.updateMany(
+          { 'developmentPhotos.url': oldUrl },
+          { $set: { 'developmentPhotos.$[elem].url': saved.url } },
           { arrayFilters: [{ 'elem.url': oldUrl }] }
         ),
         Plot.updateMany({ imageUrl: oldUrl }, { $set: { imageUrl: saved.url } }),

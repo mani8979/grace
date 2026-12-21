@@ -68,7 +68,7 @@ interface BeforeAfterFormItem {
 
 type AdminMediaPickerTarget =
   | null
-  | { kind: 'hero' | 'gallery' | 'locationHighlight' }
+  | { kind: 'hero' | 'gallery' | 'developmentPhotos' | 'locationHighlight' }
   | { kind: 'before' | 'after' | 'amenity'; index: number };
 
 interface LocationHighlightFormItem {
@@ -124,6 +124,7 @@ export function AdminPropertyFormPage() {
   const [pickerTarget, setPickerTarget] = useState<AdminMediaPickerTarget>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [uploadingDevelopmentPhotos, setUploadingDevelopmentPhotos] = useState(false);
   const [uploadingLocationImgs, setUploadingLocationImgs] = useState(false);
   const [uploadingAmenityIdx, setUploadingAmenityIdx] = useState<number | null>(null);
   const [uploadingBeforeAfterKey, setUploadingBeforeAfterKey] = useState<string | null>(null);
@@ -131,6 +132,7 @@ export function AdminPropertyFormPage() {
   const [showBrochurePreview, setShowBrochurePreview] = useState(false);
   const [brochurePreviewBlobUrl, setBrochurePreviewBlobUrl] = useState<string | null>(null);
   const [pendingGalleryPreviews, setPendingGalleryPreviews] = useState<string[]>([]);
+  const [pendingDevelopmentPreviews, setPendingDevelopmentPreviews] = useState<string[]>([]);
 
   useEffect(() => {
     if (!toastPopup) return;
@@ -194,6 +196,7 @@ export function AdminPropertyFormPage() {
 
   const [amenityItems, setAmenityItems] = useState<AmenityItemConfig[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [developmentPhotos, setDevelopmentPhotos] = useState<GalleryItem[]>([]);
   const [locationHighlightImages, setLocationHighlightImages] = useState<LocationHighlightFormItem[]>([]);
   const [beforeAfterItems, setBeforeAfterItems] = useState<BeforeAfterFormItem[]>([
     {
@@ -263,7 +266,9 @@ export function AdminPropertyFormPage() {
           isPublished: p.isPublished !== undefined ? Boolean(p.isPublished) : true,
           isSampleConcept: Boolean(p.isSampleConcept),
           heroImage: String(p.heroImage || '/images/hero-plotted-layout.jpg'),
-          heroImageCaption: String(p.heroImageCaption ?? ''),
+          heroImageCaption: isRawUploadFilename(p.heroImageCaption)
+            ? ''
+            : String(p.heroImageCaption ?? ''),
           isIllustrativeMedia: Boolean(p.isIllustrativeMedia),
           brochureUrl: String(p.brochureUrl ?? ''),
           brochureName: String(p.brochureName ?? ''),
@@ -298,7 +303,26 @@ export function AdminPropertyFormPage() {
                 .filter((item: AmenityItemConfig) => Boolean(item.label))
             : [];
         setAmenityItems(loadedAmenityItems);
-        setGallery(Array.isArray(p.gallery) ? p.gallery : []);
+        const stripFilenameText = (val: unknown) => {
+          const text = typeof val === 'string' ? val.trim() : '';
+          return isRawUploadFilename(text) ? '' : text;
+        };
+        const normalizePhotoList = (raw: unknown): GalleryItem[] =>
+          Array.isArray(raw)
+            ? raw
+                .map((item: Partial<GalleryItem>, idx: number) => ({
+                  url: typeof item?.url === 'string' ? item.url.trim() : '',
+                  alt: stripFilenameText(item?.alt),
+                  caption: stripFilenameText(item?.caption),
+                  isIllustrative: Boolean(item?.isIllustrative),
+                  order: typeof item?.order === 'number' ? item.order : idx,
+                }))
+                .filter((g) => Boolean(g.url))
+                .sort((a, b) => a.order - b.order)
+                .map((g, idx) => ({ ...g, order: idx }))
+            : [];
+        setGallery(normalizePhotoList(p.gallery));
+        setDevelopmentPhotos(normalizePhotoList(p.developmentPhotos));
         setLocationHighlightImages(
           Array.isArray(p.locationHighlightImages)
             ? p.locationHighlightImages.map(
@@ -348,12 +372,18 @@ export function AdminPropertyFormPage() {
     }));
   };
 
-  const moveGallery = (idx: number, dir: -1 | 1) => {
-    const next = [...gallery];
-    const target = idx + dir;
-    if (target < 0 || target >= next.length) return;
-    [next[idx], next[target]] = [next[target], next[idx]];
-    setGallery(next.map((g, i) => ({ ...g, order: i })));
+  const movePhotoListItem = (
+    setter: React.Dispatch<React.SetStateAction<GalleryItem[]>>,
+    idx: number,
+    dir: -1 | 1
+  ) => {
+    setter((prev) => {
+      const target = idx + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next.map((g, i) => ({ ...g, order: i }));
+    });
   };
 
   const handleDirectCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -381,46 +411,74 @@ export function AdminPropertyFormPage() {
     }
   };
 
-  const handleMultiGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMultiPhotoSectionUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    options: {
+      sectionLabel: string;
+      setter: React.Dispatch<React.SetStateAction<GalleryItem[]>>;
+      setUploading: React.Dispatch<React.SetStateAction<boolean>>;
+      setPendingPreviews: React.Dispatch<React.SetStateAction<string[]>>;
+    }
+  ) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     const previews = files.map((f) => URL.createObjectURL(f));
-    setPendingGalleryPreviews(previews);
-    setUploadingGallery(true);
+    options.setPendingPreviews(previews);
+    options.setUploading(true);
     setError(null);
     try {
       const fd = new FormData();
       files.forEach((f) => fd.append('files', f));
       fd.append('category', 'property-gallery');
       const res = await apiRequest<{
-        media: Array<{ url: string; altText?: string }>;
+        media: Array<{ url: string }>;
       }>('/api/admin/media/upload', {
         method: 'POST',
         body: fd,
       });
       const uploaded = res.media || [];
       if (uploaded.length) {
-        setGallery((prev) => [
+        options.setter((prev) => [
           ...prev,
           ...uploaded.map((m, idx) => ({
             url: m.url,
-            alt: m.altText || form.title || 'Property gallery image',
-            caption: m.altText || '',
+            alt: '',
+            caption: '',
             isIllustrative: false,
             order: prev.length + idx,
           })),
         ]);
-        setSuccess(`Uploaded ${uploaded.length} gallery image(s). Remember to save changes.`);
+        setSuccess(
+          `Uploaded ${uploaded.length} ${options.sectionLabel} image(s). Remember to save changes.`
+        );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gallery image upload failed.');
+      setError(
+        err instanceof Error ? err.message : `${options.sectionLabel} upload failed.`
+      );
     } finally {
       previews.forEach((u) => URL.revokeObjectURL(u));
-      setPendingGalleryPreviews([]);
-      setUploadingGallery(false);
+      options.setPendingPreviews([]);
+      options.setUploading(false);
       e.target.value = '';
     }
   };
+
+  const handleMultiGalleryUpload = (e: React.ChangeEvent<HTMLInputElement>) =>
+    handleMultiPhotoSectionUpload(e, {
+      sectionLabel: 'gallery',
+      setter: setGallery,
+      setUploading: setUploadingGallery,
+      setPendingPreviews: setPendingGalleryPreviews,
+    });
+
+  const handleMultiDevelopmentUpload = (e: React.ChangeEvent<HTMLInputElement>) =>
+    handleMultiPhotoSectionUpload(e, {
+      sectionLabel: 'project development',
+      setter: setDevelopmentPhotos,
+      setUploading: setUploadingDevelopmentPhotos,
+      setPendingPreviews: setPendingDevelopmentPreviews,
+    });
 
   const handleBeforeAfterUpload = async (
     idx: number,
@@ -795,6 +853,15 @@ export function AdminPropertyFormPage() {
           isIllustrative: Boolean(g.isIllustrative),
           order: i,
         })),
+        developmentPhotos: developmentPhotos
+          .filter((g) => trimStr(g.url))
+          .map((g, i) => ({
+            url: trimStr(g.url),
+            alt: trimStr(g.alt),
+            caption: trimStr(g.caption),
+            isIllustrative: Boolean(g.isIllustrative),
+            order: i,
+          })),
         beforeAfterComparisons: cleanedBeforeAfter,
         amenityItems: cleanedAmenityItems,
         amenities: cleanedAmenityItems.map((item) => item.label),
@@ -1298,155 +1365,187 @@ export function AdminPropertyFormPage() {
               </label>
               <input
                 type="text"
-                placeholder="Caption shown on cover slide in Project Development gallery"
+                placeholder="Optional caption for Main Cover image"
                 value={form.heroImageCaption}
                 onChange={(e) => setForm((p) => ({ ...p, heroImageCaption: e.target.value }))}
                 className={inputCls}
               />
             </div>
             <p className="text-[11.5px] leading-relaxed text-[#55565A]">
-              This cover image appears at the top of the property page and as the first slide in Project Development &amp; View All Photos.
+              This cover image appears at the top of the property page, on property cards, and in View All Photos (kept separate from the Project Development carousel).
             </p>
           </div>
         </div>
 
-        {/* Gallery & Project Development Photos */}
-        <div className="pt-4 border-t border-[#E2E8EF] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="admin-ui-subheading text-[13px] text-[#1C2733]">
-                Project Development &amp; Property Photo Gallery ({gallery.length})
-              </h3>
-              <p className="text-[11px] text-[#55565A]">
-                Upload photos and captions displayed in the Project Development carousel and View All Photos gallery. Reorder or promote any photo to Main Cover.
-              </p>
+        {/* Shared Section Renderer: 1) Property Photo Gallery, 2) Project Development Photos */}
+        {[
+          {
+            key: 'gallery' as const,
+            title: `Property Photo Gallery (${gallery.length})`,
+            description:
+              'Upload photos and captions displayed in View All Photos and the property image lightbox. Use the up/down arrows to change photo positions.',
+            items: gallery,
+            setter: setGallery,
+            uploading: uploadingGallery,
+            pendingPreviews: pendingGalleryPreviews,
+            onUpload: handleMultiGalleryUpload,
+            pickerKind: 'gallery' as const,
+            emptyHint:
+              'No property gallery photos added yet. Upload multiple photos or pick from Media Library.',
+          },
+          {
+            key: 'development' as const,
+            title: `Project Development Photos (${developmentPhotos.length})`,
+            description:
+              'Separate photo section displayed exclusively in the Project Development carousel on the property page (distinct from Main Cover and Property Photo Gallery). Use the up/down arrows to change photo positions, or leave empty for default previews.',
+            items: developmentPhotos,
+            setter: setDevelopmentPhotos,
+            uploading: uploadingDevelopmentPhotos,
+            pendingPreviews: pendingDevelopmentPreviews,
+            onUpload: handleMultiDevelopmentUpload,
+            pickerKind: 'developmentPhotos' as const,
+            emptyHint:
+              'No custom Project Development photos uploaded yet. Upload photos here to show distinct site development visuals separately from Cover & View All Photos.',
+          },
+        ].map((section) => (
+          <div key={section.key} className="pt-4 border-t border-[#E2E8EF] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="admin-ui-subheading text-[13px] text-[#1C2733]">
+                  {section.title}
+                </h3>
+                <p className="text-[11px] text-[#55565A]">{section.description}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#12345A] hover:bg-[#0B2545] text-white text-[12px] font-semibold cursor-pointer rounded-xl transition-colors">
+                  {section.uploading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  <span>{section.uploading ? 'Uploading...' : 'Upload Multiple Photos'}</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    onChange={section.onUpload}
+                    disabled={section.uploading}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget({ kind: section.pickerKind })}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F7FB] border border-[#E4EAF1] hover:border-[#1677C8] text-[#12345A] text-[12px] font-semibold cursor-pointer rounded-xl transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add from Library
+                </button>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#12345A] hover:bg-[#0B2545] text-white text-[12px] font-semibold cursor-pointer rounded-xl transition-colors">
-                {uploadingGallery ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Upload className="w-3.5 h-3.5" />
-                )}
-                <span>{uploadingGallery ? 'Uploading...' : 'Upload Multiple Photos'}</span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp,image/avif"
-                  onChange={handleMultiGalleryUpload}
-                  disabled={uploadingGallery}
-                  className="hidden"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => setPickerTarget({ kind: 'gallery' })}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F7FB] border border-[#E4EAF1] hover:border-[#1677C8] text-[#12345A] text-[12px] font-semibold cursor-pointer rounded-xl transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add from Library
-              </button>
-            </div>
-          </div>
 
-          {pendingGalleryPreviews.length > 0 && (
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 p-3 bg-[#DDF5FA]/40 border border-[#176BA0]/25 rounded-md">
-              {pendingGalleryPreviews.map((src, idx) => (
-                <div key={src + idx} className="relative aspect-[16/10] overflow-hidden rounded border border-[#176BA0]/30">
-                  <img src={src} alt="Uploading preview" className="w-full h-full object-cover opacity-70" />
-                  <div className="absolute inset-0 flex items-center justify-center bg-[#173B70]/35">
-                    <Loader2 className="w-4 h-4 text-white animate-spin" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {gallery.length > 0 && (
-            <div className="space-y-2">
-              {gallery.map((g, i) => {
-                const isCover = g.url === form.heroImage;
-                return (
+            {section.pendingPreviews.length > 0 && (
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 p-3 bg-[#DDF5FA]/40 border border-[#176BA0]/25 rounded-md">
+                {section.pendingPreviews.map((src, idx) => (
                   <div
-                    key={g.url + i}
-                    className={`grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2.5 border ${
-                      isCover ? 'bg-[#DDF5FA]/35 border-[#176BA0]' : 'bg-[#F7F9FB] border-[#E2E8EF]'
-                    }`}
+                    key={src + idx}
+                    className="relative aspect-[16/10] overflow-hidden rounded border border-[#176BA0]/30"
+                  >
+                    <img
+                      src={src}
+                      alt="Uploading preview"
+                      className="w-full h-full object-cover opacity-70"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center bg-[#173B70]/35">
+                      <Loader2 className="w-4 h-4 text-white animate-spin" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {section.items.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#D3DCE6] bg-[#F8FAFC] p-4 text-center text-[12px] text-[#55565A]">
+                {section.emptyHint}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {section.items.map((g, i) => (
+                  <div
+                    key={`${g.url}-${i}`}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2.5 border bg-[#F7F9FB] border-[#E2E8EF]"
                   >
                     <div className="relative md:col-span-2 w-24 md:w-full h-14 overflow-hidden rounded">
                       <img src={g.url} alt={g.alt} className="w-full h-full object-cover" />
-                      {isCover && (
-                        <span className="absolute top-1 left-1 rounded bg-[#173B70] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
-                          Cover
-                        </span>
-                      )}
+                      <span className="absolute top-1 left-1 rounded bg-[#173B70]/85 px-1.5 py-0.5 text-[9px] font-bold tabular-nums text-white">
+                        #{i + 1}
+                      </span>
                     </div>
                     <input
                       type="text"
                       value={g.caption}
-                      placeholder="Caption"
+                      placeholder="Caption (optional)"
                       onChange={(e) => {
-                        const next = [...gallery];
+                        const next = [...section.items];
                         next[i] = { ...next[i], caption: e.target.value };
-                        setGallery(next);
+                        section.setter(next);
                       }}
                       className={`${inputCls} md:col-span-4`}
                     />
                     <input
                       type="text"
                       value={g.alt}
-                      placeholder="Alt text"
+                      placeholder="Alt text (optional)"
                       onChange={(e) => {
-                        const next = [...gallery];
+                        const next = [...section.items];
                         next[i] = { ...next[i], alt: e.target.value };
-                        setGallery(next);
+                        section.setter(next);
                       }}
                       className={`${inputCls} md:col-span-3`}
                     />
                     <div className="flex justify-end flex-wrap gap-1 md:col-span-3">
-                      {!isCover && (
-                        <button
-                          type="button"
-                          title="Set as Main Cover Image"
-                          onClick={() => setForm((p) => ({ ...p, heroImage: g.url }))}
-                          className="px-2 py-1.5 bg-white border border-[#176BA0]/40 text-[#173B70] text-[10px] font-semibold cursor-pointer hover:bg-[#DDF5FA]"
-                        >
-                          Set Cover
-                        </button>
-                      )}
                       <button
                         type="button"
                         title="Move Up"
+                        aria-label={`Move photo ${i + 1} up`}
                         disabled={i === 0}
-                        onClick={() => moveGallery(i, -1)}
-                        className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
+                        onClick={() => movePhotoListItem(section.setter, i, -1)}
+                        className="p-1.5 bg-white border border-[#E2E8EF] rounded hover:border-[#1677C8] cursor-pointer disabled:opacity-40"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         title="Move Down"
-                        disabled={i === gallery.length - 1}
-                        onClick={() => moveGallery(i, 1)}
-                        className="p-1.5 bg-white border border-[#E2E8EF] cursor-pointer disabled:opacity-40"
+                        aria-label={`Move photo ${i + 1} down`}
+                        disabled={i === section.items.length - 1}
+                        onClick={() => movePhotoListItem(section.setter, i, 1)}
+                        className="p-1.5 bg-white border border-[#E2E8EF] rounded hover:border-[#1677C8] cursor-pointer disabled:opacity-40"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         title="Delete Image"
-                        onClick={() => setGallery(gallery.filter((_, idx) => idx !== i))}
-                        className="p-1.5 bg-white border border-[#E2E8EF] text-red-700 cursor-pointer"
+                        aria-label={`Delete photo ${i + 1}`}
+                        onClick={() =>
+                          section.setter(
+                            section.items
+                              .filter((_, idx) => idx !== i)
+                              .map((row, ord) => ({ ...row, order: ord }))
+                          )
+                        }
+                        className="p-1.5 bg-white border border-[#E2E8EF] rounded hover:border-red-300 text-red-700 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
 
         {/* Before & After Transformation Two-Photo Pairs */}
         <div className="pt-5 border-t border-[#E2E8EF] space-y-4">
@@ -2508,10 +2607,13 @@ export function AdminPropertyFormPage() {
         open={Boolean(pickerTarget)}
         onClose={() => setPickerTarget(null)}
         multiple={
-          pickerTarget?.kind === 'gallery' || pickerTarget?.kind === 'locationHighlight'
+          pickerTarget?.kind === 'gallery' ||
+          pickerTarget?.kind === 'developmentPhotos' ||
+          pickerTarget?.kind === 'locationHighlight'
         }
         defaultCategory={
           pickerTarget?.kind === 'gallery' ||
+          pickerTarget?.kind === 'developmentPhotos' ||
           pickerTarget?.kind === 'locationHighlight' ||
           pickerTarget?.kind === 'before' ||
           pickerTarget?.kind === 'after' ||
@@ -2520,13 +2622,15 @@ export function AdminPropertyFormPage() {
             : 'property-cover'
         }
         onSelectMultiple={(items) => {
-          if (pickerTarget?.kind === 'gallery') {
-            setGallery((prev) => [
+          if (pickerTarget?.kind === 'gallery' || pickerTarget?.kind === 'developmentPhotos') {
+            const targetSetter =
+              pickerTarget.kind === 'developmentPhotos' ? setDevelopmentPhotos : setGallery;
+            targetSetter((prev) => [
               ...prev,
               ...items.map((media, idx) => ({
                 url: media.url,
-                alt: media.altText || form.title,
-                caption: media.altText || '',
+                alt: '',
+                caption: '',
                 isIllustrative: false,
                 order: prev.length + idx,
               })),
@@ -2549,13 +2653,18 @@ export function AdminPropertyFormPage() {
           if (!pickerTarget) return;
           if (pickerTarget.kind === 'hero') {
             setForm((p) => ({ ...p, heroImage: media.url }));
-          } else if (pickerTarget.kind === 'gallery') {
-            setGallery((prev) => [
+          } else if (
+            pickerTarget.kind === 'gallery' ||
+            pickerTarget.kind === 'developmentPhotos'
+          ) {
+            const targetSetter =
+              pickerTarget.kind === 'developmentPhotos' ? setDevelopmentPhotos : setGallery;
+            targetSetter((prev) => [
               ...prev,
               {
                 url: media.url,
-                alt: media.altText || form.title,
-                caption: media.altText || '',
+                alt: '',
+                caption: '',
                 isIllustrative: false,
                 order: prev.length,
               },

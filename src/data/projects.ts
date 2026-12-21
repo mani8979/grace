@@ -188,6 +188,12 @@ export interface PropertyProject {
     caption: string;
     isIllustrative: boolean;
   }[];
+  developmentPhotos?: {
+    src: string;
+    alt: string;
+    caption: string;
+    isIllustrative: boolean;
+  }[];
   beforeAfterComparisons?: BeforeAfterComparisonItem[];
   locationHighlightImages?: LocationHighlightImageItem[];
   plotInventoryNote: string;

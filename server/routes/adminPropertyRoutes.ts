@@ -358,10 +358,10 @@ function sanitizePropertyInput(
       dimensionsNote: String(lp.dimensionsNote || '').trim(),
     };
   }
-  if (Array.isArray(body.gallery)) {
-    out.gallery = body.gallery
+  const sanitizePhotoList = (items: unknown[]) =>
+    items
       .map((item, idx) => {
-        const g = item as Record<string, unknown>;
+        const g = (item || {}) as Record<string, unknown>;
         return {
           url: String(g.url || g.src || '').trim(),
           alt: String(g.alt || '').trim(),
@@ -371,6 +371,12 @@ function sanitizePropertyInput(
         };
       })
       .filter((g) => g.url);
+
+  if (Array.isArray(body.gallery)) {
+    out.gallery = sanitizePhotoList(body.gallery);
+  }
+  if (Array.isArray(body.developmentPhotos)) {
+    out.developmentPhotos = sanitizePhotoList(body.developmentPhotos);
   }
   if (Array.isArray(body.beforeAfterComparisons)) {
     const cleanedPairs = [];

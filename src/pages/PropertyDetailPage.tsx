@@ -497,28 +497,50 @@ export function PropertyDetailPage() {
   };
 
   const developmentShowcaseItems = (() => {
-    const items = allPropertyPhotos.map((photo) => ({
-      ...photo,
-      isCuratedStandard: false,
-    }));
-    const seenUrls = new Set(items.map((item) => item.src));
-    const seenBases = new Set(items.map((item) => getAssetBaseKey(item.src)));
-    if (items.length < 5) {
-      for (const fallback of SITE_DEVELOPMENT_FALLBACKS) {
-        if (items.length >= 5) break;
-        const baseKey = getAssetBaseKey(fallback.src);
-        if (seenUrls.has(fallback.src) || seenBases.has(baseKey)) continue;
-        seenUrls.add(fallback.src);
-        seenBases.add(baseKey);
-        items.push({
-          src: fallback.src,
-          alt: `${project.title} — ${fallback.alt}`,
-          caption: fallback.caption,
-          isCuratedStandard: true,
-        });
-      }
+    const coverSrc = (project.heroImage || '').trim();
+    const coverBase = coverSrc ? getAssetBaseKey(coverSrc) : '';
+    const isCoverAsset = (src: string) => {
+      const clean = (src || '').trim();
+      if (!clean) return true;
+      if (coverSrc && clean === coverSrc) return true;
+      return Boolean(coverBase) && getAssetBaseKey(clean) === coverBase;
+    };
+
+    const customDev = (project.developmentPhotos || [])
+      .filter((photo) => Boolean(photo.src) && !isCoverAsset(photo.src))
+      .map((photo) => ({
+        src: photo.src,
+        alt: photo.alt || project.title,
+        caption: cleanPublicCaption(photo.caption),
+        isCuratedStandard: false,
+      }));
+
+    if (customDev.length > 0) {
+      return customDev;
     }
-    return items;
+
+    const fallbackItems: Array<{
+      src: string;
+      alt: string;
+      caption: string;
+      isCuratedStandard: boolean;
+    }> = [];
+    const seenUrls = new Set<string>();
+    const seenBases = new Set<string>();
+    for (const fallback of SITE_DEVELOPMENT_FALLBACKS) {
+      if (isCoverAsset(fallback.src)) continue;
+      const baseKey = getAssetBaseKey(fallback.src);
+      if (seenUrls.has(fallback.src) || seenBases.has(baseKey)) continue;
+      seenUrls.add(fallback.src);
+      seenBases.add(baseKey);
+      fallbackItems.push({
+        src: fallback.src,
+        alt: `${project.title} — ${fallback.alt}`,
+        caption: fallback.caption,
+        isCuratedStandard: true,
+      });
+    }
+    return fallbackItems;
   })();
 
   const developmentLightboxImages: LightboxImage[] = developmentShowcaseItems.map((item) => ({
@@ -775,7 +797,7 @@ export function PropertyDetailPage() {
   return (
     <div className="bg-white text-[#202A35]">
       {/* Breadcrumb, Title, Main Cover Image & Action Toolbar */}
-      <section className="bg-white border-b border-[#E2E8EF] py-5 sm:py-10">
+      <section className="bg-white border-b border-[#E2E8EF] py-5 sm:py-7">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2.5 pr-14 sm:pr-0 sm:gap-4">
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] text-[#55565A]">
@@ -832,7 +854,7 @@ export function PropertyDetailPage() {
           </div>
 
           {/* Hero Cover Photograph */}
-          <figure className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-[#F5F7FA] shadow-[0_14px_40px_-24px_rgba(23,59,112,0.35)]">
+          <figure className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-[0_14px_40px_-24px_rgba(23,59,112,0.35)]">
             <div
               onClick={() => openLightbox(0)}
               role="button"
@@ -844,18 +866,25 @@ export function PropertyDetailPage() {
                 }
               }}
               aria-label={`Open full-screen photo view for ${project.title}`}
-              className="group relative aspect-[16/9] max-h-[480px] xl:max-h-[540px] w-full overflow-hidden cursor-pointer bg-[#F4F7FB] flex items-center justify-center"
+              className="group relative w-full overflow-hidden cursor-pointer bg-[#E8EEF5] flex items-center justify-center"
             >
               <ResponsivePicture
                 src={project.heroImage}
+                alt=""
+                aria-hidden="true"
+                sizes="(max-width: 1280px) 100vw, 1216px"
+                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl"
+              />
+              <ResponsivePicture
+                src={project.heroImage}
                 alt={project.title}
-                sizes="(max-width: 1280px) 100vw, 1280px"
+                sizes="(max-width: 1280px) 100vw, 1216px"
                 fetchPriority="high"
                 decoding="sync"
-                className="w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+                className="relative z-10 block w-full h-auto max-h-[820px] object-contain mx-auto transition-transform duration-700 ease-out group-hover:scale-[1.015]"
               />
               {allPropertyPhotos.length > 1 && (
-                <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-[#173B70]/85 px-3.5 py-1.5 font-heading text-[12px] font-semibold tabular-nums text-white backdrop-blur-sm shadow-md">
+                <span className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#173B70]/85 px-3.5 py-1.5 font-heading text-[12px] font-semibold tabular-nums text-white backdrop-blur-sm shadow-md">
                   <Images className="w-3.5 h-3.5 text-[#DDF5FA]" />
                   <span>1 / {allPropertyPhotos.length}</span>
                 </span>
@@ -1596,14 +1625,14 @@ export function PropertyDetailPage() {
               </div>
 
               <div className="ml-auto flex items-center gap-3">
-                {allPropertyPhotos.length > 0 && (
+                {developmentShowcaseItems.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => openLightbox(0)}
+                    onClick={() => openLightbox(0, developmentLightboxImages)}
                     className="inline-flex items-center gap-2 rounded-full border border-[#176BA0]/35 bg-white hover:bg-[#173B70] hover:text-white px-4 py-2 font-heading text-[12.5px] font-semibold text-[#173B70] shadow-xs transition-colors cursor-pointer"
                   >
                     <Images className="w-3.5 h-3.5" />
-                    <span>View Project Gallery ({allPropertyPhotos.length})</span>
+                    <span>View Development Gallery ({developmentShowcaseItems.length})</span>
                   </button>
                 )}
               </div>

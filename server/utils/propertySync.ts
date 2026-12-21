@@ -330,6 +330,15 @@ export function serializePublicProperty(
         caption: g.caption || '',
         isIllustrative: Boolean(g.isIllustrative),
       })),
+    developmentPhotos: (p.developmentPhotos || [])
+      .slice()
+      .sort((a, b) => (a.order || 0) - (b.order || 0))
+      .map((g) => ({
+        src: g.url,
+        alt: g.alt || p.title,
+        caption: g.caption || '',
+        isIllustrative: Boolean(g.isIllustrative),
+      })),
     beforeAfterComparisons: (p.beforeAfterComparisons || [])
       .filter((item) => Boolean(item?.beforeImageUrl && item?.afterImageUrl))
       .slice()

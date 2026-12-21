@@ -605,17 +605,26 @@ export function PropertyPortfolioGallery({
               <div
                 className={`gallery-deck-photo absolute overflow-hidden ${
                   isCenter
-                    ? 'inset-x-3 bottom-3 top-[44%] rounded-xl bg-[#F4F7FB] lg:top-[42%]'
+                    ? 'inset-x-3 bottom-3 top-[44%] rounded-xl bg-[#E8EEF5] lg:top-[42%]'
                     : 'inset-0 rounded-2xl bg-[#E8EDF2]'
                 }`}
               >
+                {isCenter && (
+                  <ResponsivePicture
+                    src={slot.heroSrc}
+                    alt=""
+                    aria-hidden="true"
+                    sizes="(max-width: 1024px) 60vw, 520px"
+                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-xl"
+                  />
+                )}
                 <ResponsivePicture
                   src={slot.heroSrc}
                   alt={prop.title}
                   sizes="(max-width: 1024px) 60vw, 520px"
                   loading={isCenter ? 'eager' : 'lazy'}
                   fetchPriority={isCenter ? 'high' : 'auto'}
-                  className={`h-full w-full ${isCenter ? 'object-contain' : 'object-cover'} transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none ${
+                  className={`relative z-10 h-full w-full ${isCenter ? 'object-contain' : 'object-cover'} transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none ${
                     hasOffer ? 'brightness-[1.06] contrast-[1.03] saturate-[1.05]' : ''
                   }`}
                 />
@@ -845,14 +854,21 @@ export function PropertyPortfolioGallery({
                       : 'border border-[#E2E8EF] shadow-sm opacity-90'
                 }`}
               >
-                <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#F4F7FB]">
+                <div className="relative aspect-[16/9] shrink-0 overflow-hidden bg-[#E8EEF5] flex items-center justify-center">
+                  <ResponsivePicture
+                    src={prop.heroImage}
+                    alt=""
+                    aria-hidden="true"
+                    sizes="(max-width: 640px) 84vw, 330px"
+                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-md"
+                  />
                   <ResponsivePicture
                     src={prop.heroImage}
                     alt={prop.title}
                     sizes="(max-width: 640px) 84vw, 330px"
                     loading={idx === 0 ? 'eager' : 'lazy'}
                     fetchPriority={idx === 0 ? 'high' : 'auto'}
-                    className={`h-full w-full object-contain ${
+                    className={`relative z-10 h-full w-full object-contain ${
                       hasOffer ? 'brightness-[1.06] contrast-[1.03] saturate-[1.05]' : ''
                     }`}
                   />

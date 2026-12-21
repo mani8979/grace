@@ -102,6 +102,7 @@ export interface IProperty extends Document {
     dimensionsNote: string;
   };
   gallery: IPropertyGalleryItem[];
+  developmentPhotos: IPropertyGalleryItem[];
   beforeAfterComparisons: IPropertyBeforeAfterItem[];
   amenities: string[];
   amenityItems?: { label: string; icon: string; imageUrl?: string }[];
@@ -261,6 +262,15 @@ const PropertySchema = new Schema<IProperty>(
       },
     },
     gallery: [
+      {
+        url: { type: String, required: true, trim: true },
+        alt: { type: String, trim: true, default: '' },
+        caption: { type: String, trim: true, default: '' },
+        isIllustrative: { type: Boolean, default: false },
+        order: { type: Number, default: 0 },
+      },
+    ],
+    developmentPhotos: [
       {
         url: { type: String, required: true, trim: true },
         alt: { type: String, trim: true, default: '' },
