@@ -18,6 +18,7 @@ import {
   Download,
   RotateCcw,
   Palette,
+  Save,
 } from 'lucide-react';
 import { apiRequest } from '../../admin/adminApi';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
@@ -203,8 +204,8 @@ export function AdminPlotsPage() {
   anchorScaleRef.current = anchorScale;
   const [debugOverlay, setDebugOverlay] = useState(false);
   const [statusColors, setStatusColors] = useState<Record<string, string>>({});
+  const [savedStatusColors, setSavedStatusColors] = useState<Record<string, string>>({});
   const [savingColors, setSavingColors] = useState(false);
-  const colorSaveTimerRef = useRef<number | null>(null);
   const quickStatusInFlightRef = useRef<Set<string>>(new Set());
   const quickStatusPendingRef = useRef<
     Map<string, { status: PlotAvailability; confirmTransition: boolean }>
@@ -283,7 +284,9 @@ export function AdminPlotsPage() {
       setPlots(sortedPlots);
       setTotal(plotsRes.total || 0);
       setParentProperty(propRes.property || null);
-      setStatusColors(propRes.property?.ventureGeo?.statusColors || {});
+      const loadedColors = propRes.property?.ventureGeo?.statusColors || {};
+      setStatusColors(loadedColors);
+      setSavedStatusColors(loadedColors);
       setSelectedIds([]);
 
       const anchorSrc = propRes.property?.ventureGeo?.anchor;
@@ -326,15 +329,11 @@ export function AdminPlotsPage() {
     }
   }, [parentProperty?.ventureGeo?.anchor]);
 
-  useEffect(() => {
-    return () => {
-      if (colorSaveTimerRef.current) {
-        window.clearTimeout(colorSaveTimerRef.current);
-      }
-    };
-  }, []);
-
   const resolvedStatusColors = useMemo(() => resolveStatusColorMap(statusColors), [statusColors]);
+  const colorsDirty = useMemo(
+    () => EDITABLE_PLOT_STATUS_KEYS.some((k) => (statusColors[k] || '') !== (savedStatusColors[k] || '')),
+    [statusColors, savedStatusColors]
+  );
 
   const currentAnchor: GeoAnchor = useMemo(() => {
     const a = parentProperty?.ventureGeo?.anchor;
@@ -786,9 +785,10 @@ export function AdminPlotsPage() {
 
   const liveCalibration: VentureCalibration | null = parentProperty?.ventureGeo?.calibration || null;
 
-  const persistStatusColors = async (nextColors: Record<string, string>) => {
+  const persistStatusColors = async (nextColors: Record<string, string>, successMessage?: string) => {
     if (!propertyId) return;
     setSavingColors(true);
+    setFeedback(null);
     try {
       const res = await apiRequest<{ statusColors?: Record<string, string>; message: string }>(
         `/api/admin/properties/${propertyId}/status-colors`,
@@ -797,9 +797,10 @@ export function AdminPlotsPage() {
           body: JSON.stringify({ statusColors: nextColors }),
         }
       );
-      if (res.statusColors) {
-        setStatusColors(res.statusColors);
-      }
+      const persisted = res.statusColors || nextColors;
+      setStatusColors(persisted);
+      setSavedStatusColors(persisted);
+      setFeedback({ type: 'ok', text: successMessage || res.message });
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -813,23 +814,16 @@ export function AdminPlotsPage() {
   const handleStatusColorChange = (key: PlotStatusKey, rawHex: string) => {
     const clean = normalizeHexColor(rawHex);
     if (!clean) return;
-    const next = { ...statusColors, [key]: clean };
-    setStatusColors(next);
-    if (colorSaveTimerRef.current) {
-      window.clearTimeout(colorSaveTimerRef.current);
-    }
-    colorSaveTimerRef.current = window.setTimeout(() => {
-      void persistStatusColors(next);
-    }, 180);
+    setStatusColors((prev) => ({ ...prev, [key]: clean }));
+  };
+
+  const handleSaveStatusColors = async () => {
+    await persistStatusColors(statusColors);
   };
 
   const handleResetStatusColors = async () => {
-    if (colorSaveTimerRef.current) {
-      window.clearTimeout(colorSaveTimerRef.current);
-    }
     setStatusColors({});
-    await persistStatusColors({});
-    setFeedback({ type: 'ok', text: 'Reset plot map status colors to defaults.' });
+    await persistStatusColors({}, 'Reset plot map status colors to defaults.');
   };
 
   const handleAutoPlaceGridPolygons = async () => {
@@ -1575,12 +1569,29 @@ export function AdminPlotsPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            {savingColors && (
-              <span className="text-[11px] text-[#708198] inline-flex items-center gap-1">
-                <Loader2 className="w-3 h-3 animate-spin" />
-                Saving...
+            {colorsDirty && !savingColors && (
+              <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                Unsaved
               </span>
             )}
+            <button
+              type="button"
+              data-testid="save-status-colors-btn"
+              disabled={savingColors || !parentProperty}
+              onClick={handleSaveStatusColors}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11.5px] font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
+                colorsDirty
+                  ? 'bg-[#1677C8] hover:bg-[#125FA3] text-white shadow-xs'
+                  : 'bg-[#12345A] hover:bg-[#0B2545] text-white'
+              }`}
+            >
+              {savingColors ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              <span>{savingColors ? 'Saving...' : 'Save Colors'}</span>
+            </button>
             <button
               type="button"
               data-testid="reset-status-colors-btn"
