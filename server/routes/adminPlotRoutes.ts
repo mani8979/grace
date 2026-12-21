@@ -276,13 +276,21 @@ router.put(
   '/:id',
   validateObjectId('id'),
   asyncHandler(async (req: AuthenticatedRequest, res) => {
-    const plot = await Plot.findById(req.params.id);
+    const body = (req.body || {}) as Record<string, unknown>;
+    const hasGeometryUpdate =
+      Number(body.deltaEastM || 0) !== 0 ||
+      Number(body.deltaNorthM || 0) !== 0 ||
+      Array.isArray(body.polygons);
+    const plotQuery = Plot.findById(req.params.id);
+    if (!hasGeometryUpdate) {
+      plotQuery.select('-polygons -rawCoordinates -render3D -bounds -anchorCentroid');
+    }
+    const plot = await plotQuery;
     if (!plot) {
       res.status(404).json({ error: 'Plot not found.' });
       return;
     }
 
-    const body = (req.body || {}) as Record<string, unknown>;
     const nextNumber =
       body.plotNumber !== undefined ? String(body.plotNumber).trim() : plot.plotNumber;
     if (!nextNumber) {
@@ -451,18 +459,39 @@ router.put(
     if (body.notes !== undefined) plot.notes = String(body.notes).trim();
 
     await plot.save();
-    await recomputePropertyPlotStats(plot.propertyId, { skipBounds: !geometryChanged });
+    const [plotStats] = await Promise.all([
+      recomputePropertyPlotStats(plot.propertyId, { skipBounds: !geometryChanged }),
+      recordActivity({
+        admin: req.admin,
+        action: 'UPDATE',
+        collectionName: 'Plots',
+        recordId: plot._id,
+        recordLabel: plot.plotNumber,
+        summary: `Updated plot ${plot.plotNumber} (${plot.availabilityStatus})`,
+      }),
+    ]);
 
-    await recordActivity({
-      admin: req.admin,
-      action: 'UPDATE',
-      collectionName: 'Plots',
-      recordId: plot._id,
-      recordLabel: plot.plotNumber,
-      summary: `Updated plot ${plot.plotNumber} (${plot.availabilityStatus})`,
-    });
+    const responsePlot = hasGeometryUpdate
+      ? plot
+      : {
+          _id: plot._id,
+          plotNumber: plot.plotNumber,
+          plotSize: plot.plotSize,
+          unit: plot.unit,
+          facing: plot.facing,
+          dimensions: plot.dimensions,
+          roadWidthFt: plot.roadWidthFt,
+          price: plot.price,
+          priceDisplay: plot.priceDisplay,
+          pricePublic: plot.pricePublic,
+          availabilityStatus: plot.availabilityStatus,
+          customColor: plot.customColor || '',
+          offerTag: plot.offerTag || '',
+          offerDetails: plot.offerDetails || '',
+          description: plot.description || '',
+        };
 
-    res.json({ plot, message: `Plot ${plot.plotNumber} updated.` });
+    res.json({ plot: responsePlot, plotStats, message: `Plot ${plot.plotNumber} updated.` });
   })
 );
 

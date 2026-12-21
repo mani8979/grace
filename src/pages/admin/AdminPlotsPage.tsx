@@ -205,6 +205,12 @@ export function AdminPlotsPage() {
   const [statusColors, setStatusColors] = useState<Record<string, string>>({});
   const [savingColors, setSavingColors] = useState(false);
   const colorSaveTimerRef = useRef<number | null>(null);
+  const quickStatusInFlightRef = useRef<Set<string>>(new Set());
+  const quickStatusPendingRef = useRef<
+    Map<string, { status: PlotAvailability; confirmTransition: boolean }>
+  >(new Map());
+  const quickStatusSeqRef = useRef<Map<string, number>>(new Map());
+  const committedStatusRef = useRef<Map<string, PlotAvailability>>(new Map());
   const [savingAnchor, setSavingAnchor] = useState(false);
   const [anchorFocusSeq, setAnchorFocusSeq] = useState(0);
   const anchorSaveSeqRef = useRef(0);
@@ -271,6 +277,9 @@ export function AdminPlotsPage() {
           sensitivity: 'base',
         })
       );
+      for (const row of sortedPlots) {
+        committedStatusRef.current.set(row._id, row.availabilityStatus);
+      }
       setPlots(sortedPlots);
       setTotal(plotsRes.total || 0);
       setParentProperty(propRes.property || null);
@@ -895,30 +904,85 @@ export function AdminPlotsPage() {
     nextStatus: PlotAvailability,
     confirmTransition: boolean
   ) => {
+    const plotId = row._id;
     setFeedback(null);
-    const prevStatus = row.availabilityStatus;
+
+    if (!committedStatusRef.current.has(plotId)) {
+      committedStatusRef.current.set(plotId, row.availabilityStatus);
+    }
+
+    const nextSeq = (quickStatusSeqRef.current.get(plotId) || 0) + 1;
+    quickStatusSeqRef.current.set(plotId, nextSeq);
+
     setPlots((prev) =>
-      prev.map((p) => (p._id === row._id ? { ...p, availabilityStatus: nextStatus } : p))
+      prev.map((p) => (p._id === plotId ? { ...p, availabilityStatus: nextStatus } : p))
     );
+
+    if (quickStatusInFlightRef.current.has(plotId)) {
+      quickStatusPendingRef.current.set(plotId, { status: nextStatus, confirmTransition });
+      return;
+    }
+
+    quickStatusInFlightRef.current.add(plotId);
+    let targetStatus = nextStatus;
+    let targetConfirm = confirmTransition;
+
     try {
-      const res = await apiRequest<{ message: string; plot?: Partial<PlotRow> }>(`/api/admin/plots/${row._id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ availabilityStatus: nextStatus, confirmTransition }),
-      });
-      if (res.plot) {
-        setPlots((prev) =>
-          prev.map((p) => (p._id === row._id ? { ...p, ...res.plot } : p))
+      while (true) {
+        const currentSeq = quickStatusSeqRef.current.get(plotId) || 0;
+        const res = await apiRequest<{
+          message: string;
+          plot?: Partial<PlotRow>;
+          plotStats?: ParentPropertyInfo['plotStats'];
+        }>(
+          `/api/admin/plots/${plotId}`,
+          {
+            method: 'PUT',
+            body: JSON.stringify({
+              availabilityStatus: targetStatus,
+              confirmTransition: targetConfirm,
+            }),
+          }
         );
+
+        committedStatusRef.current.set(
+          plotId,
+          (res.plot?.availabilityStatus as PlotAvailability) || targetStatus
+        );
+
+        const queued = quickStatusPendingRef.current.get(plotId);
+        if (queued) {
+          quickStatusPendingRef.current.delete(plotId);
+          targetStatus = queued.status;
+          targetConfirm = targetConfirm || queued.confirmTransition;
+          continue;
+        }
+
+        if ((quickStatusSeqRef.current.get(plotId) || 0) === currentSeq) {
+          if (res.plot) {
+            setPlots((prev) =>
+              prev.map((p) => (p._id === plotId ? { ...p, ...res.plot } : p))
+            );
+          }
+          if (res.plotStats) {
+            setParentProperty((prev) => (prev ? { ...prev, plotStats: res.plotStats } : prev));
+          }
+        }
+        setFeedback({ type: 'ok', text: res.message });
+        break;
       }
-      setFeedback({ type: 'ok', text: res.message });
     } catch (err) {
+      quickStatusPendingRef.current.delete(plotId);
+      const fallbackStatus = committedStatusRef.current.get(plotId) || row.availabilityStatus;
       setPlots((prev) =>
-        prev.map((p) => (p._id === row._id ? { ...p, availabilityStatus: prevStatus } : p))
+        prev.map((p) => (p._id === plotId ? { ...p, availabilityStatus: fallbackStatus } : p))
       );
       setFeedback({
         type: 'err',
         text: err instanceof Error ? err.message : 'Unable to update plot status.',
       });
+    } finally {
+      quickStatusInFlightRef.current.delete(plotId);
     }
   };
 
@@ -978,11 +1042,19 @@ export function AdminPlotsPage() {
         confirmTransition: confirmSoldRevert,
       };
       if (editingPlot) {
-        const res = await apiRequest<{ message: string; plot?: Partial<PlotRow> }>(`/api/admin/plots/${editingPlot._id}`, {
+        const res = await apiRequest<{
+          message: string;
+          plot?: Partial<PlotRow>;
+          plotStats?: ParentPropertyInfo['plotStats'];
+        }>(`/api/admin/plots/${editingPlot._id}`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         });
         if (res.plot) {
+          committedStatusRef.current.set(
+            editingPlot._id,
+            (res.plot.availabilityStatus as PlotAvailability) || payload.availabilityStatus
+          );
           setPlots((prev) =>
             prev
               .map((p) => (p._id === editingPlot._id ? { ...p, ...res.plot } : p))
@@ -996,6 +1068,9 @@ export function AdminPlotsPage() {
           );
         } else {
           await loadData();
+        }
+        if (res.plotStats) {
+          setParentProperty((prev) => (prev ? { ...prev, plotStats: res.plotStats } : prev));
         }
         setFeedback({ type: 'ok', text: res.message });
       } else {
@@ -1859,12 +1934,12 @@ export function AdminPlotsPage() {
                               : `${statusMeta.badgeBg} ${statusMeta.badgeText} ${statusMeta.badgeBorder}`
                           }`}
                         >
-                          <option value="Available">Available</option>
-                          <option value="Booked">Booked</option>
-                          <option value="Reserved">Reserved</option>
-                          <option value="Sold">Sold</option>
-                          <option value="Registered">Registered</option>
-                          <option value="Blocked">Blocked</option>
+                          <option value="Available" className="bg-white text-[#172B42]">Available</option>
+                          <option value="Booked" className="bg-white text-[#172B42]">Booked</option>
+                          <option value="Reserved" className="bg-white text-[#172B42]">Reserved</option>
+                          <option value="Sold" className="bg-white text-[#172B42]">Sold</option>
+                          <option value="Registered" className="bg-white text-[#172B42]">Registered</option>
+                          <option value="Blocked" className="bg-white text-[#172B42]">Blocked</option>
                         </select>
                       </td>
                       <td className="py-3 px-3 text-[#172B42] font-medium">

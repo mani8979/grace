@@ -52,13 +52,46 @@ export async function recomputePropertyPlotStats(
     blockedCount: plots.filter((p) => p.availabilityStatus === 'Blocked').length,
   };
 
+  if (skipBounds) {
+    const propHeader = await Property.findById(pid).select('availabilityStatus').lean();
+    if (!propHeader) return stats;
+
+    let nextAvailability = propHeader.availabilityStatus;
+    if (stats.totalCount > 0) {
+      const unavailableCount = stats.soldCount + stats.registeredCount;
+      if (unavailableCount === stats.totalCount) {
+        nextAvailability = 'Sold Out';
+      } else if (stats.availableCount === 0 && propHeader.availabilityStatus !== 'Unavailable') {
+        nextAvailability = 'Sold Out';
+      } else if (
+        stats.availableCount > 0 &&
+        stats.availableCount / stats.totalCount <= 0.25 &&
+        propHeader.availabilityStatus !== 'Unavailable'
+      ) {
+        nextAvailability = 'Limited Availability';
+      } else if (
+        stats.availableCount > 0 &&
+        (propHeader.availabilityStatus === 'Sold Out' ||
+          propHeader.availabilityStatus === 'Limited Availability')
+      ) {
+        nextAvailability = 'Available';
+      }
+    }
+
+    await Property.updateOne(
+      { _id: pid },
+      { $set: { plotStats: stats, availabilityStatus: nextAvailability } }
+    );
+    return stats;
+  }
+
   const prop = await Property.findById(pid);
   if (!prop) return stats;
 
   prop.plotStats = stats;
 
   // Keep ventureGeo bounds in sync when plot geometry changes
-  if (!skipBounds && plots.some((p) => Array.isArray(p.polygons) && (p.polygons as unknown[]).length > 0)) {
+  if (plots.some((p) => Array.isArray(p.polygons) && (p.polygons as unknown[]).length > 0)) {
     const outerRings = plots.flatMap((p) =>
       Array.isArray(p.polygons)
         ? (p.polygons as number[][][][]).map((poly) => poly[0]).filter(Boolean)
