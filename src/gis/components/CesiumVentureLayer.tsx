@@ -50,7 +50,7 @@ function preloadMasterplanGlbAssets() {
  * Pumps Cesium requestRender() until async Entity polygon/ground workers mark
  * `dataSourceDisplay.ready === true` after actual rendered frames (plus two settling frames).
  */
-function startCesiumEntityRenderPump(viewer: Viewer, maxMs = 5000): () => void {
+function startCesiumEntityRenderPump(viewer: Viewer, maxMs = 8000): () => void {
   let cancelled = false;
   let timerId: number | undefined;
   let framesRendered = 0;
@@ -464,8 +464,8 @@ export default function CesiumVentureLayer({
 
     const mobilePerf = isCoarseOrMobileViewport();
     const enu = buildEnuFrame(groundBaseElev, anchor);
-    const distPlots = new DistanceDisplayCondition(0, mobilePerf ? 3600 : 4800);
-    const distLabels = new DistanceDisplayCondition(0, mobilePerf ? 720 : 850);
+    const distPlots = new DistanceDisplayCondition(0, mobilePerf ? 3800 : 4800);
+    const distLabels = new DistanceDisplayCondition(0, mobilePerf ? 960 : 1050);
 
     for (const plot of plots) {
       const outer = plot.polygons?.[0]?.[0];

@@ -381,6 +381,9 @@ export function HomeEarthViewport({
 
     let cancelled = false;
     plotsDoneRef.current = false;
+    setLiveGisPayload(null);
+    plotsMapRef.current = new Map();
+    onPlotsLoaded([]);
     onPlotsLoadingChange(true);
     fetchPropertyGisLayout(selectedLocation.slug)
       .then((payload) => {
@@ -407,11 +410,16 @@ export function HomeEarthViewport({
     };
   }, [selectedLocation?.slug, onPlotsLoaded, onPlotsLoadingChange, clearLocLoaderTimers, maybeCompleteLocationLoader]);
 
+  const matchedGisPayload =
+    liveGisPayload && selectedLocation?.slug && liveGisPayload.slug === selectedLocation.slug
+      ? liveGisPayload
+      : null;
+
   const activePropertyAnchor: GeoAnchor | null = useMemo(() => {
     if (!selectedLocation) return null;
-    if (liveGisPayload?.ventureGeo?.anchor || selectedLocation.project?.ventureGeo?.anchor) {
+    if (matchedGisPayload?.ventureGeo?.anchor || selectedLocation.project?.ventureGeo?.anchor) {
       return resolveVentureAnchor(
-        liveGisPayload?.ventureGeo || selectedLocation.project?.ventureGeo,
+        matchedGisPayload?.ventureGeo || selectedLocation.project?.ventureGeo,
         selectedLocation.project?.mapIntegration,
         selectedLocation.ventureTitle
       );
@@ -423,7 +431,7 @@ export function HomeEarthViewport({
       label: selectedLocation.ventureTitle,
       isVisualizationAnchor: !selectedLocation.isVerifiedCoord,
     };
-  }, [selectedLocation, liveGisPayload]);
+  }, [selectedLocation, matchedGisPayload]);
 
   const [normalizerMod, setNormalizerMod] = useState<
     typeof import('../../gis/utils/geojsonNormalizer') | null
@@ -441,8 +449,8 @@ export function HomeEarthViewport({
   }, [selectedLocation, normalizerMod]);
 
   const ventureRoads = useMemo<VentureRoad[]>(() => {
-    if (!normalizerMod) return [];
-    const rawRoads = (liveGisPayload?.ventureGeo?.roads || []) as VentureRoad[];
+    if (!normalizerMod || !matchedGisPayload) return [];
+    const rawRoads = (matchedGisPayload.ventureGeo?.roads || []) as VentureRoad[];
     return rawRoads.map((r) => ({
       ...r,
       bounds:
@@ -453,11 +461,11 @@ export function HomeEarthViewport({
             .filter(Boolean) as number[][][]
         ),
     }));
-  }, [liveGisPayload, normalizerMod]);
+  }, [matchedGisPayload, normalizerMod]);
 
   const ventureParks = useMemo<VenturePark[]>(() => {
-    if (!normalizerMod) return [];
-    const rawParks = (liveGisPayload?.ventureGeo?.parks || []) as VenturePark[];
+    if (!normalizerMod || !matchedGisPayload) return [];
+    const rawParks = (matchedGisPayload.ventureGeo?.parks || []) as VenturePark[];
     return rawParks.map((p) => ({
       ...p,
       bounds:
@@ -468,18 +476,18 @@ export function HomeEarthViewport({
             .filter(Boolean) as number[][][]
         ),
     }));
-  }, [liveGisPayload, normalizerMod]);
+  }, [matchedGisPayload, normalizerMod]);
 
   const venturePlots = useMemo<GisPlot[]>(() => {
-    if (!selectedLocation || !activePropertyAnchor || !normalizerMod) return [];
-    const raw = mapPublicPlotRecordsToGis(liveGisPayload?.plots || []);
+    if (!selectedLocation || !activePropertyAnchor || !normalizerMod || !matchedGisPayload) return [];
+    const raw = mapPublicPlotRecordsToGis(matchedGisPayload.plots || []);
     if (!raw.length) return [];
     const enu = buildEnuFrame(0, activePropertyAnchor);
     return raw.map((p) => normalizerMod.reanchorPlotGeometry(p, activePropertyAnchor, enu));
-  }, [liveGisPayload, activePropertyAnchor, selectedLocation, normalizerMod]);
+  }, [matchedGisPayload, activePropertyAnchor, selectedLocation, normalizerMod]);
 
   const ventureBounds: LocalBounds | null =
-    (liveGisPayload?.ventureGeo?.ventureBounds as LocalBounds | null) || null;
+    (matchedGisPayload?.ventureGeo?.ventureBounds as LocalBounds | null) || null;
 
   const ventureLayoutObjects = useMemo(() => {
     if (!venturePlots.length || !normalizerMod) return null;
@@ -487,10 +495,10 @@ export function HomeEarthViewport({
       plots: venturePlots,
       roads: ventureRoads,
       parks: ventureParks,
-      amenities: (liveGisPayload?.ventureGeo?.amenities || []) as any[],
+      amenities: (matchedGisPayload?.ventureGeo?.amenities || []) as any[],
       ventureBounds,
     });
-  }, [venturePlots, ventureRoads, ventureParks, liveGisPayload, ventureBounds, normalizerMod]);
+  }, [venturePlots, ventureRoads, ventureParks, matchedGisPayload, ventureBounds, normalizerMod]);
 
   useEffect(() => {
     const map = new Map<string, GisPlot>();
@@ -1097,10 +1105,32 @@ export function HomeEarthViewport({
         maybeCompleteLocationLoader();
       };
 
+      const pinGeo =
+        liveGisPayload?.slug === selectedLocation.slug
+          ? liveGisPayload.ventureGeo
+          : selectedLocation.project?.ventureGeo;
+      const pinAnchor: GeoAnchor = pinGeo?.anchor
+        ? resolveVentureAnchor(
+            pinGeo,
+            selectedLocation.project?.mapIntegration,
+            selectedLocation.ventureTitle
+          )
+        : {
+            lng: selectedLocation.longitude,
+            lat: selectedLocation.latitude,
+            bearingDeg: selectedLocation.bearingDeg,
+            label: selectedLocation.ventureTitle,
+            isVisualizationAnchor: !selectedLocation.isVerifiedCoord,
+          };
+      const pinBounds =
+        liveGisPayload?.slug === selectedLocation.slug
+          ? (liveGisPayload.ventureGeo?.ventureBounds as LocalBounds | null) || null
+          : null;
+
       const fit = computeVentureFitCamera(
         selectedLocation,
-        activePropertyAnchor,
-        ventureBounds,
+        pinAnchor,
+        pinBounds,
         containerRef.current,
         mapMode
       );
@@ -1108,8 +1138,8 @@ export function HomeEarthViewport({
       if (mapMode === '2d') {
         viewer.camera.flyTo({
           destination: Cesium.Cartesian3.fromDegrees(
-            selectedLocation.longitude,
-            selectedLocation.latitude,
+            pinAnchor.lng,
+            pinAnchor.lat,
             fit.range
           ),
           orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
@@ -1162,10 +1192,11 @@ export function HomeEarthViewport({
     }
   }, [selectedLocation, mapMode, reducedMotion]);
 
-  // Re-frame camera precisely once ventureBounds finish loading for wide ventures (e.g. SRINIVASAM-1 / KNR)
+  // Re-frame camera precisely once the active slug's ventureBounds finish loading
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer || viewer.isDestroyed() || !selectedLocation || !ventureBounds) return;
+    if (matchedGisPayload?.slug !== selectedLocation.slug) return;
     if (selectedPlotRef.current || userMovedAfterSelectRef.current) return;
     if (fittedBoundsSlugRef.current === selectedLocation.slug) return;
     fittedBoundsSlugRef.current = selectedLocation.slug;
@@ -1177,15 +1208,22 @@ export function HomeEarthViewport({
       containerRef.current,
       mapMode
     );
+    const onReframeDone = () => {
+      if (!viewer.isDestroyed()) {
+        safeRequestRender(viewer, containerRef.current);
+      }
+    };
     if (mapMode === '2d') {
       viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(
-          selectedLocation.longitude,
-          selectedLocation.latitude,
+          activePropertyAnchor?.lng ?? selectedLocation.longitude,
+          activePropertyAnchor?.lat ?? selectedLocation.latitude,
           fit.range
         ),
         orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
         duration: reducedMotion ? 0.15 : 0.75,
+        complete: onReframeDone,
+        cancel: onReframeDone,
       });
     } else {
       viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(fit.targetCart, fit.boundingRadius), {
@@ -1195,9 +1233,11 @@ export function HomeEarthViewport({
           fit.range
         ),
         duration: reducedMotion ? 0.15 : 0.75,
+        complete: onReframeDone,
+        cancel: onReframeDone,
       });
     }
-  }, [selectedLocation, activePropertyAnchor, ventureBounds, mapMode, reducedMotion]);
+  }, [selectedLocation, matchedGisPayload?.slug, activePropertyAnchor, ventureBounds, mapMode, reducedMotion]);
 
   // Smooth Camera Focus on Plot Selection
   useEffect(() => {
