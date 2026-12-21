@@ -20,9 +20,7 @@ import {
   Share2,
   Check,
   Tag,
-  X,
   Eye,
-  Search,
 } from 'lucide-react';
 import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
@@ -41,11 +39,16 @@ import {
 import { useSiteData } from '../context/SiteDataContext';
 import { LightboxModal, LightboxImage } from '../components/LightboxModal';
 import { BrochurePreviewModal } from '../components/BrochurePreviewModal';
+import {
+  PlotFilterControls,
+  PlotRegisterModal,
+  PlotRegisterTable,
+  SelectedPlotDetailBanner,
+} from '../components/PlotRegisterModal';
 import { BeforeAfterShowcase } from '../components/BeforeAfterShowcase';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useWhatsApp } from '../components/WhatsAppWidget';
 import {
-  buildPlotOfferWhatsAppMessage,
   buildPropertyOfferWhatsAppMessage,
   formatOfferSummary,
 } from '../utils/whatsappOfferMessage';
@@ -262,6 +265,7 @@ export function PropertyDetailPage() {
   const [lightboxCustomImages, setLightboxCustomImages] = useState<LightboxImage[] | null>(null);
   const [downloadingBrochure, setDownloadingBrochure] = useState(false);
   const [brochurePreviewOpen, setBrochurePreviewOpen] = useState(false);
+  const [plotRegisterModalOpen, setPlotRegisterModalOpen] = useState(false);
   const [brochureError, setBrochureError] = useState<string | null>(null);
   const [brochurePendingNotice, setBrochurePendingNotice] = useState(false);
   const [toolbarNotice, setToolbarNotice] = useState<'brochure' | 'video' | null>(null);
@@ -291,6 +295,7 @@ export function PropertyDetailPage() {
     setPlotDisplayLimit(PLOT_REGISTER_BATCH);
     setBrochurePendingNotice(false);
     setBrochurePreviewOpen(false);
+    setPlotRegisterModalOpen(false);
     setToolbarNotice(null);
     setLandSharedFeedback(null);
     setLightboxIdx(null);
@@ -754,6 +759,7 @@ export function PropertyDetailPage() {
 
   const jumpToPlotEnquiry = (plotNo: string) => {
     setSelectedPlotNo(plotNo);
+    setPlotRegisterModalOpen(false);
     navigate(
       `/contact?intent=plot-enquiry&project=${encodeURIComponent(project.slug)}&plot=${encodeURIComponent(plotNo)}`
     );
@@ -1246,58 +1252,30 @@ export function PropertyDetailPage() {
           <ScrollReveal>
             <div className="rounded-2xl bg-white border border-[#E2E8EF] p-4 sm:p-8 space-y-3.5 sm:space-y-4 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <Maximize2 className="w-4 h-4 text-[#1264A0]" />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlotRegisterModalOpen(true)}
+                    aria-label="Open full-screen Plot Information & Register popup"
+                    title="Expand plots to full screen"
+                    data-testid="expand-plot-register-btn"
+                    className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-lg border border-[#1264A0]/20 bg-[#F5F9FC] text-[#1264A0] hover:bg-[#DDF5FA] hover:text-[#173B70] hover:border-[#176BA0]/40 focus:outline-none focus:ring-2 focus:ring-[#176BA0]/25 transition-colors cursor-pointer"
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                  </button>
                   <h2 className="font-heading text-[19px] sm:text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
                     Plot Information &amp; Register
                   </h2>
                 </div>
 
                 {realPlotRows.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:justify-end">
-                    <div className="relative w-full sm:w-56">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#708198]" />
-                      <input
-                        type="text"
-                        inputMode="search"
-                        value={plotSearchQuery}
-                        onChange={(e) => setPlotSearchQuery(e.target.value)}
-                        placeholder="Search plot number..."
-                        aria-label="Search plot number"
-                        data-testid="plot-number-search"
-                        className="w-full rounded-full border border-[#D4DDE7] bg-[#F7F9FB] pl-8 pr-8 py-1.5 text-[12.5px] text-[#1C2733] placeholder:text-[#708198] focus:border-[#176BA0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#176BA0]/15 transition-all"
-                      />
-                      {plotSearchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setPlotSearchQuery('')}
-                          aria-label="Clear plot number search"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#708198] hover:text-[#173B70] cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    {plotAvailabilities.length > 1 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {['All', ...plotAvailabilities].map((status) => (
-                          <button
-                            key={status}
-                            type="button"
-                            onClick={() => setPlotFilter(status)}
-                            className={`px-3 py-1 text-[11px] font-semibold border rounded-full cursor-pointer transition-colors ${
-                              plotFilter === status
-                                ? 'bg-[#176BA0] text-white border-[#176BA0]'
-                                : 'bg-[#F5F7FA] text-[#55565A] border-[#E2E8EF] hover:border-[#176BA0]/40'
-                            }`}
-                          >
-                            {status}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <PlotFilterControls
+                    plotSearchQuery={plotSearchQuery}
+                    onSearchChange={setPlotSearchQuery}
+                    plotFilter={plotFilter}
+                    onFilterChange={setPlotFilter}
+                    plotAvailabilities={plotAvailabilities}
+                  />
                 )}
               </div>
 
@@ -1352,175 +1330,28 @@ export function PropertyDetailPage() {
               ) : (
                 <div className="space-y-3">
                   {selectedTablePlot && (
-                    <div
-                      role="region"
-                      aria-label={`Selected Plot ${selectedTablePlot.plotNo} Details`}
-                      className="rounded-xl border border-[#176BA0]/35 bg-[#F5F9FC] p-4 space-y-3 shadow-xs"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-heading text-[16px] font-bold text-[#173B70]">
-                              Plot {selectedTablePlot.plotNo}
-                            </span>
-                            <span className="rounded-full bg-white border border-[#D4DDE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#1264A0]">
-                              {selectedTablePlot.availability}
-                            </span>
-                            {(selectedTablePlot.offerTag || selectedTablePlot.offerDetails) && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                                <Tag className="w-3 h-3 text-amber-700" />
-                                <span>{selectedTablePlot.offerTag || 'Plot Offer'}</span>
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[12.5px] text-[#55565A]">
-                            {selectedTablePlot.dimensions} · {selectedTablePlot.areaSqYds} ·{' '}
-                            {selectedTablePlot.facing} Facing · {selectedTablePlot.priceNote}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {selectedTablePlot.availability === 'Available' && (
-                            <button
-                              type="button"
-                              onClick={() => jumpToPlotEnquiry(selectedTablePlot.plotNo)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1264A0] hover:bg-[#173B70] px-3 py-1.5 text-[12px] font-semibold text-white cursor-pointer"
-                            >
-                              Enquire Plot
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPlotNo('')}
-                            aria-label="Clear selected plot"
-                            className="p-1.5 rounded-lg border border-[#D4DDE7] bg-white text-[#55565A] hover:text-[#1C2733] cursor-pointer"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {(selectedTablePlot.offerTag || selectedTablePlot.offerDetails) && (
-                        <div className="rounded-lg border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-amber-950">
-                          <div>
-                            <span className="inline-flex items-center gap-1 font-bold text-amber-900">
-                              <Tag className="w-3.5 h-3.5 text-amber-700" />
-                              {selectedTablePlot.offerTag || 'Special Offer for This Plot'}:
-                            </span>{' '}
-                            <span>
-                              {selectedTablePlot.offerDetails ||
-                                `Special offer available on Plot ${selectedTablePlot.plotNo}.`}
-                            </span>
-                          </div>
-                          <a
-                            href={getDirectWhatsAppHref(
-                              buildPlotOfferWhatsAppMessage({
-                                ventureTitle: project.title,
-                                plotNumber: selectedTablePlot.plotNo,
-                                areaLabel: selectedTablePlot.areaSqYds,
-                                dimensions: selectedTablePlot.dimensions,
-                                facing: selectedTablePlot.facing,
-                                offerTag: selectedTablePlot.offerTag,
-                                offerDetails: selectedTablePlot.offerDetails,
-                                pageUrl: propertyPageUrl,
-                              })
-                            )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#173B70] hover:bg-[#176BA0] px-3 py-1.5 text-[12px] font-semibold text-white transition-colors cursor-pointer"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5 text-[#DDF5FA]" />
-                            <span>Enquire About Offer</span>
-                          </a>
-                        </div>
-                      )}
-                    </div>
+                    <SelectedPlotDetailBanner
+                      plot={selectedTablePlot}
+                      ventureTitle={project.title}
+                      propertyPageUrl={propertyPageUrl}
+                      getDirectWhatsAppHref={getDirectWhatsAppHref}
+                      onEnquirePlot={jumpToPlotEnquiry}
+                      onClear={() => setSelectedPlotNo('')}
+                    />
                   )}
 
                   <div className="rounded-xl border border-[#E2E8EF] overflow-hidden bg-white">
-                    <div
-                      ref={plotTableScrollRef}
+                    <PlotRegisterTable
+                      plots={displayedPlots}
+                      selectedPlotNo={selectedPlotNo}
+                      onSelectPlot={setSelectedPlotNo}
+                      onEnquirePlot={jumpToPlotEnquiry}
+                      scrollRef={plotTableScrollRef}
                       onScroll={handlePlotTableScroll}
-                      className={`overflow-x-auto ${
+                      scrollClassName={`overflow-x-auto ${
                         visiblePlots.length > PLOT_REGISTER_BATCH ? 'max-h-[420px] overflow-y-auto' : ''
                       }`}
-                    >
-                      <table className="w-full text-left border-collapse text-[13px]">
-                        <thead className="sticky top-0 z-10 bg-[#F5F7FA] shadow-[inset_0_-1px_0_#E2E8EF]">
-                          <tr className="text-[#173B70]">
-                            <th className="py-3 px-4 font-heading font-semibold">Plot No.</th>
-                            <th className="py-3 px-4 font-heading font-semibold">Dimensions</th>
-                            <th className="py-3 px-4 font-heading font-semibold">Area (Sq. Yds.)</th>
-                            <th className="py-3 px-4 font-heading font-semibold">Facing</th>
-                            <th className="py-3 px-4 font-heading font-semibold">Availability</th>
-                            <th className="py-3 px-4 font-heading font-semibold">Pricing</th>
-                            <th className="py-3 px-4 font-heading font-semibold text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#E2E8EF]">
-                          {displayedPlots.map((row) => (
-                            <tr
-                              key={row.plotNo}
-                              onClick={() => setSelectedPlotNo(row.plotNo)}
-                              className={`transition-colors cursor-pointer ${
-                                selectedPlotNo === row.plotNo
-                                  ? 'bg-sky-50'
-                                  : 'hover:bg-[#F7F9FB]/70'
-                              }`}
-                            >
-                              <td className="py-3 px-4 font-semibold text-[#1C2733]">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span>{row.plotNo}</span>
-                                  {(row.offerTag || row.offerDetails) && (
-                                    <span
-                                      title={row.offerDetails || row.offerTag}
-                                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900"
-                                    >
-                                      <Tag className="w-2.5 h-2.5 text-amber-700" />
-                                      <span>{row.offerTag || 'Offer'}</span>
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="py-3 px-4 text-[#55565A]">{row.dimensions}</td>
-                              <td className="py-3 px-4 text-[#55565A]">{row.areaSqYds}</td>
-                              <td className="py-3 px-4 text-[#55565A]">{row.facing}</td>
-                              <td className="py-3 px-4 font-medium">
-                                <span
-                                  className={
-                                    row.availability === 'Available'
-                                      ? 'text-[#1264A0]'
-                                      : row.availability === 'Sold'
-                                        ? 'text-red-700'
-                                        : row.availability === 'Registered'
-                                          ? 'text-blue-700'
-                                          : 'text-amber-700'
-                                  }
-                                >
-                                  {row.availability}
-                                </span>
-                              </td>
-                              <td className="py-3 px-4 text-[#55565A]">{row.priceNote}</td>
-                              <td className="py-3 px-4 text-right">
-                                {row.availability === 'Available' ? (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      jumpToPlotEnquiry(row.plotNo);
-                                    }}
-                                    className="font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#173B70] hover:underline cursor-pointer"
-                                  >
-                                    Enquire
-                                  </button>
-                                ) : (
-                                  <span className="text-[11px] text-[#55565A]/70">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    />
 
                     {visiblePlots.length > PLOT_REGISTER_BATCH && (
                       <div className="border-t border-[#E2E8EF] bg-[#F7F9FB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#55565A]">
@@ -2065,6 +1896,27 @@ export function PropertyDetailPage() {
         error={brochureError}
         onClose={() => setBrochurePreviewOpen(false)}
         onDownload={() => void handleDownloadBrochure()}
+      />
+
+      <PlotRegisterModal
+        open={plotRegisterModalOpen}
+        projectTitle={project.title}
+        projectSlug={project.slug}
+        propertyPageUrl={propertyPageUrl}
+        totalPlotsCount={realPlotRows.length}
+        plotInventoryNote={project.plotInventoryNote}
+        visiblePlots={visiblePlots}
+        plotAvailabilities={plotAvailabilities}
+        plotSearchQuery={plotSearchQuery}
+        onSearchChange={setPlotSearchQuery}
+        plotFilter={plotFilter}
+        onFilterChange={setPlotFilter}
+        selectedPlotNo={selectedPlotNo}
+        selectedTablePlot={selectedTablePlot}
+        onSelectPlot={setSelectedPlotNo}
+        onEnquirePlot={jumpToPlotEnquiry}
+        getDirectWhatsAppHref={getDirectWhatsAppHref}
+        onClose={() => setPlotRegisterModalOpen(false)}
       />
     </div>
   );
