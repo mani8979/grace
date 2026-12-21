@@ -741,10 +741,6 @@ export function PropertyDetailPage() {
     }
   };
 
-  const quickSpecs = [
-    { label: 'Approval Status', value: cleanPublicText(project.approvalDetails.verificationStatus), accent: true },
-  ].filter((item) => Boolean(item.value));
-
   const jumpToVideo = () => {
     videoSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
@@ -1102,25 +1098,6 @@ export function PropertyDetailPage() {
                 <span>Enquire About Offer</span>
               </a>
             </div>
-          )}
-
-          {quickSpecs.length > 0 && (
-            <dl className="grid grid-cols-1 max-w-sm rounded-2xl border border-[#E2E8EF] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8EF] bg-[#F5F7FA] overflow-hidden">
-              {quickSpecs.map((spec) => (
-                <div key={spec.label} className="p-4 sm:p-5">
-                  <dt className="font-heading text-[12px] font-medium text-[#55565A]">
-                    {spec.label}
-                  </dt>
-                  <dd
-                    className={`font-heading text-[15px] font-semibold mt-1 ${
-                      spec.accent ? 'text-[#176BA0]' : 'text-[#202A35]'
-                    }`}
-                  >
-                    {spec.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
           )}
         </div>
       </section>
