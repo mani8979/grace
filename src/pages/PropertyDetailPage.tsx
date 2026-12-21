@@ -682,7 +682,6 @@ export function PropertyDetailPage() {
   };
 
   const cleanOverviewParagraphs = cleanPublicOverview(project.overview);
-  const cleanHeroCaption = cleanPublicCaption(project.heroImageCaption);
   const cleanPriceDisplay = cleanPublicPrice(project.priceDisplay);
   const cleanRegionSummary =
     cleanPublicText(project.mapIntegration.regionSummary) || `${project.location}`;
@@ -848,11 +847,6 @@ export function PropertyDetailPage() {
                 </span>
               )}
             </div>
-            {cleanHeroCaption && (
-              <figcaption className="px-5 py-2.5 text-[12.5px] text-[#55565A] border-t border-[#E2E8EF] bg-white">
-                {cleanHeroCaption}
-              </figcaption>
-            )}
           </figure>
 
           {/* 6-Button Responsive Property Action Toolbar — Directly BELOW Main Image */}

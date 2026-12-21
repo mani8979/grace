@@ -927,9 +927,9 @@ export function AdminPropertyFormPage() {
         </span>
         {[
           { href: '#section-overview', label: '01 Identity & Offers' },
-          { href: '#section-location', label: '02 Location & Sizing' },
+          { href: '#section-location', label: '02 Location & Plot Summary' },
           { href: '#section-media', label: '03 Media, Before/After & Brochure' },
-          { href: '#section-amenities', label: '04 Amenities, Specs & SEO' },
+          { href: '#section-amenities', label: '04 Amenities, Location & SEO' },
         ].map((sec) => (
           <a
             key={sec.href}
@@ -1092,14 +1092,6 @@ export function AdminPropertyFormPage() {
             />
             <span className="font-medium text-[#1C2733]">Featured on Homepage</span>
           </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.isSampleConcept}
-              onChange={(e) => setForm((p) => ({ ...p, isSampleConcept: e.target.checked }))}
-            />
-            <span className="font-medium text-[#55565A]">Mark as Sample Concept Notice</span>
-          </label>
         </div>
 
         <div className="mt-4 rounded-2xl border border-[#E6A23C]/35 bg-[#E6A23C]/8 p-5 space-y-3">
@@ -1155,10 +1147,10 @@ export function AdminPropertyFormPage() {
             02
           </span>
           <h2 className="admin-section-heading text-lg sm:text-xl text-[#172B42]">
-            Location, Area &amp; Plot Summary
+            Location &amp; Plot Summary
           </h2>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Location Display *</label>
             <input
@@ -1166,15 +1158,6 @@ export function AdminPropertyFormPage() {
               value={form.location}
               onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
               placeholder="e.g. Bhogapuram Corridor, Visakhapatnam"
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Area / Locality</label>
-            <input
-              type="text"
-              value={form.locality}
-              onChange={(e) => setForm((p) => ({ ...p, locality: e.target.value }))}
               className={inputCls}
             />
           </div>
@@ -1190,48 +1173,9 @@ export function AdminPropertyFormPage() {
               className={inputCls}
             />
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">City</label>
-              <input
-                type="text"
-                value={form.city}
-                onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">State</label>
-              <input
-                type="text"
-                value={form.state}
-                onChange={(e) => setForm((p) => ({ ...p, state: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Pincode</label>
-              <input
-                type="text"
-                value={form.pincode}
-                onChange={(e) => setForm((p) => ({ ...p, pincode: e.target.value }))}
-                className={inputCls}
-              />
-            </div>
-          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Total Land Area</label>
-            <input
-              type="text"
-              value={form.totalLandArea}
-              onChange={(e) => setForm((p) => ({ ...p, totalLandArea: e.target.value }))}
-              placeholder="e.g. 12.5 Acres"
-              className={inputCls}
-            />
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">Total Number of Plots</label>
             <input
@@ -1400,7 +1344,7 @@ export function AdminPropertyFormPage() {
               </label>
               <input
                 type="text"
-                placeholder="Cover image caption shown below hero and in Project Development"
+                placeholder="Caption shown on cover slide in Project Development gallery"
                 value={form.heroImageCaption}
                 onChange={(e) => setForm((p) => ({ ...p, heroImageCaption: e.target.value }))}
                 className={inputCls}
@@ -2068,7 +2012,7 @@ export function AdminPropertyFormPage() {
         </div>
       </section>
 
-      {/* 4. Amenities, Infrastructure, Location Highlights & Approvals */}
+      {/* 4. Amenities, Location Highlights & SEO */}
       <section
         id="section-amenities"
         className={`${adminCardCls} p-6 sm:p-7 space-y-6 scroll-mt-24`}
@@ -2078,7 +2022,7 @@ export function AdminPropertyFormPage() {
             04
           </span>
           <h2 className="admin-section-heading text-lg sm:text-xl text-[#172B42]">
-            Amenities, Infrastructure, Location Highlights &amp; SEO
+            Amenities, Location Highlights &amp; SEO
           </h2>
         </div>
 
