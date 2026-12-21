@@ -222,7 +222,17 @@ function sanitizePropertyInput(
     out.corridorFilter = locality;
   }
   if (body.category !== undefined) out.category = body.category;
-  if (body.shortIntro !== undefined) out.shortIntro = String(body.shortIntro).trim();
+  if (body.shortIntro !== undefined) {
+    const unifiedDesc = String(body.shortIntro).trim();
+    out.shortIntro = unifiedDesc;
+    if (body.description === undefined && !Array.isArray(body.overview)) {
+      out.description = unifiedDesc;
+      out.overview = unifiedDesc
+        .split(/\r?\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
   if (body.description !== undefined) {
     out.description = String(body.description).trim();
     if (!body.overview) {

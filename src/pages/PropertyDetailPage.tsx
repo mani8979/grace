@@ -681,7 +681,15 @@ export function PropertyDetailPage() {
     }
   };
 
-  const cleanOverviewParagraphs = cleanPublicOverview(project.overview);
+  const rawOverviewSource =
+    project.shortIntro && project.shortIntro.trim()
+      ? project.shortIntro.split(/\r?\n+/)
+      : project.overview;
+  const cleanedFromShort = cleanPublicOverview(rawOverviewSource);
+  const cleanOverviewParagraphs =
+    cleanedFromShort.length > 0
+      ? cleanedFromShort
+      : cleanPublicOverview(project.overview);
   const cleanPriceDisplay = cleanPublicPrice(project.priceDisplay);
   const cleanRegionSummary =
     cleanPublicText(project.mapIntegration.regionSummary) || `${project.location}`;

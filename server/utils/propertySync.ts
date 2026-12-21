@@ -275,13 +275,17 @@ export function serializePublicProperty(
     hasInteractiveLayout,
     priceDisplay: p.priceDisplay || 'Details Coming Soon',
     shortIntro: p.shortIntro,
-    description: p.description,
-    overview:
-      p.overview && p.overview.length > 0
+    description: p.shortIntro || p.description,
+    overview: p.shortIntro
+      ? String(p.shortIntro)
+          .split(/\r?\n+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : p.overview && p.overview.length > 0
         ? p.overview
         : p.description
-          ? p.description.split('\n').filter(Boolean)
-          : [p.shortIntro],
+          ? p.description.split(/\r?\n+/).map((s) => s.trim()).filter(Boolean)
+          : [],
     layoutPlan: {
       status: p.layoutPlan?.status || 'Details Coming Soon',
       imageUrl: p.layoutPlan?.imageUrl || null,

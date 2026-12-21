@@ -229,10 +229,8 @@ export function AdminPropertyFormPage() {
           title: String(p.title ?? ''),
           slug: String(p.slug ?? ''),
           category: String(p.category || 'Residential Plots'),
-          shortIntro: String(p.shortIntro ?? ''),
-          description: String(
-            p.description || (Array.isArray(p.overview) ? p.overview.join('\n\n') : '')
-          ),
+          shortIntro: String(p.shortIntro || p.description || ''),
+          description: String(p.shortIntro || p.description || ''),
           location: String(p.location ?? ''),
           locality: String(p.locality ?? ''),
           corridorFilter: String(p.corridorFilter ?? ''),
@@ -753,7 +751,7 @@ export function AdminPropertyFormPage() {
         slug: trimStr(form.slug) || makeSlug(trimStr(form.title)),
         category: form.category,
         shortIntro: trimStr(form.shortIntro),
-        description: trimStr(form.description),
+        description: trimStr(form.shortIntro),
         location: trimStr(form.location),
         locality: trimStr(form.locality),
         city: trimStr(form.city),
@@ -1055,24 +1053,18 @@ export function AdminPropertyFormPage() {
 
         <div>
           <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">
-            Short Description * (shown on Property Cards)
+            Short Description * (Shown on Property Cards & Property Page)
           </label>
           <textarea
-            rows={2}
+            rows={3}
             value={form.shortIntro}
-            onChange={(e) => setForm((p) => ({ ...p, shortIntro: e.target.value }))}
-            className={inputCls}
-          />
-        </div>
-
-        <div>
-          <label className="block text-[12px] font-semibold text-[#1C2733] mb-1">
-            Full Project Description (paragraphs separated by blank line)
-          </label>
-          <textarea
-            rows={4}
-            value={form.description}
-            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+            onChange={(e) =>
+              setForm((p) => ({
+                ...p,
+                shortIntro: e.target.value,
+                description: e.target.value,
+              }))
+            }
             className={inputCls}
           />
         </div>
