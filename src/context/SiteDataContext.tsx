@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { PropertyProject } from '../data/projects';
-import { resolveApiUrl } from '../utils/apiBase';
+import { getLastAdminMutationAt, hasRecentAdminMutation, resolveApiUrl } from '../utils/apiBase';
 import {
   mergeWebsiteSettings,
   WebsiteSettingsShape,
@@ -47,11 +47,13 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(!isAdminRoute);
   const [error, setError] = useState<string | null>(null);
   const hasFetchedRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
   const prevWasAdminRef = useRef(isAdminRoute);
 
   const refreshSiteData = useCallback(async (forceFresh?: unknown) => {
     hasFetchedRef.current = true;
-    const isFresh = forceFresh === true;
+    lastFetchedAtRef.current = Date.now();
+    const isFresh = forceFresh === true || hasRecentAdminMutation();
     try {
       setError(null);
       const res = await fetch(
@@ -87,6 +89,22 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     }
   }, [isAdminRoute, loading, refreshSiteData]);
+
+  useEffect(() => {
+    if (isAdminRoute || typeof window === 'undefined') return;
+    const syncIfMutated = () => {
+      const latestMutation = getLastAdminMutationAt();
+      if (latestMutation > lastFetchedAtRef.current) {
+        void refreshSiteData(true);
+      }
+    };
+    window.addEventListener('focus', syncIfMutated);
+    window.addEventListener('storage', syncIfMutated);
+    return () => {
+      window.removeEventListener('focus', syncIfMutated);
+      window.removeEventListener('storage', syncIfMutated);
+    };
+  }, [isAdminRoute, refreshSiteData]);
 
   return (
     <SiteDataContext.Provider

@@ -21,6 +21,9 @@ import {
   Check,
   Tag,
   Eye,
+  Compass,
+  Grid3X3,
+  X,
 } from 'lucide-react';
 import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
 import { ResponsivePicture } from '../components/ResponsivePicture';
@@ -266,6 +269,10 @@ export function PropertyDetailPage() {
   const [downloadingBrochure, setDownloadingBrochure] = useState(false);
   const [brochurePreviewOpen, setBrochurePreviewOpen] = useState(false);
   const [plotRegisterModalOpen, setPlotRegisterModalOpen] = useState(false);
+  const [mobileExplorerOpen, setMobileExplorerOpen] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
+  );
   const [brochureError, setBrochureError] = useState<string | null>(null);
   const [brochurePendingNotice, setBrochurePendingNotice] = useState(false);
   const [toolbarNotice, setToolbarNotice] = useState<'brochure' | 'video' | null>(null);
@@ -296,11 +303,40 @@ export function PropertyDetailPage() {
     setBrochurePendingNotice(false);
     setBrochurePreviewOpen(false);
     setPlotRegisterModalOpen(false);
+    const isMobileNow =
+      typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches;
+    setMobileExplorerOpen(Boolean(shouldAutoScrollToGis && isMobileNow));
     setToolbarNotice(null);
     setLandSharedFeedback(null);
     setLightboxIdx(null);
     setLightboxCustomImages(null);
   }, [slug]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const syncViewport = () => {
+      setIsDesktopViewport(mq.matches);
+      if (mq.matches) setMobileExplorerOpen(false);
+    };
+    syncViewport();
+    mq.addEventListener('change', syncViewport);
+    return () => mq.removeEventListener('change', syncViewport);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileExplorerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileExplorerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileExplorerOpen]);
 
   useEffect(() => {
     setPlotDisplayLimit(PLOT_REGISTER_BATCH);
@@ -381,9 +417,13 @@ export function PropertyDetailPage() {
     if (!project) return;
     const targetSlug = project.slug;
     if (scrollIntoView) {
-      requestAnimationFrame(() => {
-        layoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      if (!isDesktopViewport) {
+        setMobileExplorerOpen(true);
+      } else {
+        requestAnimationFrame(() => {
+          layoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
     }
     if (gisPayload && gisPayload.slug === targetSlug) return;
     setGisLoading(true);
@@ -782,6 +822,7 @@ export function PropertyDetailPage() {
   const jumpToPlotEnquiry = (plotNo: string) => {
     setSelectedPlotNo(plotNo);
     setPlotRegisterModalOpen(false);
+    setMobileExplorerOpen(false);
     navigate(
       `/contact?intent=plot-enquiry&project=${encodeURIComponent(project.slug)}&plot=${encodeURIComponent(plotNo)}`
     );
@@ -789,8 +830,153 @@ export function PropertyDetailPage() {
 
   const jumpToPlotSiteVisit = (plotNo: string) => {
     setSelectedPlotNo(plotNo);
+    setPlotRegisterModalOpen(false);
+    setMobileExplorerOpen(false);
     navigate(
       `/contact?intent=site-visit&project=${encodeURIComponent(project.slug)}&plot=${encodeURIComponent(plotNo)}`
+    );
+  };
+
+  const renderPlotExplorerBody = ({
+    heightClass,
+    keySuffix,
+    onClose,
+  }: {
+    heightClass: string;
+    keySuffix: string;
+    onClose?: () => void;
+  }) => {
+    const popupFallbackHeader = onClose ? (
+      <div className="flex items-center justify-between gap-3 bg-[#164B78] px-4 py-3 border-b border-[#20B7D5]/30 text-white shrink-0">
+        <div className="min-w-0">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#DDF5FA]/90 truncate">
+            Explore Layout
+          </p>
+          <h3 className="font-heading text-[15px] font-bold text-white truncate">
+            {project.title}
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close 2D & 3D Plot Explorer"
+          data-testid="close-mobile-explorer-modal"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white cursor-pointer shrink-0"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+    ) : null;
+
+    if (gisLoading || (!gisError && (!gisPayload || gisPayload.slug !== project.slug))) {
+      return (
+        <div
+          className={`${
+            onClose ? 'flex-1 h-full' : 'h-[72svh] min-h-[480px] sm:h-[620px]'
+          } bg-slate-950 flex flex-col text-white`}
+        >
+          {popupFallbackHeader}
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 px-4 text-center">
+            <Loader2 className="w-7 h-7 animate-spin text-[#20B7D5]" />
+            <div>
+              <p className="text-sm font-semibold">Loading Interactive Plot Layout...</p>
+              <p className="text-xs text-slate-400 mt-1">
+                Retrieving verified plot geometry &amp; availability from database
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (gisError) {
+      return (
+        <div className={`${onClose ? 'flex-1 h-full flex flex-col' : ''} bg-red-50`}>
+          {popupFallbackHeader}
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
+            <AlertCircle className="w-7 h-7 text-red-600 mx-auto" />
+            <p className="text-sm font-semibold text-red-900">{gisError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setGisPayload(null);
+                loadInteractiveGis(false);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1264A0] text-white text-xs font-semibold rounded-lg cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Retry Loading Map
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <AppErrorBoundary
+        compact
+        resetKey={`${project.slug}-${keySuffix}`}
+        fallbackTitle="Interactive Plot Map Interrupted"
+      >
+        <Suspense
+          fallback={
+            <div
+              className={`${
+                onClose ? 'flex-1 h-full' : 'h-[72svh] min-h-[480px] sm:h-[620px]'
+              } bg-slate-950 flex flex-col text-white`}
+            >
+              {popupFallbackHeader}
+              <div className="flex-1 flex items-center justify-center text-sm gap-2">
+                <Loader2 className="w-5 h-5 animate-spin text-[#20B7D5]" />
+                Initializing 2D / 3D GIS Engine...
+              </div>
+            </div>
+          }
+        >
+          {publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && !onClose && (
+            <div className="bg-[#164B78] text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <strong>Regional Location View:</strong> Synchronized 2D &amp; 3D terrain and
+                corridor surroundings for {project.title}.
+              </span>
+            </div>
+          )}
+          <VenturePlotExplorer
+            key={`${project.slug}-${keySuffix}`}
+            ventureName={project.title}
+            initialAnchor={publicVentureAnchor}
+            defaultMode={requestedMapMode || '2d'}
+            rawPlots={publicGisPlots}
+            roads={(gisPayload?.ventureGeo?.roads || []) as VentureRoad[]}
+            parks={(gisPayload?.ventureGeo?.parks || []) as VenturePark[]}
+            amenities={(gisPayload?.ventureGeo?.amenities || []) as VentureAmenity[]}
+            boundaryPolygon={gisPayload?.ventureGeo?.boundaryPolygon || null}
+            referencePoints={(gisPayload?.ventureGeo?.referencePoints || []) as any}
+            calibration={(gisPayload?.ventureGeo?.calibration || null) as any}
+            ventureBounds={gisPayload?.ventureGeo?.ventureBounds || null}
+            statusColors={
+              gisPayload?.ventureGeo?.statusColors || project.ventureGeo?.statusColors || null
+            }
+            selectedPlotNumber={selectedPlotNo || null}
+            onSelectPlotNumber={(num) => {
+              const nextNum = num || '';
+              setSelectedPlotNo(nextNum);
+              if (nextNum) {
+                const matchIdx = visiblePlots.findIndex((p) => p.plotNo === nextNum);
+                if (matchIdx >= plotDisplayLimit) {
+                  setPlotDisplayLimit(
+                    Math.min(visiblePlots.length, matchIdx + PLOT_REGISTER_BATCH)
+                  );
+                }
+              }
+            }}
+            onEnquirePlot={(gp) => jumpToPlotEnquiry(gp.plotNumber)}
+            onScheduleSiteVisit={(gp) => jumpToPlotSiteVisit(gp.plotNumber)}
+            onClose={onClose}
+            heightClass={heightClass}
+          />
+        </Suspense>
+      </AppErrorBoundary>
     );
   };
 
@@ -1161,90 +1347,51 @@ export function PropertyDetailPage() {
             </p>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-[0_14px_38px_-24px_rgba(23,59,112,0.28)]">
-            {gisLoading || (!gisError && (!gisPayload || gisPayload.slug !== project.slug)) ? (
-              <div className="h-[72svh] min-h-[480px] sm:h-[620px] bg-slate-950 flex flex-col items-center justify-center text-white gap-3">
-                <Loader2 className="w-7 h-7 animate-spin text-[#20B7D5]" />
-                <div className="text-center px-4">
-                  <p className="text-sm font-semibold">Loading Interactive Plot Layout...</p>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Retrieving verified plot geometry &amp; availability from database
-                  </p>
-                </div>
+          {isDesktopViewport ? (
+            <div className="overflow-hidden rounded-2xl border border-[#E2E8EF] bg-white shadow-[0_14px_38px_-24px_rgba(23,59,112,0.28)]">
+              {renderPlotExplorerBody({
+                heightClass: 'h-[72svh] min-h-[460px] sm:h-[600px] lg:h-[640px]',
+                keySuffix: 'desktop',
+              })}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-[#E2E8EF] bg-gradient-to-br from-[#F7FAFE] via-white to-[#EEF6FC] p-4 space-y-3.5 shadow-xs">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-[13px] leading-relaxed text-[#55565A]">
+                  Open the interactive 2D satellite layout and 3D terrain explorer or inspect all{' '}
+                  {realPlotRows.length > 0 ? `${realPlotRows.length} plot records` : 'plot details'} in
+                  a full-screen popup.
+                </p>
               </div>
-            ) : gisError ? (
-              <div className="bg-red-50 p-8 text-center space-y-3">
-                <AlertCircle className="w-7 h-7 text-red-600 mx-auto" />
-                <p className="text-sm font-semibold text-red-900">{gisError}</p>
+              <div className="grid grid-cols-1 gap-2.5">
                 <button
                   type="button"
+                  data-testid="mobile-open-explorer-btn"
                   onClick={() => {
-                    setGisPayload(null);
-                    loadInteractiveGis(false);
+                    setMobileExplorerOpen(true);
+                    void loadInteractiveGis(false);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1264A0] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#176BA0] hover:bg-[#173B70] active:scale-[0.99] px-4 py-3 font-heading text-[13.5px] font-semibold text-white shadow-sm transition-all cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Retry Loading Map
+                  <Compass className="w-4 h-4 text-[#DDF5FA] shrink-0" />
+                  <span>Explore 2D &amp; 3D Plot Map</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="mobile-quick-plot-register-btn"
+                  onClick={() => setPlotRegisterModalOpen(true)}
+                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#176BA0]/35 bg-white hover:bg-[#DDF5FA]/60 active:scale-[0.99] px-4 py-2.5 font-heading text-[13px] font-semibold text-[#173B70] shadow-xs transition-all cursor-pointer"
+                >
+                  <Grid3X3 className="w-4 h-4 text-[#1264A0] shrink-0" />
+                  <span>
+                    {realPlotRows.length > 0
+                      ? `View Plot Information (${realPlotRows.length} Plots)`
+                      : 'View Plot Information'}
+                  </span>
                 </button>
               </div>
-            ) : (
-              <AppErrorBoundary
-                compact
-                resetKey={project.slug}
-                fallbackTitle="Interactive Plot Map Interrupted"
-              >
-                <Suspense
-                  fallback={
-                    <div className="h-[72svh] min-h-[480px] sm:h-[620px] bg-slate-950 flex items-center justify-center text-white text-sm gap-2">
-                      <Loader2 className="w-5 h-5 animate-spin text-[#20B7D5]" />
-                      Initializing 2D / 3D GIS Engine...
-                    </div>
-                  }
-                >
-                  {publicGisPlots.length === 0 && !gisPayload?.ventureGeo?.enabled && (
-                    <div className="bg-[#164B78] text-white px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
-                      <span>
-                        <strong>Regional Location View:</strong> Synchronized 2D &amp; 3D terrain and
-                        corridor surroundings for {project.title}.
-                      </span>
-                    </div>
-                  )}
-                  <VenturePlotExplorer
-                    key={project.slug}
-                    ventureName={project.title}
-                    initialAnchor={publicVentureAnchor}
-                    defaultMode={requestedMapMode || '2d'}
-                    rawPlots={publicGisPlots}
-                    roads={(gisPayload?.ventureGeo?.roads || []) as VentureRoad[]}
-                    parks={(gisPayload?.ventureGeo?.parks || []) as VenturePark[]}
-                    amenities={(gisPayload?.ventureGeo?.amenities || []) as VentureAmenity[]}
-                    boundaryPolygon={gisPayload?.ventureGeo?.boundaryPolygon || null}
-                    referencePoints={(gisPayload?.ventureGeo?.referencePoints || []) as any}
-                    calibration={(gisPayload?.ventureGeo?.calibration || null) as any}
-                    ventureBounds={gisPayload?.ventureGeo?.ventureBounds || null}
-                    statusColors={
-                      gisPayload?.ventureGeo?.statusColors || project.ventureGeo?.statusColors || null
-                    }
-                    selectedPlotNumber={selectedPlotNo || null}
-                    onSelectPlotNumber={(num) => {
-                      const nextNum = num || '';
-                      setSelectedPlotNo(nextNum);
-                      if (nextNum) {
-                        const matchIdx = visiblePlots.findIndex((p) => p.plotNo === nextNum);
-                        if (matchIdx >= plotDisplayLimit) {
-                          setPlotDisplayLimit(Math.min(visiblePlots.length, matchIdx + PLOT_REGISTER_BATCH));
-                        }
-                      }
-                    }}
-                    onEnquirePlot={(gp) => jumpToPlotEnquiry(gp.plotNumber)}
-                    onScheduleSiteVisit={(gp) => jumpToPlotSiteVisit(gp.plotNumber)}
-                    heightClass="h-[72svh] min-h-[460px] sm:h-[600px] lg:h-[640px]"
-                  />
-                </Suspense>
-              </AppErrorBoundary>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -1297,7 +1444,7 @@ export function PropertyDetailPage() {
                   </h2>
                 </div>
 
-                {realPlotRows.length > 0 && (
+                {isDesktopViewport && realPlotRows.length > 0 && (
                   <PlotFilterControls
                     plotSearchQuery={plotSearchQuery}
                     onSearchChange={setPlotSearchQuery}
@@ -1314,7 +1461,23 @@ export function PropertyDetailPage() {
                 </p>
               )}
 
-              {realPlotRows.length === 0 ? (
+              {!isDesktopViewport ? (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    data-testid="mobile-open-plot-register-btn"
+                    onClick={() => setPlotRegisterModalOpen(true)}
+                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#173B70] hover:bg-[#176BA0] active:scale-[0.99] px-4 py-3 font-heading text-[13.5px] font-semibold text-white shadow-sm transition-all cursor-pointer"
+                  >
+                    <Maximize2 className="w-4 h-4 text-[#DDF5FA] shrink-0" />
+                    <span>
+                      {realPlotRows.length > 0
+                        ? `Open Plot Register (${realPlotRows.length} Plots)`
+                        : 'Check Plot Availability'}
+                    </span>
+                  </button>
+                </div>
+              ) : realPlotRows.length === 0 ? (
                 <div className="rounded-xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 flex flex-wrap items-center justify-between gap-4 text-[13.5px] text-[#55565A]">
                   <span>
                     Plot-by-plot dimensions, facing, and pricing details are available directly
@@ -1947,6 +2110,22 @@ export function PropertyDetailPage() {
         getDirectWhatsAppHref={getDirectWhatsAppHref}
         onClose={() => setPlotRegisterModalOpen(false)}
       />
+
+      {!isDesktopViewport && mobileExplorerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${project.title} — Interactive 2D & 3D Plot Explorer`}
+          data-testid="mobile-explorer-modal"
+          className="fixed inset-0 z-[110] flex flex-col bg-slate-950"
+        >
+          {renderPlotExplorerBody({
+            heightClass: 'h-[100dvh] flex-1 min-h-0',
+            keySuffix: 'mobile',
+            onClose: () => setMobileExplorerOpen(false),
+          })}
+        </div>
+      )}
     </div>
   );
 }

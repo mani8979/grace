@@ -1,7 +1,7 @@
 import { PlotRecord, PropertyProject, PropertyVentureGeo } from '../../data/projects';
 import { VIZAG_DEFAULT_ANCHOR } from '../mapConfig';
 import { GeoAnchor, GisPlot, PlotStatusKey } from '../types';
-import { resolveApiUrl } from '../../utils/apiBase';
+import { hasRecentAdminMutation, resolveApiUrl } from '../../utils/apiBase';
 
 export interface ResolvedCorridorLocation {
   lat: number;
@@ -170,10 +170,14 @@ export function resolveAnchorWithCorridorFallback(
 }
 
 export async function fetchPropertyGisLayout(slug: string): Promise<PublicGisPayload> {
-  const res = await fetch(resolveApiUrl(`/api/properties/${encodeURIComponent(slug)}/gis`), {
-    credentials: 'omit',
-    cache: 'default',
-  });
+  const isFresh = hasRecentAdminMutation();
+  const res = await fetch(
+    resolveApiUrl(`/api/properties/${encodeURIComponent(slug)}/gis${isFresh ? '?fresh=1' : ''}`),
+    {
+      credentials: isFresh ? 'include' : 'omit',
+      cache: isFresh ? 'no-store' : 'default',
+    }
+  );
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.gis) {
     throw new Error(data?.error || 'Unable to load interactive property layout from database.');

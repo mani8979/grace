@@ -1,19 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, SlidersHorizontal, RotateCcw, X } from 'lucide-react';
-import {
-  PropertyProject,
-  plotSizeTiers,
-} from '../data/projects';
+import { PropertyProject } from '../data/projects';
 import { useSiteData } from '../context/SiteDataContext';
 import { PropertyPortfolioGallery } from '../components/home/PropertyPortfolioGallery';
+import { ResponsiveFilterSelect } from '../components/ResponsiveFilterSelect';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
 import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
 
+function normalizeDisplayText(raw: string): string {
+  return raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
+}
+
 function normalizeSearchText(raw: string): string {
   return raw
+    .normalize('NFKC')
     .toLowerCase()
     .replace(/[-–—_.,/\\()[\]{}:;'"]+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -24,47 +27,6 @@ function normalizeCategoryKey(cat: string): string {
   const s = cat.trim().toLowerCase();
   if (s === 'gated plotted layouts') return 'gated plotted layout';
   return s;
-}
-
-function extractNumericSqYds(text: string): number[] {
-  const out: number[] = [];
-  const regex = /(\d+(?:\.\d+)?)\s*(?:sq\.?\s*(?:yds?|yards?)|sy\b)?/gi;
-  for (const m of text.matchAll(regex)) {
-    const num = Number(m[1]);
-    if (Number.isFinite(num) && num >= 40 && num <= 20000) {
-      out.push(num);
-    }
-  }
-  return out;
-}
-
-function projectMatchesPlotSizeTier(project: PropertyProject, tier: string): boolean {
-  if (tier === 'All') return true;
-  if (project.plotSizeTier === tier) return true;
-
-  const sizes: number[] = [];
-  if (Array.isArray(project.plots)) {
-    for (const pl of project.plots) {
-      const parsed = extractNumericSqYds(String(pl.areaSqYds || ''));
-      sizes.push(...parsed);
-    }
-  }
-  sizes.push(...extractNumericSqYds(project.availablePlotSizes || ''));
-  sizes.push(...extractNumericSqYds(project.plotDimensionsSummary || ''));
-
-  if (tier === 'Under 200 Sq. Yds.') {
-    return sizes.some((s) => s > 0 && s < 200);
-  }
-  if (tier === '200 – 300 Sq. Yds.') {
-    return sizes.some((s) => s >= 200 && s <= 300);
-  }
-  if (tier === '300+ Sq. Yds.') {
-    return sizes.some((s) => s > 300);
-  }
-  if (tier === 'Details Coming Soon') {
-    return sizes.length === 0 && project.plotSizeTier === 'Details Coming Soon';
-  }
-  return false;
 }
 
 function buildPropertySearchHaystack(project: PropertyProject): string {
@@ -123,35 +85,23 @@ export function PropertiesPage() {
   usePageMeta({
     title: 'Properties | Plotted Developments in Visakhapatnam — Grace SRK',
     description:
-      'Discover residential plots, planned layouts, and land developments in Visakhapatnam (Vizag) by Grace SRK Builders & Developers. Filter by location, type, plot size, and status.',
+      'Discover residential plots, planned layouts, and land developments in Visakhapatnam (Vizag) by Grace SRK Builders & Developers. Filter by location or property type.',
   });
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState<string>('All');
   const [selectedCorridor, setSelectedCorridor] = useState<string>('All');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [selectedPlotSize, setSelectedPlotSize] = useState<string>('All');
 
   const projectCorridors = useMemo(() => {
     const map = new Map<string, string>();
     for (const p of properties) {
-      const candidates = [p.corridorFilter, p.locality, p.city, p.location].filter(
-        Boolean
-      ) as string[];
-      for (const raw of candidates) {
-        const clean = raw.trim();
-        const key = clean.toLowerCase();
-        if (clean && !map.has(key)) map.set(key, clean);
-      }
+      const clean = normalizeDisplayText(
+        p.location || p.corridorFilter || p.locality || p.city || ''
+      );
+      const key = clean.toLowerCase();
+      if (clean && !map.has(key)) map.set(key, clean);
     }
     return Array.from(map.values());
-  }, [properties]);
-
-  const availablePlotSizeTiers = useMemo(() => {
-    const matched = plotSizeTiers.filter((tier) =>
-      properties.some((p) => projectMatchesPlotSizeTier(p, tier))
-    );
-    return matched.length > 0 ? matched : [...plotSizeTiers];
   }, [properties]);
 
   const availableCategories = useMemo(() => {
@@ -164,18 +114,6 @@ export function PropertiesPage() {
     return Array.from(map.values());
   }, [properties]);
 
-  const availableStatuses = useMemo(() => {
-    const set = new Set<string>();
-    for (const p of properties) {
-      if (p.status) set.add(p.status);
-      if (p.developmentStatus) set.add(p.developmentStatus);
-      if (p.availabilityStatus && p.availabilityStatus !== 'Available') {
-        set.add(p.availabilityStatus);
-      }
-    }
-    return Array.from(set);
-  }, [properties]);
-
   const filteredProjects = useMemo(() => {
     const rawQuery = searchQuery.trim().toLowerCase();
     const tokens = normalizeSearchText(searchQuery)
@@ -184,34 +122,25 @@ export function PropertiesPage() {
       .filter(Boolean);
 
     return properties.filter((project) => {
-      if (selectedStatus !== 'All') {
-        const statusTarget = selectedStatus.toLowerCase();
-        const matchesStatus = [project.status, project.developmentStatus, project.availabilityStatus]
-          .filter(Boolean)
-          .some((s) => String(s).trim().toLowerCase() === statusTarget);
-        if (!matchesStatus) return false;
-      }
       if (selectedCorridor !== 'All') {
-        const locTarget = selectedCorridor.trim().toLowerCase();
-        const locHay = [
-          project.corridorFilter,
-          project.locality,
-          project.city,
-          project.location,
-          project.state,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
+        const locTarget = normalizeDisplayText(selectedCorridor).toLowerCase();
+        const locHay = normalizeDisplayText(
+          [
+            project.location,
+            project.corridorFilter,
+            project.locality,
+            project.city,
+            project.state,
+          ]
+            .filter(Boolean)
+            .join(' ')
+        ).toLowerCase();
         if (!locHay.includes(locTarget)) return false;
       }
       if (selectedCategory !== 'All') {
         if (normalizeCategoryKey(project.category || '') !== normalizeCategoryKey(selectedCategory)) {
           return false;
         }
-      }
-      if (selectedPlotSize !== 'All' && !projectMatchesPlotSizeTier(project, selectedPlotSize)) {
-        return false;
       }
       if (rawQuery) {
         const hay = buildPropertySearchHaystack(project);
@@ -221,7 +150,7 @@ export function PropertiesPage() {
       }
       return true;
     });
-  }, [properties, searchQuery, selectedStatus, selectedCorridor, selectedCategory, selectedPlotSize]);
+  }, [properties, searchQuery, selectedCorridor, selectedCategory]);
 
   const activeChips: { label: string; clear: () => void }[] = [
     selectedCorridor !== 'All' && {
@@ -232,14 +161,6 @@ export function PropertiesPage() {
       label: `Type: ${selectedCategory}`,
       clear: () => setSelectedCategory('All'),
     },
-    selectedPlotSize !== 'All' && {
-      label: `Plot Size: ${selectedPlotSize}`,
-      clear: () => setSelectedPlotSize('All'),
-    },
-    selectedStatus !== 'All' && {
-      label: `Status: ${selectedStatus}`,
-      clear: () => setSelectedStatus('All'),
-    },
     searchQuery.trim() !== '' && {
       label: `Search: "${searchQuery.trim()}"`,
       clear: () => setSearchQuery(''),
@@ -248,14 +169,9 @@ export function PropertiesPage() {
 
   const resetFilters = () => {
     setSearchQuery('');
-    setSelectedStatus('All');
     setSelectedCorridor('All');
     setSelectedCategory('All');
-    setSelectedPlotSize('All');
   };
-
-  const selectStyle =
-    'w-full px-3.5 py-2.5 bg-white border border-[#D4DDE7] text-[13px] text-[#1C2733] rounded-xl focus:outline-none focus:border-[#1264A0] transition-colors';
 
   return (
     <div>
@@ -305,7 +221,7 @@ export function PropertiesPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="relative">
               <Search className="w-4 h-4 text-[#55565A] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -318,61 +234,29 @@ export function PropertiesPage() {
               />
             </div>
 
-            <select
-              aria-label="Filter by location corridor"
+            <ResponsiveFilterSelect
+              ariaLabel="Select a location"
+              modalTitle="Select a Location"
+              testId="filter-location"
               value={selectedCorridor}
-              onChange={(e) => setSelectedCorridor(e.target.value)}
-              className={selectStyle}
-            >
-              <option value="All">All Visakhapatnam Locations</option>
-              {projectCorridors.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedCorridor}
+              options={[
+                { value: 'All', label: 'Select a Location' },
+                ...projectCorridors.map((c) => ({ value: c, label: c })),
+              ]}
+            />
 
-            <select
-              aria-label="Filter by property type"
+            <ResponsiveFilterSelect
+              ariaLabel="Filter by property type"
+              modalTitle="Select Property Type"
+              testId="filter-category"
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className={selectStyle}
-            >
-              <option value="All">All Property Types</option>
-              {availableCategories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Filter by plot size"
-              value={selectedPlotSize}
-              onChange={(e) => setSelectedPlotSize(e.target.value)}
-              className={selectStyle}
-            >
-              <option value="All">All Plot Sizes</option>
-              {availablePlotSizeTiers.map((tier) => (
-                <option key={tier} value={tier}>
-                  {tier}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Filter by development status"
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className={selectStyle}
-            >
-              <option value="All">All Statuses</option>
-              {availableStatuses.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedCategory}
+              options={[
+                { value: 'All', label: 'All Property Types' },
+                ...availableCategories.map((cat) => ({ value: cat, label: cat })),
+              ]}
+            />
           </div>
 
           {activeChips.length > 0 && (
@@ -438,7 +322,7 @@ export function PropertiesPage() {
                 No properties match your current filters
               </p>
               <p className="text-[14px] text-[#55565A] max-w-md mx-auto">
-                Adjust the location corridor, plot size, or development status filters, or contact
+                Adjust your search, location, or property type filters, or contact
                 our Visakhapatnam desk for upcoming land availability.
               </p>
               <button

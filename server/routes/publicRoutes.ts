@@ -256,7 +256,11 @@ router.get(
       return;
     }
 
-    setPublicCacheHeaders(res, 0, 15, 300);
+    if (bypassCache) {
+      res.setHeader('Cache-Control', 'private, no-store');
+    } else {
+      setPublicCacheHeaders(res, 0, 15, 300);
+    }
     res.json({ property: data });
   })
 );
@@ -494,7 +498,11 @@ router.get(
       return;
     }
 
-    setPublicCacheHeaders(res, 0, 15, 300);
+    if (bypassCache) {
+      res.setHeader('Cache-Control', 'private, no-store');
+    } else {
+      setPublicCacheHeaders(res, 0, 15, 300);
+    }
     res.json({ gis: data });
   })
 );

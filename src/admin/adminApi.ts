@@ -1,4 +1,4 @@
-import { resolveApiUrl } from '../utils/apiBase';
+import { markAdminMutation, resolveApiUrl } from '../utils/apiBase';
 
 export async function apiRequest<T = unknown>(
   url: string,
@@ -32,6 +32,11 @@ export async function apiRequest<T = unknown>(
     err.status = res.status;
     err.data = json;
     throw err;
+  }
+
+  const method = String(options.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    markAdminMutation();
   }
 
   return json as T;

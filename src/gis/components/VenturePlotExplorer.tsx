@@ -77,6 +77,7 @@ interface ExplorerShellProps {
   onScheduleSiteVisit?: (plot: GisPlot) => void;
   onAdminEditPlot?: (plot: GisPlot) => void;
   onAdminDeletePlot?: (plot: GisPlot) => void;
+  onClose?: () => void;
   heightClass?: string;
 }
 
@@ -105,6 +106,7 @@ function VentureExplorerInner({
   onScheduleSiteVisit,
   onAdminEditPlot,
   onAdminDeletePlot,
+  onClose,
   heightClass = 'h-[620px]',
 }: ExplorerShellProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -663,6 +665,19 @@ function VentureExplorerInner({
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>{debugOverlay ? 'Inspector On' : 'Plot Inspector'}</span>
+              </button>
+            )}
+
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close 2D & 3D Plot Explorer"
+                title="Close Plot Explorer"
+                data-testid="close-mobile-explorer-modal"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-white/25 bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
               </button>
             )}
           </div>

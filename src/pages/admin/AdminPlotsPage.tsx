@@ -207,14 +207,8 @@ export function AdminPlotsPage() {
   const [savedStatusColors, setSavedStatusColors] = useState<Record<string, string>>({});
   const [savingColors, setSavingColors] = useState(false);
   const [savingAll, setSavingAll] = useState(false);
-  const committedStatusRef = useRef<Map<string, PlotAvailability>>(new Map());
-  const savedAnchorRef = useRef<{
-    lat: string;
-    lng: string;
-    bearingDeg: number;
-    scaleFactor: number;
-    googleMapsLink: string;
-  }>({
+  const [committedStatuses, setCommittedStatuses] = useState<Record<string, PlotAvailability>>({});
+  const [savedAnchor, setSavedAnchor] = useState({
     lat: VIZAG_DEFAULT_ANCHOR.lat.toFixed(6),
     lng: VIZAG_DEFAULT_ANCHOR.lng.toFixed(6),
     bearingDeg: 0,
@@ -287,9 +281,11 @@ export function AdminPlotsPage() {
           sensitivity: 'base',
         })
       );
+      const nextCommitted: Record<string, PlotAvailability> = {};
       for (const row of sortedPlots) {
-        committedStatusRef.current.set(row._id, row.availabilityStatus);
+        nextCommitted[row._id] = row.availabilityStatus;
       }
+      setCommittedStatuses(nextCommitted);
       setPlots(sortedPlots);
       setTotal(plotsRes.total || 0);
       setParentProperty(propRes.property || null);
@@ -318,13 +314,13 @@ export function AdminPlotsPage() {
       setAnchorLng(lngStr);
       setMapsLocationInput(mapsLinkVal);
       mapsInputDirtyRef.current = false;
-      savedAnchorRef.current = {
+      setSavedAnchor({
         lat: latStr,
         lng: lngStr,
         bearingDeg: bearingVal,
         scaleFactor: scaleVal,
         googleMapsLink: mapsLinkVal,
-      };
+      });
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -366,16 +362,16 @@ export function AdminPlotsPage() {
     () =>
       plots
         .filter((p) => {
-          const committed = committedStatusRef.current.get(p._id);
+          const committed = committedStatuses[p._id];
           return committed !== undefined && p.availabilityStatus !== committed;
         })
         .map((p) => ({
           plotId: p._id,
           plotNumber: p.plotNumber,
-          fromStatus: committedStatusRef.current.get(p._id)!,
+          fromStatus: committedStatuses[p._id],
           availabilityStatus: p.availabilityStatus,
         })),
-    [plots]
+    [plots, committedStatuses]
   );
 
   const dirtyPlotIdsSet = useMemo(
@@ -416,15 +412,14 @@ export function AdminPlotsPage() {
 
   const anchorDirty = useMemo(() => {
     if (!parentProperty) return false;
-    const saved = savedAnchorRef.current;
     return (
-      anchorLat.trim() !== saved.lat.trim() ||
-      anchorLng.trim() !== saved.lng.trim() ||
-      Math.abs(Number(anchorBearing.toFixed(2)) - Number(saved.bearingDeg.toFixed(2))) >= 0.01 ||
-      Math.abs(Number(anchorScale.toFixed(4)) - Number(saved.scaleFactor.toFixed(4))) >= 0.0005 ||
-      mapsLocationInput.trim() !== saved.googleMapsLink.trim()
+      anchorLat.trim() !== savedAnchor.lat.trim() ||
+      anchorLng.trim() !== savedAnchor.lng.trim() ||
+      Math.abs(Number(anchorBearing.toFixed(2)) - Number(savedAnchor.bearingDeg.toFixed(2))) >= 0.01 ||
+      Math.abs(Number(anchorScale.toFixed(4)) - Number(savedAnchor.scaleFactor.toFixed(4))) >= 0.0005 ||
+      mapsLocationInput.trim() !== savedAnchor.googleMapsLink.trim()
     );
-  }, [parentProperty, anchorLat, anchorLng, anchorBearing, anchorScale, mapsLocationInput]);
+  }, [parentProperty, savedAnchor, anchorLat, anchorLng, anchorBearing, anchorScale, mapsLocationInput]);
 
   const hasUnsavedChanges = colorsDirty || anchorDirty || dirtyPlotUpdates.length > 0;
 
@@ -578,13 +573,13 @@ export function AdminPlotsPage() {
       setAnchorLng(savedLngStr);
       setAnchorBearing(committedBearing);
       setAnchorScale(committedScale);
-      savedAnchorRef.current = {
+      setSavedAnchor({
         lat: savedLatStr,
         lng: savedLngStr,
         bearingDeg: committedBearing,
         scaleFactor: committedScale,
         googleMapsLink: nextMapsLink || '',
-      };
+      });
       setPlots((prev) =>
         prev.some((pl) => pl.isRealGeoCRS)
           ? prev.map((pl) => (pl.isRealGeoCRS ? { ...pl, isRealGeoCRS: false } : pl))
@@ -1020,7 +1015,8 @@ export function AdminPlotsPage() {
         didSaveAny = true;
       }
 
-      if (dirtyPlotUpdates.length > 0) {
+      const pendingStatusUpdates = [...dirtyPlotUpdates];
+      if (pendingStatusUpdates.length > 0) {
         const res = await apiRequest<{
           updatedCount: number;
           plotStats?: ParentPropertyInfo['plotStats'];
@@ -1029,18 +1025,25 @@ export function AdminPlotsPage() {
           method: 'PATCH',
           body: JSON.stringify({
             propertyId,
-            updates: dirtyPlotUpdates.map((u) => ({
+            updates: pendingStatusUpdates.map((u) => ({
               plotId: u.plotId,
               availabilityStatus: u.availabilityStatus,
             })),
             confirmTransition,
           }),
         });
-        for (const u of dirtyPlotUpdates) {
-          committedStatusRef.current.set(u.plotId, u.availabilityStatus);
-        }
+        setCommittedStatuses((prev) => {
+          const next = { ...prev };
+          for (const u of pendingStatusUpdates) {
+            next[u.plotId] = u.availabilityStatus;
+          }
+          return next;
+        });
         if (res.plotStats) {
           setParentProperty((prev) => (prev ? { ...prev, plotStats: res.plotStats } : prev));
+        }
+        if (statusFilter !== 'All') {
+          await loadData();
         }
         didSaveAny = true;
       }
@@ -1094,20 +1097,19 @@ export function AdminPlotsPage() {
     setStatusColors(savedStatusColors);
     setPlots((prev) =>
       prev.map((p) => {
-        const committed = committedStatusRef.current.get(p._id);
+        const committed = committedStatuses[p._id];
         return committed && committed !== p.availabilityStatus
           ? { ...p, availabilityStatus: committed }
           : p;
       })
     );
-    const saved = savedAnchorRef.current;
-    anchorBearingRef.current = saved.bearingDeg;
-    anchorScaleRef.current = saved.scaleFactor;
-    setAnchorLat(saved.lat);
-    setAnchorLng(saved.lng);
-    setAnchorBearing(saved.bearingDeg);
-    setAnchorScale(saved.scaleFactor);
-    setMapsLocationInput(saved.googleMapsLink);
+    anchorBearingRef.current = savedAnchor.bearingDeg;
+    anchorScaleRef.current = savedAnchor.scaleFactor;
+    setAnchorLat(savedAnchor.lat);
+    setAnchorLng(savedAnchor.lng);
+    setAnchorBearing(savedAnchor.bearingDeg);
+    setAnchorScale(savedAnchor.scaleFactor);
+    setMapsLocationInput(savedAnchor.googleMapsLink);
     mapsInputDirtyRef.current = false;
     setAnchorFocusSeq((n) => n + 1);
     setFeedback({ type: 'ok', text: 'Discarded unsaved changes and restored saved values.' });
@@ -1232,10 +1234,12 @@ export function AdminPlotsPage() {
           body: JSON.stringify(payload),
         });
         if (res.plot) {
-          committedStatusRef.current.set(
-            editingPlot._id,
-            (res.plot.availabilityStatus as PlotAvailability) || payload.availabilityStatus
-          );
+          const nextSavedStatus =
+            (res.plot.availabilityStatus as PlotAvailability) || payload.availabilityStatus;
+          setCommittedStatuses((prev) => ({
+            ...prev,
+            [editingPlot._id]: nextSavedStatus,
+          }));
           setPlots((prev) =>
             prev
               .map((p) => (p._id === editingPlot._id ? { ...p, ...res.plot } : p))
@@ -1957,6 +1961,8 @@ export function AdminPlotsPage() {
             </button>
           </div>
         </div>
+
+        <AdminFeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <select
