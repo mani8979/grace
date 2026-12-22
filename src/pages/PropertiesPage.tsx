@@ -198,7 +198,7 @@ export function PropertiesPage() {
       </section>
 
       {/* Filter & Discovery Controls */}
-      <section className="bg-white border-b border-[#E2E8EF] py-4 sm:py-6">
+      <section className="relative z-20 bg-white border-b border-[#E2E8EF] py-4 sm:py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1C2733]">
