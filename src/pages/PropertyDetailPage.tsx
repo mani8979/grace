@@ -1424,60 +1424,45 @@ export function PropertyDetailPage() {
             </div>
           </ScrollReveal>
 
-          {/* Plot Dimensions & Interactive Inventory Filter */}
-          <ScrollReveal>
-            <div className="rounded-2xl bg-white border border-[#E2E8EF] p-4 sm:p-8 space-y-3.5 sm:space-y-4 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPlotRegisterModalOpen(true)}
-                    aria-label="Open full-screen Plot Information & Register popup"
-                    title="Expand plots to full screen"
-                    data-testid="expand-plot-register-btn"
-                    className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-lg border border-[#1264A0]/20 bg-[#F5F9FC] text-[#1264A0] hover:bg-[#DDF5FA] hover:text-[#173B70] hover:border-[#176BA0]/40 focus:outline-none focus:ring-2 focus:ring-[#176BA0]/25 transition-colors cursor-pointer"
-                  >
-                    <Maximize2 className="w-4 h-4" />
-                  </button>
-                  <h2 className="font-heading text-[19px] sm:text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
-                    Plot Information &amp; Register
-                  </h2>
+          {/* Plot Dimensions & Interactive Inventory Filter (Desktop only; mobile accesses via Explore Layout popup button) */}
+          {isDesktopViewport && (
+            <ScrollReveal>
+              <div className="rounded-2xl bg-white border border-[#E2E8EF] p-4 sm:p-8 space-y-3.5 sm:space-y-4 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPlotRegisterModalOpen(true)}
+                      aria-label="Open full-screen Plot Information & Register popup"
+                      title="Expand plots to full screen"
+                      data-testid="expand-plot-register-btn"
+                      className="inline-flex h-8 w-8 -ml-1.5 items-center justify-center rounded-lg border border-[#1264A0]/20 bg-[#F5F9FC] text-[#1264A0] hover:bg-[#DDF5FA] hover:text-[#173B70] hover:border-[#176BA0]/40 focus:outline-none focus:ring-2 focus:ring-[#176BA0]/25 transition-colors cursor-pointer"
+                    >
+                      <Maximize2 className="w-4 h-4" />
+                    </button>
+                    <h2 className="font-heading text-[19px] sm:text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
+                      Plot Information &amp; Register
+                    </h2>
+                  </div>
+
+                  {realPlotRows.length > 0 && (
+                    <PlotFilterControls
+                      plotSearchQuery={plotSearchQuery}
+                      onSearchChange={setPlotSearchQuery}
+                      plotFilter={plotFilter}
+                      onFilterChange={setPlotFilter}
+                      plotAvailabilities={plotAvailabilities}
+                    />
+                  )}
                 </div>
 
-                {isDesktopViewport && realPlotRows.length > 0 && (
-                  <PlotFilterControls
-                    plotSearchQuery={plotSearchQuery}
-                    onSearchChange={setPlotSearchQuery}
-                    plotFilter={plotFilter}
-                    onFilterChange={setPlotFilter}
-                    plotAvailabilities={plotAvailabilities}
-                  />
+                {cleanPublicText(project.plotInventoryNote) && (
+                  <p className="text-[13px] text-[#55565A] bg-[#F7F9FB] border-l-2 border-[#20B7D5] px-3.5 py-2.5 rounded-r-lg">
+                    {cleanPublicText(project.plotInventoryNote)}
+                  </p>
                 )}
-              </div>
 
-              {cleanPublicText(project.plotInventoryNote) && (
-                <p className="text-[13px] text-[#55565A] bg-[#F7F9FB] border-l-2 border-[#20B7D5] px-3.5 py-2.5 rounded-r-lg">
-                  {cleanPublicText(project.plotInventoryNote)}
-                </p>
-              )}
-
-              {!isDesktopViewport ? (
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    data-testid="mobile-open-plot-register-btn"
-                    onClick={() => setPlotRegisterModalOpen(true)}
-                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#173B70] hover:bg-[#176BA0] active:scale-[0.99] px-4 py-3 font-heading text-[13.5px] font-semibold text-white shadow-sm transition-all cursor-pointer"
-                  >
-                    <Maximize2 className="w-4 h-4 text-[#DDF5FA] shrink-0" />
-                    <span>
-                      {realPlotRows.length > 0
-                        ? `Open Plot Register (${realPlotRows.length} Plots)`
-                        : 'Check Plot Availability'}
-                    </span>
-                  </button>
-                </div>
-              ) : realPlotRows.length === 0 ? (
+                {realPlotRows.length === 0 ? (
                 <div className="rounded-xl bg-[#F7F9FB] border border-[#E2E8EF] p-6 flex flex-wrap items-center justify-between gap-4 text-[13.5px] text-[#55565A]">
                   <span>
                     Plot-by-plot dimensions, facing, and pricing details are available directly
@@ -1577,8 +1562,9 @@ export function PropertyDetailPage() {
                   </div>
                 </div>
               )}
-            </div>
-          </ScrollReveal>
+              </div>
+            </ScrollReveal>
+          )}
 
           {/* Property Video Section (rendered ONLY when valid YouTube URL is configured) */}
           {parsedYouTube && (
