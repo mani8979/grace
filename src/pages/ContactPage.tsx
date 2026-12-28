@@ -1,5 +1,6 @@
+import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MapPin, Phone, Mail, Clock, MessageCircle, Compass } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, MessageCircle, Compass, ExternalLink, Loader2 } from 'lucide-react';
 import { EnquiryForm, EnquiryType } from '../components/EnquiryForm';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useWhatsApp } from '../components/WhatsAppWidget';
@@ -8,6 +9,9 @@ import { useSiteData } from '../context/SiteDataContext';
 import { usePageMeta } from '../utils/usePageMeta';
 import { cleanPublicText } from '../utils/cleanPublicCopy';
 import { buildTelHref, formatIndianPhoneDisplay } from '../../lib/phoneUtils';
+import { resolveOfficeMapState } from '../../lib/officeLocation';
+
+const VizagOfficeMap = lazy(() => import('../components/home/VizagOfficeMap'));
 
 export function ContactPage() {
   usePageMeta({
@@ -31,7 +35,7 @@ export function ContactPage() {
   const officeHours =
     cleanPublicText(contactInfo?.officeHours || siteConfig.contact.officeHours) ||
     'By appointment — Visakhapatnam';
-  const mapsEmbed = contactInfo?.googleMapsEmbedUrl || siteConfig.contact.googleMapsEmbedUrl;
+  const officeMap = resolveOfficeMapState(contactInfo);
   const whatsappDefault =
     contactInfo?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
 
@@ -198,31 +202,49 @@ export function ContactPage() {
               </div>
 
               {/* Google Maps Integration Frame */}
-              <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-4 sm:p-6 space-y-2.5 sm:space-y-3">
-                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1C2733]">
-                  <Compass className="w-4 h-4 text-[#1264A0]" />
-                  <span>Office Location Map</span>
+              <div className="rounded-2xl bg-[#F7F9FB] border border-[#E2E8EF] p-4 sm:p-6 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold text-[#1C2733]">
+                  <span className="inline-flex items-center gap-2">
+                    <Compass className="w-4 h-4 text-[#1264A0]" />
+                    <span>Office Location Map</span>
+                  </span>
+                  <a
+                    href={officeMap.directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-heading text-[12px] font-semibold text-[#1264A0] hover:text-[#164B78] hover:underline"
+                  >
+                    <span>Open in Google Maps</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                 </div>
 
-                {mapsEmbed ? (
+                {officeMap.embedUrl ? (
                   <div className="aspect-[16/10] overflow-hidden rounded-xl border border-[#E2E8EF]">
                     <iframe
                       title="Grace SRK Office Location"
-                      src={mapsEmbed}
+                      src={officeMap.embedUrl}
                       className="w-full h-full border-0"
                       loading="lazy"
                       referrerPolicy="no-referrer-when-downgrade"
                     />
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-white border border-[#E2E8EF] p-5 text-[13px] text-[#55565A] space-y-1.5">
-                    <p className="font-semibold text-[#1C2733]">
-                      Google Maps Embed Ready for Verified Office Coordinates
-                    </p>
-                    <p className="leading-relaxed">
-                      Once Grace SRK’s verified office pin URL is updated in the Admin Website
-                      Content settings, the live interactive map displays directly here.
-                    </p>
+                  <div className="h-[290px] sm:h-[340px] w-full">
+                    <Suspense
+                      fallback={
+                        <div className="flex h-full w-full items-center justify-center gap-2 rounded-xl border border-[#E2E8EF] bg-[#EEF3F8] text-[13px] text-[#173B70]">
+                          <Loader2 className="h-4 w-4 animate-spin text-[#176BA0]" />
+                          <span>Loading Office Location Map...</span>
+                        </div>
+                      }
+                    >
+                      <VizagOfficeMap
+                        lat={officeMap.lat}
+                        lng={officeMap.lng}
+                        zoom={officeMap.zoom}
+                      />
+                    </Suspense>
                   </div>
                 )}
               </div>

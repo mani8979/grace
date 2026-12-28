@@ -358,7 +358,19 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
           'Hello Grace SRK, I am interested in learning more about your plotted development projects in Vizag. Please share the details.',
       },
       googleMapsEmbedUrl: { type: String, trim: true, default: null },
-      googleMapsDirectionsUrl: { type: String, trim: true, default: null },
+      googleMapsDirectionsUrl: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.contact.googleMapsDirectionsUrl,
+      },
+      officeLat: {
+        type: Number,
+        default: DEFAULT_WEBSITE_SETTINGS.contact.officeLat,
+      },
+      officeLng: {
+        type: Number,
+        default: DEFAULT_WEBSITE_SETTINGS.contact.officeLng,
+      },
       socialLinks: [
         {
           platform: {

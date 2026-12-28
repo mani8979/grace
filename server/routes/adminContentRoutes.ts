@@ -22,6 +22,14 @@ import {
   normalizeIndianPhoneE164,
   normalizeWhatsAppDigits,
 } from '../../lib/phoneUtils.js';
+import {
+  DEFAULT_OFFICE_LAT,
+  DEFAULT_OFFICE_LNG,
+  DEFAULT_OFFICE_MAPS_URL,
+  extractLatLngFromGoogleMapsText,
+} from '../../lib/officeLocation.js';
+import { isValidGoogleMapsUrl } from '../../lib/propertyMediaValidation.js';
+import { resolveGoogleMapsUrlToCoords } from '../utils/googleMapsResolver.js';
 
 function cleanAssetUrl(raw: unknown, fallback: string): string {
   const s = String(raw ?? '').trim();
@@ -301,10 +309,7 @@ router.put(
           h.officeHeading !== undefined
             ? String(h.officeHeading).trim()
             : current.home.officeHeading,
-        officeBadgeLabel:
-          h.officeBadgeLabel !== undefined
-            ? String(h.officeBadgeLabel).trim()
-            : current.home.officeBadgeLabel,
+        officeBadgeLabel: '',
         footerDarkDescription:
           h.footerDarkDescription !== undefined
             ? String(h.footerDarkDescription).trim()
@@ -552,6 +557,36 @@ router.put(
         return;
       }
 
+      const nextEmbedUrl = c.googleMapsEmbedUrl ? String(c.googleMapsEmbedUrl).trim() : null;
+      const nextDirectionsUrl = c.googleMapsDirectionsUrl
+        ? String(c.googleMapsDirectionsUrl).trim()
+        : null;
+
+      if (nextEmbedUrl && !isValidGoogleMapsUrl(nextEmbedUrl)) {
+        res.status(400).json({ error: 'Office Google Maps Embed URL must be a valid Google Maps link.' });
+        return;
+      }
+      if (nextDirectionsUrl && !isValidGoogleMapsUrl(nextDirectionsUrl)) {
+        res.status(400).json({ error: 'Office Google Maps URL must be a valid Google Maps link.' });
+        return;
+      }
+
+      const urlToResolve = nextDirectionsUrl || nextEmbedUrl || DEFAULT_OFFICE_MAPS_URL;
+      let resolvedLat: number | null = DEFAULT_OFFICE_LAT;
+      let resolvedLng: number | null = DEFAULT_OFFICE_LNG;
+
+      const directCoords = extractLatLngFromGoogleMapsText(urlToResolve);
+      if (directCoords) {
+        resolvedLat = directCoords.lat;
+        resolvedLng = directCoords.lng;
+      } else {
+        const resolved = await resolveGoogleMapsUrlToCoords(urlToResolve);
+        if (resolved.ok) {
+          resolvedLat = resolved.lat;
+          resolvedLng = resolved.lng;
+        }
+      }
+
       settings.contact = {
         ...current.contact,
         phone: normalizeIndianPhoneE164(c.phone ? String(c.phone).trim() : null),
@@ -569,10 +604,10 @@ router.put(
           c.whatsappDefaultMessage !== undefined
             ? String(c.whatsappDefaultMessage).trim()
             : current.contact.whatsappDefaultMessage,
-        googleMapsEmbedUrl: c.googleMapsEmbedUrl ? String(c.googleMapsEmbedUrl).trim() : null,
-        googleMapsDirectionsUrl: c.googleMapsDirectionsUrl
-          ? String(c.googleMapsDirectionsUrl).trim()
-          : null,
+        googleMapsEmbedUrl: nextEmbedUrl,
+        googleMapsDirectionsUrl: nextDirectionsUrl || DEFAULT_OFFICE_MAPS_URL,
+        officeLat: resolvedLat,
+        officeLng: resolvedLng,
         socialLinks: Array.isArray(c.socialLinks) ? c.socialLinks : current.contact.socialLinks,
         pageEyebrow:
           c.pageEyebrow !== undefined ? String(c.pageEyebrow).trim() : current.contact.pageEyebrow,

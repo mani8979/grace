@@ -21,6 +21,7 @@ import {
 } from '../utils/plotGeometry.js';
 import { recordActivity } from '../utils/activityLogger.js';
 import { normalizeAmenityIconKey } from '../../lib/amenityIconKeys.js';
+import { resolveGoogleMapsUrlToCoords } from '../utils/googleMapsResolver.js';
 import {
   isValidBrochureUrl,
   isValidGoogleMapsUrl,
@@ -36,122 +37,17 @@ import {
 const router = Router();
 router.use(requireAuth);
 
-const GOOGLE_MAPS_LAT_LNG_PATTERNS: RegExp[] = [
-  /!3d([-+]?\d+(?:\.\d+)?)!4d([-+]?\d+(?:\.\d+)?)/i,
-  /@([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)/i,
-  /[?&](?:q|ll|center|destination|saddr|daddr)=([-+]?\d+(?:\.\d+)?)(?:%2C|,)\s*([-+]?\d+(?:\.\d+)?)/i,
-  /\/(?:search|dir|place)\/([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)/i,
-];
-
-function extractLatLngFromString(raw: string): { lat: number; lng: number } | null {
-  const s = String(raw || '').trim();
-  if (!s) return null;
-  for (const rx of GOOGLE_MAPS_LAT_LNG_PATTERNS) {
-    const m = s.match(rx);
-    if (m) {
-      const lat = Number(m[1]);
-      const lng = Number(m[2]);
-      if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 85 && Math.abs(lng) <= 180) {
-        return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
-      }
-    }
-  }
-  return null;
-}
-
-function isApprovedGoogleMapsHost(urlStr: string): boolean {
-  try {
-    const u = new URL(urlStr);
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
-    const h = u.hostname.toLowerCase();
-    return (
-      h === 'maps.app.goo.gl' ||
-      h === 'goo.gl' ||
-      h === 'maps.google.com' ||
-      h === 'maps.google.co.in' ||
-      h === 'google.com' ||
-      h === 'www.google.com' ||
-      h === 'google.co.in' ||
-      h === 'www.google.co.in'
-    );
-  } catch {
-    return false;
-  }
-}
-
 // POST /api/admin/properties/resolve-google-maps — extract or follow short Google Maps links safely
 router.post(
   '/resolve-google-maps',
   asyncHandler(async (req, res) => {
     const raw = String(req.body?.url || req.body?.input || '').trim();
-    if (!raw) {
-      res.status(400).json({ error: 'Provide a Google Maps link or coordinates.' });
+    const result = await resolveGoogleMapsUrlToCoords(raw);
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
       return;
     }
-
-    const direct = extractLatLngFromString(raw);
-    if (direct) {
-      res.json({ lat: direct.lat, lng: direct.lng, resolvedUrl: raw });
-      return;
-    }
-
-    if (!isValidGoogleMapsUrl(raw) || !isApprovedGoogleMapsHost(raw)) {
-      res.status(400).json({
-        error: 'Only valid Google Maps URLs (google.com/maps, maps.google.com, maps.app.goo.gl) are supported.',
-      });
-      return;
-    }
-
-    try {
-      const upstream = await fetch(raw, {
-        method: 'GET',
-        redirect: 'follow',
-        signal: AbortSignal.timeout(8000),
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; GraceSRK-GeoResolver/1.0)',
-          Accept: 'text/html,application/xhtml+xml',
-        },
-      });
-      const finalUrl = upstream.url || raw;
-      if (!isApprovedGoogleMapsHost(finalUrl)) {
-        res.status(400).json({ error: 'Resolved redirect left approved Google Maps hosts.' });
-        return;
-      }
-      const fromFinalUrl = extractLatLngFromString(finalUrl);
-      if (fromFinalUrl) {
-        res.json({ lat: fromFinalUrl.lat, lng: fromFinalUrl.lng, resolvedUrl: finalUrl });
-        return;
-      }
-
-      const bodySlice = (await upstream.text()).slice(0, 180_000);
-      const fromHtml =
-        extractLatLngFromString(bodySlice) ||
-        (() => {
-          const metaMatch = bodySlice.match(
-            /center=([-+]?\d+(?:\.\d+)?)(?:%2C|,)\s*([-+]?\d+(?:\.\d+)?)/i
-          );
-          if (!metaMatch) return null;
-          const lat = Number(metaMatch[1]);
-          const lng = Number(metaMatch[2]);
-          return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 85 && Math.abs(lng) <= 180
-            ? { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) }
-            : null;
-        })();
-
-      if (fromHtml) {
-        res.json({ lat: fromHtml.lat, lng: fromHtml.lng, resolvedUrl: finalUrl });
-        return;
-      }
-
-      res.status(400).json({
-        error:
-          'Could not extract exact pin coordinates from this Google Maps link. Drop a pin in Google Maps and copy the full Share link or coordinates.',
-      });
-    } catch {
-      res.status(502).json({
-        error: 'Unable to contact Google Maps right now. Paste exact coordinates or try a full google.com/maps link.',
-      });
-    }
+    res.json({ lat: result.lat, lng: result.lng, resolvedUrl: result.resolvedUrl });
   })
 );
 

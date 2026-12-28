@@ -1,3 +1,9 @@
+import {
+  DEFAULT_OFFICE_LAT,
+  DEFAULT_OFFICE_LNG,
+  DEFAULT_OFFICE_MAPS_URL,
+} from './officeLocation.js';
+
 export type FocusIconKey = 'compass' | 'layers' | 'shield' | 'users';
 export type AlbumIconKey = 'building' | 'layers' | 'compass' | 'map';
 
@@ -170,6 +176,8 @@ export interface WebsiteSettingsShape {
     whatsappDefaultMessage: string;
     googleMapsEmbedUrl: string | null;
     googleMapsDirectionsUrl: string | null;
+    officeLat?: number | null;
+    officeLng?: number | null;
     socialLinks: {
       platform: 'LinkedIn' | 'Instagram' | 'Facebook' | 'YouTube';
       url: string | null;
@@ -619,7 +627,7 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
     earthPinLabels: [],
     officeEyebrow: 'Visakhapatnam Presence',
     officeHeading: 'Visakhapatnam Office Location',
-    officeBadgeLabel: 'Sample Vizag Pin',
+    officeBadgeLabel: '',
     footerDarkDescription: 'Geospatial 3D Real-Estate & Survey-Led Residential Layouts.',
     footerLightDescription:
       'Plotted developments, planned residential layouts, and disciplined land development focused on Visakhapatnam, Andhra Pradesh.',
@@ -694,7 +702,9 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
     whatsappDefaultMessage:
       'Hello Grace SRK, I am interested in learning more about your plotted development projects in Vizag. Please share the details.',
     googleMapsEmbedUrl: null,
-    googleMapsDirectionsUrl: null,
+    googleMapsDirectionsUrl: DEFAULT_OFFICE_MAPS_URL,
+    officeLat: DEFAULT_OFFICE_LAT,
+    officeLng: DEFAULT_OFFICE_LNG,
     socialLinks: [
       { platform: 'LinkedIn', url: null },
       { platform: 'YouTube', url: null },
@@ -805,7 +815,10 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
         : [],
       officeEyebrow: rh.officeEyebrow || DEFAULT_WEBSITE_SETTINGS.home.officeEyebrow,
       officeHeading: rh.officeHeading || DEFAULT_WEBSITE_SETTINGS.home.officeHeading,
-      officeBadgeLabel: rh.officeBadgeLabel || DEFAULT_WEBSITE_SETTINGS.home.officeBadgeLabel,
+      officeBadgeLabel:
+        rh.officeBadgeLabel && rh.officeBadgeLabel !== 'Sample Vizag Pin'
+          ? rh.officeBadgeLabel
+          : '',
       footerDarkDescription:
         rh.footerDarkDescription || DEFAULT_WEBSITE_SETTINGS.home.footerDarkDescription,
       footerLightDescription:
@@ -890,6 +903,16 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
     contact: {
       ...DEFAULT_WEBSITE_SETTINGS.contact,
       ...rc,
+      googleMapsDirectionsUrl:
+        rc.googleMapsDirectionsUrl || DEFAULT_WEBSITE_SETTINGS.contact.googleMapsDirectionsUrl,
+      officeLat:
+        typeof rc.officeLat === 'number' && Number.isFinite(rc.officeLat)
+          ? rc.officeLat
+          : DEFAULT_WEBSITE_SETTINGS.contact.officeLat,
+      officeLng:
+        typeof rc.officeLng === 'number' && Number.isFinite(rc.officeLng)
+          ? rc.officeLng
+          : DEFAULT_WEBSITE_SETTINGS.contact.officeLng,
       socialLinks: socialPlatforms.map((platform) => ({
         platform,
         url: rawSocials.find((s) => s.platform === platform)?.url ?? null,

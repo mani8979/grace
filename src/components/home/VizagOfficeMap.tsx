@@ -4,17 +4,20 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Layers, Minus, Plus, RotateCcw } from 'lucide-react';
 import { buildMapLibreSatelliteStyle } from '../../gis/components/maplibreSatelliteStyle';
+import {
+  DEFAULT_OFFICE_LAT,
+  DEFAULT_OFFICE_LNG,
+  DEFAULT_OFFICE_ZOOM,
+} from '../../../lib/officeLocation';
 
 setWorkerUrl(maplibreWorkerUrl);
 
 interface VizagOfficeMapProps {
   lat?: number;
   lng?: number;
+  zoom?: number;
   markerLabel?: string;
 }
-
-const DEFAULT_VIZAG_OFFICE_LAT = 17.7413;
-const DEFAULT_VIZAG_OFFICE_LNG = 83.3324;
 
 function createOfficePinElement(label: string) {
   const wrap = document.createElement('div');
@@ -34,9 +37,10 @@ function createOfficePinElement(label: string) {
 }
 
 export default function VizagOfficeMap({
-  lat = DEFAULT_VIZAG_OFFICE_LAT,
-  lng = DEFAULT_VIZAG_OFFICE_LNG,
-  markerLabel = 'Grace SRK · MVP Colony, Vizag',
+  lat = DEFAULT_OFFICE_LAT,
+  lng = DEFAULT_OFFICE_LNG,
+  zoom = DEFAULT_OFFICE_ZOOM,
+  markerLabel = 'Grace SRK Builders & Developers',
 }: VizagOfficeMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreInstance | null>(null);
@@ -54,7 +58,7 @@ export default function VizagOfficeMap({
       container: el,
       style: buildMapLibreSatelliteStyle(mapStyle),
       center: [lng, lat],
-      zoom: 14.2,
+      zoom,
       attributionControl: false,
       scrollZoom: false,
     });
@@ -78,7 +82,7 @@ export default function VizagOfficeMap({
     };
     // Initial map mount; style switches handled below cleanly
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lat, lng, markerLabel]);
+  }, [lat, lng, zoom, markerLabel]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -122,7 +126,7 @@ export default function VizagOfficeMap({
         </button>
         <button
           type="button"
-          onClick={() => mapRef.current?.flyTo({ center: [lng, lat], zoom: 14.2, duration: 350 })}
+          onClick={() => mapRef.current?.flyTo({ center: [lng, lat], zoom, duration: 350 })}
           aria-label="Reset map center"
           className="flex h-8 w-8 items-center justify-center text-[#173B70] hover:bg-[#F5F7FA] cursor-pointer"
         >

@@ -8,15 +8,12 @@ import { CustomerReviewsSection } from './CustomerReviewsSection';
 import { useWhatsApp } from '../WhatsAppWidget';
 import { cleanPublicText } from '../../utils/cleanPublicCopy';
 import { ResponsivePicture } from '../ResponsivePicture';
-import { isValidGoogleMapsUrl } from '../../../lib/propertyMediaValidation';
+import { resolveOfficeMapState } from '../../../lib/officeLocation';
 import { buildTelHref, formatIndianPhoneDisplay } from '../../../lib/phoneUtils';
 
 const VizagOfficeMap = lazy(() => import('./VizagOfficeMap'));
 
-const DUMMY_VIZAG_ADDRESS =
-  'Sample Desk Address: 3rd Floor, MVP Double Road, Sector 4, MVP Colony, Visakhapatnam — 530017, Andhra Pradesh';
-const DUMMY_VIZAG_DIRECTIONS_URL =
-  'https://www.google.com/maps/search/?api=1&query=17.7413,83.3324';
+const DEFAULT_VIZAG_ADDRESS = 'Visakhapatnam, Andhra Pradesh';
 
 /**
  * Home lower band:
@@ -37,24 +34,16 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
   const phoneDisplay = formatIndianPhoneDisplay(phone);
   const email = contactInfo?.email || siteConfig.contact.email;
   const officeAddress =
-    contactInfo?.officeAddress || siteConfig.contact.officeAddress || DUMMY_VIZAG_ADDRESS;
+    contactInfo?.officeAddress || siteConfig.contact.officeAddress || DEFAULT_VIZAG_ADDRESS;
   const officeHours =
     cleanPublicText(contactInfo?.officeHours || siteConfig.contact.officeHours) ||
     'By appointment — Visakhapatnam';
   const whatsappDefault =
     contactInfo?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
 
-  const customEmbedUrl =
-    contactInfo?.googleMapsEmbedUrl && isValidGoogleMapsUrl(contactInfo.googleMapsEmbedUrl)
-      ? contactInfo.googleMapsEmbedUrl
-      : null;
-  const customDirectionsUrl =
-    contactInfo?.googleMapsDirectionsUrl &&
-    isValidGoogleMapsUrl(contactInfo.googleMapsDirectionsUrl)
-      ? contactInfo.googleMapsDirectionsUrl
-      : null;
-  const activeDirectionsUrl = customDirectionsUrl || DUMMY_VIZAG_DIRECTIONS_URL;
-  const isDummyMap = !customEmbedUrl;
+  const officeMap = resolveOfficeMapState(contactInfo);
+  const customEmbedUrl = officeMap.embedUrl;
+  const activeDirectionsUrl = officeMap.directionsUrl;
 
   useEffect(() => {
     const el = mapHostRef.current;
@@ -118,11 +107,6 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
                     {homeCms?.officeHeading || 'Visakhapatnam Office Location'}
                   </h2>
                 </div>
-                {isDummyMap && (
-                  <span className="rounded-full border border-[#1264A0]/25 bg-[#F7F9FB] px-2.5 py-0.5 font-heading text-[10.5px] font-semibold text-[#1264A0] sm:px-3 sm:py-1 sm:text-[11px]">
-                    {homeCms?.officeBadgeLabel || 'Sample Vizag Pin'}
-                  </span>
-                )}
               </div>
 
               <div ref={mapHostRef} className="min-h-[210px] w-full flex-1 sm:min-h-[340px]">
@@ -145,7 +129,11 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
                       </div>
                     }
                   >
-                    <VizagOfficeMap />
+                    <VizagOfficeMap
+                      lat={officeMap.lat}
+                      lng={officeMap.lng}
+                      zoom={officeMap.zoom}
+                    />
                   </Suspense>
                 ) : (
                   <div className="flex h-full min-h-[210px] w-full items-center justify-center rounded-xl border border-[#E2E8EF] bg-[#EEF3F8] text-[13px] text-[#55565A] sm:min-h-[340px]">
