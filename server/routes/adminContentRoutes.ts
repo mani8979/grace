@@ -608,6 +608,8 @@ router.put(
         googleMapsDirectionsUrl: nextDirectionsUrl || DEFAULT_OFFICE_MAPS_URL,
         officeLat: resolvedLat,
         officeLng: resolvedLng,
+        callEnabled:
+          c.callEnabled !== undefined ? Boolean(c.callEnabled) : current.contact.callEnabled,
         socialLinks: Array.isArray(c.socialLinks) ? c.socialLinks : current.contact.socialLinks,
         pageEyebrow:
           c.pageEyebrow !== undefined ? String(c.pageEyebrow).trim() : current.contact.pageEyebrow,
@@ -1328,6 +1330,51 @@ router.put(
         lastLoginAt: user.lastLoginAt,
       },
       message: 'Admin user updated.',
+    });
+  })
+);
+
+// PATCH /api/admin/settings/call-status — one-click Calling Enable/Disable + optional Phone update
+router.patch(
+  '/settings/call-status',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const { doc, merged } = await getHydratedSettingsDoc();
+
+    const nextCallEnabled =
+      body.callEnabled !== undefined ? Boolean(body.callEnabled) : merged.contact.callEnabled;
+    const nextPhone =
+      body.phone !== undefined
+        ? normalizeIndianPhoneE164(String(body.phone || '').trim() || null)
+        : merged.contact.phone;
+
+    doc.contact = {
+      ...merged.contact,
+      callEnabled: nextCallEnabled,
+      phone: nextPhone,
+    };
+    doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
+    await doc.save();
+
+    await recordActivity({
+      admin: req.admin,
+      action: 'UPDATE',
+      collectionName: 'WebsiteSettings',
+      recordId: doc._id,
+      recordLabel: nextCallEnabled ? 'Calling Enabled' : 'Calling Disabled',
+      summary: `${nextCallEnabled ? 'Enabled' : 'Disabled'} public direct calling${
+        nextPhone ? ` (${nextPhone})` : ''
+      }`,
+    });
+
+    const next = mergeWebsiteSettings(doc.toObject() as unknown as Partial<WebsiteSettingsShape>);
+    res.json({
+      callEnabled: next.contact.callEnabled,
+      phone: next.contact.phone,
+      settings: next,
+      message: next.contact.callEnabled
+        ? 'Direct calling is now ENABLED on the website.'
+        : 'Direct calling is now DISABLED. Visitors clicking Call will be invited to send a WhatsApp message.',
     });
   })
 );

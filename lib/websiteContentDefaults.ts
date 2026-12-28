@@ -178,6 +178,7 @@ export interface WebsiteSettingsShape {
     googleMapsDirectionsUrl: string | null;
     officeLat?: number | null;
     officeLng?: number | null;
+    callEnabled: boolean;
     socialLinks: {
       platform: 'LinkedIn' | 'Instagram' | 'Facebook' | 'YouTube';
       url: string | null;
@@ -584,14 +585,80 @@ export const DEFAULT_ABOUT_OLD_LANDS: AboutOldLandItem[] = [
 ];
 
 export const DEFAULT_COMMISSION_STEPS: CommissionCadreStepItem[] = [
-  { id: 'cadre-1', sNo: '1', cadre: 'SALES MANAGER (S.M)', employees: [] },
+  {
+    id: 'cadre-1',
+    sNo: '1',
+    cadre: 'SALES MANAGER (S.M)',
+    employees: [
+      { id: 'emp-sm-1', sNo: '1', name: 'CH.SURESH' },
+      { id: 'emp-sm-2', sNo: '2', name: 'K.CHINNA RAO' },
+      { id: 'emp-sm-3', sNo: '3', name: 'MOHAMMED YASEEN' },
+      { id: 'emp-sm-4', sNo: '4', name: 'S.APPARAO' },
+      { id: 'emp-sm-5', sNo: '5', name: 'CH.KONDA BABU' },
+      { id: 'emp-sm-6', sNo: '6', name: 'M.CHINAVEERAIAH' },
+      { id: 'emp-sm-7', sNo: '7', name: 'S.APPALANARASAMMA' },
+      { id: 'emp-sm-8', sNo: '8', name: 'A.BHANU' },
+      { id: 'emp-sm-9', sNo: '9', name: 'G.V RAMAKRISHNA' },
+      { id: 'emp-sm-10', sNo: '10', name: 'K.CHINNA RAO' },
+      { id: 'emp-sm-11', sNo: '11', name: 'A.BHANU' },
+      { id: 'emp-sm-12', sNo: '12', name: 'SAGAR' },
+      { id: 'emp-sm-13', sNo: '13', name: 'V.N.DHANUNJAYA RAO' },
+      { id: 'emp-sm-14', sNo: '14', name: 'K.ARUNA KUMARI' },
+      { id: 'emp-sm-15', sNo: '15', name: 'HEMA' },
+      { id: 'emp-sm-16', sNo: '16', name: 'BHARATI' },
+      { id: 'emp-sm-17', sNo: '17', name: 'BEGUM' },
+      { id: 'emp-sm-18', sNo: '18', name: 'POLIPILLI' },
+      { id: 'emp-sm-19', sNo: '19', name: 'LOKESH' },
+      { id: 'emp-sm-20', sNo: '20', name: 'DEEVENA' },
+      { id: 'emp-sm-21', sNo: '21', name: 'P.VENKATA RAMANA' },
+      { id: 'emp-sm-22', sNo: '22', name: 'N.VARALAKSHMI' },
+      { id: 'emp-sm-23', sNo: '23', name: 'POORNIMA' },
+      { id: 'emp-sm-24', sNo: '24', name: 'BHAGYA' },
+      { id: 'emp-sm-25', sNo: '25', name: 'VENUGOPAL' },
+      { id: 'emp-sm-26', sNo: '26', name: 'DHANA' },
+      { id: 'emp-sm-27', sNo: '27', name: 'RAMANI' },
+      { id: 'emp-sm-28', sNo: '28', name: 'LATHA' },
+      { id: 'emp-sm-29', sNo: '29', name: 'SRI LAKSHMI' },
+      { id: 'emp-sm-30', sNo: '30', name: 'V.S.V RAMA RAO' },
+      { id: 'emp-sm-31', sNo: '31', name: 'U.SRINIVAS' },
+      { id: 'emp-sm-32', sNo: '32', name: 'JYOTHI KUMAR' },
+    ],
+  },
   { id: 'cadre-2', sNo: '2', cadre: 'MARKETING EXECUTIVE (M.E)', employees: [] },
   { id: 'cadre-3', sNo: '3', cadre: 'ASST. GENERAL MANAGER (A.G.M)', employees: [] },
-  { id: 'cadre-4', sNo: '4', cadre: 'GENERAL MANAGER (G.M)', employees: [] },
+  {
+    id: 'cadre-4',
+    sNo: '4',
+    cadre: 'GENERAL MANAGER (G.M)',
+    employees: [
+      { id: 'emp-gm-1', sNo: '1', name: 'M.TATA RAO' },
+    ],
+  },
   { id: 'cadre-5', sNo: '5', cadre: 'SENIOR GENERAL MANAGER (S.G.M)', employees: [] },
   { id: 'cadre-6', sNo: '6', cadre: 'PROJECT DIRECTOR (P.D)', employees: [] },
-  { id: 'cadre-7', sNo: '7', cadre: 'SENIOR PROJECT DIRECTOR (S.P.D)', employees: [] },
-  { id: 'cadre-8', sNo: '8', cadre: 'EXECUTIVE DIRECTOR (E.D)', employees: [] },
+  {
+    id: 'cadre-7',
+    sNo: '7',
+    cadre: 'SENIOR PROJECT DIRECTOR (S.P.D)',
+    employees: [
+      { id: 'emp-spd-1', sNo: '1', name: 'A.KIRAN RAJU' },
+      { id: 'emp-spd-2', sNo: '2', name: 'K.PRAKASH' },
+      { id: 'emp-spd-3', sNo: '3', name: 'SK.IBRAHIM KHALIL' },
+      { id: 'emp-spd-4', sNo: '4', name: 'M.A RAHMAN' },
+    ],
+  },
+  {
+    id: 'cadre-8',
+    sNo: '8',
+    cadre: 'EXECUTIVE DIRECTOR (E.D)',
+    employees: [
+      { id: 'emp-ed-1', sNo: '1', name: 'A.RAMU' },
+      { id: 'emp-ed-2', sNo: '2', name: 'D.PREM KUMAR' },
+      { id: 'emp-ed-3', sNo: '3', name: 'G.N MURTHY' },
+      { id: 'emp-ed-4', sNo: '4', name: 'V.VENKATA RAO' },
+      { id: 'emp-ed-5', sNo: '5', name: 'K.RAMARAO' },
+    ],
+  },
 ];
 
 export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
@@ -705,6 +772,7 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
     googleMapsDirectionsUrl: DEFAULT_OFFICE_MAPS_URL,
     officeLat: DEFAULT_OFFICE_LAT,
     officeLng: DEFAULT_OFFICE_LNG,
+    callEnabled: true,
     socialLinks: [
       { platform: 'LinkedIn', url: null },
       { platform: 'YouTube', url: null },
@@ -913,6 +981,10 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
         typeof rc.officeLng === 'number' && Number.isFinite(rc.officeLng)
           ? rc.officeLng
           : DEFAULT_WEBSITE_SETTINGS.contact.officeLng,
+      callEnabled:
+        typeof rc.callEnabled === 'boolean'
+          ? rc.callEnabled
+          : DEFAULT_WEBSITE_SETTINGS.contact.callEnabled,
       socialLinks: socialPlatforms.map((platform) => ({
         platform,
         url: rawSocials.find((s) => s.platform === platform)?.url ?? null,

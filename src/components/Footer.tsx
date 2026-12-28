@@ -9,7 +9,7 @@ import { buildTelHref, formatIndianPhoneDisplay } from '../../lib/phoneUtils';
 import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
 
 export function Footer() {
-  const { openWhatsApp } = useWhatsApp();
+  const { openWhatsApp, openCallDisabledNotice } = useWhatsApp();
   const { properties, settings } = useSiteData();
   const navigate = useNavigate();
   const legalName = settings?.brand?.legalName || siteConfig.company.legalName;
@@ -23,8 +23,9 @@ export function Footer() {
     settings?.contact?.officeAddress ||
     siteConfig.contact.officeAddress ||
     'Visakhapatnam, Andhra Pradesh';
+  const callEnabled = settings?.contact?.callEnabled !== false;
   const phone = settings?.contact?.phone || siteConfig.contact.phone;
-  const phoneHref = buildTelHref(phone);
+  const phoneHref = callEnabled ? buildTelHref(phone) : null;
   const phoneDisplay = formatIndianPhoneDisplay(phone);
   const email = settings?.contact?.email || siteConfig.contact.email;
   const whatsappDefault =
@@ -149,7 +150,15 @@ export function Footer() {
               </li>
               <li className="flex items-start gap-2">
                 <Phone className="w-3.5 h-3.5 text-[#1264A0] shrink-0 mt-0.5" />
-                {phoneHref ? (
+                {!callEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => openCallDisabledNotice('Visakhapatnam Desk', whatsappDefault)}
+                    className="text-left text-[#1264A0] hover:underline cursor-pointer"
+                  >
+                    Calling unavailable — WhatsApp
+                  </button>
+                ) : phoneHref ? (
                   <a
                     href={phoneHref}
                     className="hover:text-[#1264A0] transition-colors"

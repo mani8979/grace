@@ -2639,9 +2639,33 @@ export function AdminWebsiteContentPage() {
           </div>
 
           <div className={cardCls}>
-            <h2 className="admin-section-heading text-xl text-[#1C2733] border-b border-[#E2E8EF] pb-3">
-              2. Direct Phone, WhatsApp, Address &amp; Map Coordinates
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8EF] pb-3">
+              <h2 className="admin-section-heading text-xl text-[#1C2733]">
+                2. Direct Phone, WhatsApp, Address &amp; Map Coordinates
+              </h2>
+              <label className="inline-flex items-center gap-2 rounded-xl border border-[#DCE6F2] bg-[#F7FAFE] px-3 py-1.5 text-[12.5px] font-semibold text-[#12345A] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.contact.callEnabled !== false}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      contact: { ...settings.contact, callEnabled: e.target.checked },
+                    })
+                  }
+                />
+                <span>
+                  Public Call Button:{' '}
+                  <strong
+                    className={
+                      settings.contact.callEnabled !== false ? 'text-[#16A36A]' : 'text-[#DC4C4C]'
+                    }
+                  >
+                    {settings.contact.callEnabled !== false ? 'Enabled' : 'Disabled'}
+                  </strong>
+                </span>
+              </label>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[12px] font-semibold mb-1">

@@ -21,14 +21,15 @@ export function ContactPage() {
   });
 
   const [searchParams] = useSearchParams();
-  const { openWhatsApp } = useWhatsApp();
+  const { openWhatsApp, openCallDisabledNotice } = useWhatsApp();
   const { settings } = useSiteData();
   const contactInfo = settings?.contact;
+  const callEnabled = contactInfo?.callEnabled !== false;
   const phone = contactInfo?.phone || siteConfig.contact.phone;
-  const phoneHref = buildTelHref(phone);
+  const phoneHref = callEnabled ? buildTelHref(phone) : null;
   const phoneDisplay = formatIndianPhoneDisplay(phone);
   const altPhone = contactInfo?.alternatePhone || siteConfig.contact.alternatePhone;
-  const altPhoneHref = buildTelHref(altPhone);
+  const altPhoneHref = callEnabled ? buildTelHref(altPhone) : null;
   const altPhoneDisplay = formatIndianPhoneDisplay(altPhone);
   const email = contactInfo?.email || siteConfig.contact.email;
   const officeAddress = contactInfo?.officeAddress || siteConfig.contact.officeAddress;
@@ -105,7 +106,15 @@ export function ContactPage() {
                       <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#55565A]">
                         Business Telephone
                       </p>
-                      {phoneHref ? (
+                      {!callEnabled ? (
+                        <button
+                          type="button"
+                          onClick={() => openCallDisabledNotice('Contact Page Call', whatsappDefault)}
+                          className="mt-0.5 block font-medium text-[#1264A0] hover:underline text-left cursor-pointer"
+                        >
+                          Calling unavailable — Send WhatsApp message
+                        </button>
+                      ) : phoneHref ? (
                         <div className="mt-0.5 space-y-1">
                           <a
                             href={phoneHref}
@@ -179,7 +188,16 @@ export function ContactPage() {
 
                 {/* Call + WhatsApp CTAs */}
                 <div className="pt-4 border-t border-[#E2E8EF] space-y-2.5">
-                  {phoneHref && (
+                  {!callEnabled ? (
+                    <button
+                      type="button"
+                      onClick={() => openCallDisabledNotice('Contact Page Call', whatsappDefault)}
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 border border-[#1264A0] bg-white hover:bg-[#1264A0] text-[#164B78] hover:text-white text-[14px] font-semibold rounded-full transition-colors cursor-pointer"
+                    >
+                      <Phone className="w-4 h-4" />
+                      <span>Call Desk</span>
+                    </button>
+                  ) : phoneHref ? (
                     <a
                       href={phoneHref}
                       className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 border border-[#1264A0] bg-white hover:bg-[#1264A0] text-[#164B78] hover:text-white text-[14px] font-semibold rounded-full transition-colors"
@@ -187,7 +205,7 @@ export function ContactPage() {
                       <Phone className="w-4 h-4" />
                       <span>Call {phoneDisplay}</span>
                     </a>
-                  )}
+                  ) : null}
                   <button
                     type="button"
                     onClick={() =>

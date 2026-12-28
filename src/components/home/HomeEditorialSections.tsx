@@ -23,14 +23,15 @@ const DEFAULT_VIZAG_ADDRESS = 'Visakhapatnam, Andhra Pradesh';
  */
 export const HomeEditorialSections = memo(function HomeEditorialSections() {
   const { settings } = useSiteData();
-  const { openWhatsApp } = useWhatsApp();
+  const { openWhatsApp, openCallDisabledNotice } = useWhatsApp();
   const mapHostRef = useRef<HTMLDivElement | null>(null);
   const [mapActive, setMapActive] = useState(false);
 
   const homeCms = settings?.home;
   const contactInfo = settings?.contact;
+  const callEnabled = contactInfo?.callEnabled !== false;
   const phone = contactInfo?.phone || siteConfig.contact.phone;
-  const phoneHref = buildTelHref(phone);
+  const phoneHref = callEnabled ? buildTelHref(phone) : null;
   const phoneDisplay = formatIndianPhoneDisplay(phone);
   const email = contactInfo?.email || siteConfig.contact.email;
   const officeAddress =
@@ -177,7 +178,15 @@ export const HomeEditorialSections = memo(function HomeEditorialSections() {
                     <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#55565A] sm:text-[11px]">
                       Business Telephone
                     </p>
-                    {phoneHref ? (
+                    {!callEnabled ? (
+                      <button
+                        type="button"
+                        onClick={() => openCallDisabledNotice('Home Office Desk', whatsappDefault)}
+                        className="mt-0.5 block font-medium text-[#1264A0] hover:underline text-left cursor-pointer"
+                      >
+                        Calling unavailable — Send WhatsApp message
+                      </button>
+                    ) : phoneHref ? (
                       <a
                         href={phoneHref}
                         className="mt-0.5 block font-medium text-[#1C2733] hover:text-[#1264A0]"

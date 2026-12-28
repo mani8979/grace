@@ -25,12 +25,13 @@ export function MobileQuickActionBar({
   onBookVisit,
 }: MobileQuickActionBarProps) {
   const { settings } = useSiteData();
-  const { openWhatsApp } = useWhatsApp();
+  const { openWhatsApp, openCallDisabledNotice } = useWhatsApp();
   const location = useLocation();
   const navigate = useNavigate();
 
+  const callEnabled = settings?.contact?.callEnabled !== false;
   const contactPhone = settings?.contact?.phone || siteConfig.contact.phone;
-  const contactPhoneHref = buildTelHref(contactPhone);
+  const contactPhoneHref = callEnabled ? buildTelHref(contactPhone) : null;
   const contactPhoneDisplay = formatIndianPhoneDisplay(contactPhone);
   const whatsappDefault =
     settings?.contact?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
@@ -56,6 +57,10 @@ export function MobileQuickActionBar({
   };
 
   const handleCallFallback = () => {
+    if (!callEnabled) {
+      openCallDisabledNotice('Call Enquiry', whatsappDefault);
+      return;
+    }
     if (onCallFallback) {
       onCallFallback();
       return;
@@ -85,6 +90,7 @@ export function MobileQuickActionBar({
         {contactPhoneHref ? (
           <a
             href={contactPhoneHref}
+            data-testid="mobile-call-btn"
             tabIndex={visible ? 0 : -1}
             aria-label={contactPhoneDisplay ? `Call ${contactPhoneDisplay}` : 'Call Grace SRK (+91)'}
             className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[#1264A0]/30 bg-[#F7F9FB] px-2.5 py-2 font-sans text-[12.5px] font-semibold text-[#164B78] transition-colors active:scale-[0.98]"
@@ -95,6 +101,7 @@ export function MobileQuickActionBar({
         ) : (
           <button
             type="button"
+            data-testid="mobile-call-btn"
             tabIndex={visible ? 0 : -1}
             onClick={handleCallFallback}
             className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#1264A0]/30 bg-[#F7F9FB] px-2.5 py-2 font-sans text-[12.5px] font-semibold text-[#164B78] transition-colors active:scale-[0.98]"

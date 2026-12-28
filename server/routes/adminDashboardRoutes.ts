@@ -7,6 +7,7 @@ import { Media } from '../models/Media.js';
 import { Testimonial } from '../models/Testimonial.js';
 import { AdminUser } from '../models/AdminUser.js';
 import { ActivityLog } from '../models/ActivityLog.js';
+import { WebsiteSettings } from '../models/WebsiteSettings.js';
 import { asyncHandler, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
@@ -26,6 +27,7 @@ router.get(
       activeTestimonials,
       totalAdmins,
       recentActivities,
+      siteSettings,
     ] = await Promise.all([
       Property.aggregate([
         {
@@ -151,6 +153,9 @@ router.get(
       Testimonial.countDocuments({ isActive: true }),
       AdminUser.countDocuments({ isActive: true }),
       ActivityLog.find().sort({ createdAt: -1 }).limit(12).lean(),
+      WebsiteSettings.findOne({ key: 'main' })
+        .select('contact.callEnabled contact.phone')
+        .lean(),
     ]);
 
     const propFacet = propertyAggResult[0] || {};
@@ -209,6 +214,10 @@ router.get(
       latestEnquiries: enquiryFacet.latestEnquiries || [],
       latestSiteVisits: visitFacet.latestSiteVisits || [],
       recentActivities,
+      callControl: {
+        callEnabled: siteSettings?.contact?.callEnabled !== false,
+        phone: siteSettings?.contact?.phone || null,
+      },
     });
   })
 );

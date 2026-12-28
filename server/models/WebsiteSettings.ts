@@ -371,6 +371,7 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
         type: Number,
         default: DEFAULT_WEBSITE_SETTINGS.contact.officeLng,
       },
+      callEnabled: { type: Boolean, default: true },
       socialLinks: [
         {
           platform: {
