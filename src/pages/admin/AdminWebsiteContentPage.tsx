@@ -2769,6 +2769,43 @@ export function AdminWebsiteContentPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[12px] font-semibold mb-1">
+                  Calling Disabled Popup Heading
+                </label>
+                <input
+                  type="text"
+                  value={settings.contact.callDisabledTitle || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      contact: { ...settings.contact, callDisabledTitle: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
+                  Calling Disabled Popup Message
+                </label>
+                <input
+                  type="text"
+                  value={settings.contact.callDisabledMessage || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      contact: { ...settings.contact, callDisabledMessage: e.target.value },
+                    })
+                  }
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">
                   Google Maps Embed URL (Optional iframe override)
                 </label>
                 <input

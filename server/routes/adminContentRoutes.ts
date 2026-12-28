@@ -14,6 +14,7 @@ import {
 import { recordActivity } from '../utils/activityLogger.js';
 import {
   DEFAULT_HOME_HERO_BG,
+  DEFAULT_WEBSITE_SETTINGS,
   mergeWebsiteSettings,
   resolveHomeHeroBgImage,
   WebsiteSettingsShape,
@@ -610,6 +611,14 @@ router.put(
         officeLng: resolvedLng,
         callEnabled:
           c.callEnabled !== undefined ? Boolean(c.callEnabled) : current.contact.callEnabled,
+        callDisabledTitle:
+          c.callDisabledTitle !== undefined
+            ? String(c.callDisabledTitle).trim() || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle
+            : current.contact.callDisabledTitle,
+        callDisabledMessage:
+          c.callDisabledMessage !== undefined
+            ? String(c.callDisabledMessage).trim() || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage
+            : current.contact.callDisabledMessage,
         socialLinks: Array.isArray(c.socialLinks) ? c.socialLinks : current.contact.socialLinks,
         pageEyebrow:
           c.pageEyebrow !== undefined ? String(c.pageEyebrow).trim() : current.contact.pageEyebrow,
@@ -1334,7 +1343,7 @@ router.put(
   })
 );
 
-// PATCH /api/admin/settings/call-status — one-click Calling Enable/Disable + optional Phone update
+// PATCH /api/admin/settings/call-status — one-click Calling Enable/Disable + Phone + Disabled Message update
 router.patch(
   '/settings/call-status',
   asyncHandler(async (req: AuthenticatedRequest, res) => {
@@ -1343,16 +1352,45 @@ router.patch(
 
     const nextCallEnabled =
       body.callEnabled !== undefined ? Boolean(body.callEnabled) : merged.contact.callEnabled;
-    const nextPhone =
-      body.phone !== undefined
-        ? normalizeIndianPhoneE164(String(body.phone || '').trim() || null)
-        : merged.contact.phone;
+
+    let nextPhone = merged.contact.phone;
+    if (body.phone !== undefined) {
+      const rawPhone = String(body.phone ?? '').trim();
+      if (!rawPhone) {
+        nextPhone = null;
+      } else {
+        const normalized = normalizeIndianPhoneE164(rawPhone);
+        const digitCount = normalized ? normalized.replace(/\D/g, '').length : 0;
+        if (!normalized || digitCount < 8) {
+          res.status(400).json({
+            error: 'Please enter a valid phone number (e.g. +91 98XXXXXXXX or 10-digit mobile).',
+          });
+          return;
+        }
+        nextPhone = normalized;
+      }
+    }
+
+    const nextDisabledTitle =
+      body.callDisabledTitle !== undefined
+        ? String(body.callDisabledTitle ?? '').trim() ||
+          DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle
+        : merged.contact.callDisabledTitle;
+
+    const nextDisabledMessage =
+      body.callDisabledMessage !== undefined
+        ? String(body.callDisabledMessage ?? '').trim() ||
+          DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage
+        : merged.contact.callDisabledMessage;
 
     doc.contact = {
       ...merged.contact,
       callEnabled: nextCallEnabled,
       phone: nextPhone,
+      callDisabledTitle: nextDisabledTitle,
+      callDisabledMessage: nextDisabledMessage,
     };
+    doc.markModified('contact');
     doc.updatedBy = req.admin!.id as unknown as typeof doc.updatedBy;
     await doc.save();
 
@@ -1371,10 +1409,19 @@ router.patch(
     res.json({
       callEnabled: next.contact.callEnabled,
       phone: next.contact.phone,
+      callDisabledTitle: next.contact.callDisabledTitle,
+      callDisabledMessage: next.contact.callDisabledMessage,
       settings: next,
-      message: next.contact.callEnabled
-        ? 'Direct calling is now ENABLED on the website.'
-        : 'Direct calling is now DISABLED. Visitors clicking Call will be invited to send a WhatsApp message.',
+      message:
+        body.phone !== undefined && body.callEnabled === undefined && body.callDisabledTitle === undefined
+          ? next.contact.phone
+            ? `Business call number saved (${next.contact.phone}).`
+            : 'Business call number cleared.'
+          : body.callDisabledTitle !== undefined && body.callEnabled === undefined && body.phone === undefined
+          ? 'Calling disabled notice text saved.'
+          : next.contact.callEnabled
+          ? 'Direct calling settings saved & ENABLED on the website.'
+          : 'Direct calling settings saved & DISABLED on the website.',
     });
   })
 );

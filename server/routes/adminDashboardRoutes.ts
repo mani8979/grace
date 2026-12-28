@@ -8,6 +8,7 @@ import { Testimonial } from '../models/Testimonial.js';
 import { AdminUser } from '../models/AdminUser.js';
 import { ActivityLog } from '../models/ActivityLog.js';
 import { WebsiteSettings } from '../models/WebsiteSettings.js';
+import { DEFAULT_WEBSITE_SETTINGS } from '../../lib/websiteContentDefaults.js';
 import { asyncHandler, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
@@ -154,7 +155,7 @@ router.get(
       AdminUser.countDocuments({ isActive: true }),
       ActivityLog.find().sort({ createdAt: -1 }).limit(12).lean(),
       WebsiteSettings.findOne({ key: 'main' })
-        .select('contact.callEnabled contact.phone')
+        .select('contact.callEnabled contact.phone contact.callDisabledTitle contact.callDisabledMessage')
         .lean(),
     ]);
 
@@ -217,6 +218,12 @@ router.get(
       callControl: {
         callEnabled: siteSettings?.contact?.callEnabled !== false,
         phone: siteSettings?.contact?.phone || null,
+        callDisabledTitle:
+          siteSettings?.contact?.callDisabledTitle ||
+          DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle,
+        callDisabledMessage:
+          siteSettings?.contact?.callDisabledMessage ||
+          DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage,
       },
     });
   })

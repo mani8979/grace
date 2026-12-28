@@ -372,6 +372,16 @@ const WebsiteSettingsSchema = new Schema<IWebsiteSettings>(
         default: DEFAULT_WEBSITE_SETTINGS.contact.officeLng,
       },
       callEnabled: { type: Boolean, default: true },
+      callDisabledTitle: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle,
+      },
+      callDisabledMessage: {
+        type: String,
+        trim: true,
+        default: DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage,
+      },
       socialLinks: [
         {
           platform: {

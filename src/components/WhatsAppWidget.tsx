@@ -5,6 +5,7 @@ import { buildWhatsAppHref, siteConfig } from '../config/siteConfig';
 import { useSiteData } from '../context/SiteDataContext';
 import { formatDirectWhatsAppHref } from '../utils/whatsappOfferMessage';
 import { normalizeWhatsAppDigits } from '../../lib/phoneUtils';
+import { DEFAULT_WEBSITE_SETTINGS } from '../../lib/websiteContentDefaults';
 
 interface WhatsAppContextValue {
   openWhatsApp: (customMessage?: string, contextLabel?: string) => void;
@@ -45,6 +46,10 @@ export function WhatsAppProvider({
   const activeWhatsappNumber = settings?.contact?.whatsappNumber || siteConfig.whatsapp.number;
   const activeDefaultMessage =
     settings?.contact?.whatsappDefaultMessage || siteConfig.whatsapp.defaultMessage;
+  const activeCallDisabledTitle =
+    settings?.contact?.callDisabledTitle || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle;
+  const activeCallDisabledMessage =
+    settings?.contact?.callDisabledMessage || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage;
 
   useEffect(() => {
     if (!callDisabledNotice && !modalMessage) return;
@@ -262,10 +267,10 @@ export function WhatsAppProvider({
             <div className="p-5 sm:p-6 space-y-4">
               <div className="rounded-xl border border-amber-200 bg-amber-50/75 px-4 py-3.5 text-[13.5px] leading-relaxed text-[#1C2733]">
                 <p className="font-semibold text-[#12345A]">
-                  Sorry, phone calling is currently disabled.
+                  {activeCallDisabledTitle}
                 </p>
                 <p className="mt-1 text-[#55565A]">
-                  Please send us a WhatsApp message and we will respond as soon as possible.
+                  {activeCallDisabledMessage}
                 </p>
               </div>
 

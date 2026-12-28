@@ -23,6 +23,7 @@ import {
 import { apiRequest } from '../../admin/adminApi';
 import { useAdminAuth } from '../../admin/AdminAuthContext';
 import { useSiteData } from '../../context/SiteDataContext';
+import { DEFAULT_WEBSITE_SETTINGS } from '../../../lib/websiteContentDefaults';
 import { usePageMeta } from '../../utils/usePageMeta';
 import {
   AdminBadge,
@@ -115,6 +116,8 @@ interface DashboardResponse {
   callControl?: {
     callEnabled: boolean;
     phone: string | null;
+    callDisabledTitle?: string;
+    callDisabledMessage?: string;
   };
 }
 
@@ -131,6 +134,12 @@ export function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [callEnabled, setCallEnabled] = useState(true);
   const [callPhoneInput, setCallPhoneInput] = useState('');
+  const [callDisabledTitleInput, setCallDisabledTitleInput] = useState(
+    DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle
+  );
+  const [callDisabledMessageInput, setCallDisabledMessageInput] = useState(
+    DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage
+  );
   const [savingCall, setSavingCall] = useState(false);
   const [callFeedback, setCallFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -142,6 +151,12 @@ export function AdminDashboardPage() {
       setData(res);
       setCallEnabled(res.callControl?.callEnabled !== false);
       setCallPhoneInput(res.callControl?.phone || '');
+      setCallDisabledTitleInput(
+        res.callControl?.callDisabledTitle || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle
+      );
+      setCallDisabledMessageInput(
+        res.callControl?.callDisabledMessage || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load dashboard metrics.');
     } finally {
@@ -153,7 +168,12 @@ export function AdminDashboardPage() {
     loadDashboard();
   }, []);
 
-  const updateCallSettings = async (nextEnabled: boolean, nextPhone?: string) => {
+  const updateCallSettings = async (patch: {
+    callEnabled?: boolean;
+    phone?: string;
+    callDisabledTitle?: string;
+    callDisabledMessage?: string;
+  }) => {
     if (savingCall) return;
     setSavingCall(true);
     setCallFeedback(null);
@@ -161,22 +181,27 @@ export function AdminDashboardPage() {
       const res = await apiRequest<{
         callEnabled: boolean;
         phone: string | null;
+        callDisabledTitle: string;
+        callDisabledMessage: string;
         message: string;
       }>('/api/admin/settings/call-status', {
         method: 'PATCH',
-        body: JSON.stringify({
-          callEnabled: nextEnabled,
-          ...(nextPhone !== undefined ? { phone: nextPhone } : {}),
-        }),
+        body: JSON.stringify(patch),
       });
       setCallEnabled(res.callEnabled);
       setCallPhoneInput(res.phone || '');
+      setCallDisabledTitleInput(
+        res.callDisabledTitle || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle
+      );
+      setCallDisabledMessageInput(
+        res.callDisabledMessage || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage
+      );
       setCallFeedback({ type: 'ok', text: res.message });
-      void refreshSiteData(true);
+      await refreshSiteData(true);
     } catch (err) {
       setCallFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Unable to update calling status.',
+        text: err instanceof Error ? err.message : 'Unable to update calling settings.',
       });
     } finally {
       setSavingCall(false);
@@ -281,7 +306,14 @@ export function AdminDashboardPage() {
               type="button"
               data-testid="dashboard-call-toggle-btn"
               disabled={savingCall}
-              onClick={() => updateCallSettings(!callEnabled)}
+              onClick={() =>
+                updateCallSettings({
+                  callEnabled: !callEnabled,
+                  phone: callPhoneInput,
+                  callDisabledTitle: callDisabledTitleInput,
+                  callDisabledMessage: callDisabledMessageInput,
+                })
+              }
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
                 callEnabled
                   ? 'bg-[#DC4C4C] hover:bg-[#B83B3B] text-white'
@@ -300,38 +332,101 @@ export function AdminDashboardPage() {
           </div>
         }
       >
-        <div className="space-y-3">
+        <div className="space-y-4">
           <AdminFeedbackBanner feedback={callFeedback} onDismiss={() => setCallFeedback(null)} />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
-              <label
-                htmlFor="dashboard-call-phone-input"
-                className="text-[12.5px] font-semibold text-[#172B42] shrink-0"
-              >
-                Business Call Number:
-              </label>
-              <input
-                id="dashboard-call-phone-input"
-                type="tel"
-                value={callPhoneInput}
-                onChange={(e) => setCallPhoneInput(e.target.value)}
-                placeholder="+91 9XXXXXXXXX"
-                className={`${adminInputCls} max-w-[240px] py-1.5 text-[13px]`}
-              />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label
+              htmlFor="dashboard-call-phone-input"
+              className="text-[12.5px] font-semibold text-[#172B42] shrink-0"
+            >
+              Business Call Number:
+            </label>
+            <input
+              id="dashboard-call-phone-input"
+              data-testid="dashboard-call-phone-input"
+              type="tel"
+              value={callPhoneInput}
+              onChange={(e) => setCallPhoneInput(e.target.value)}
+              placeholder="+91 9XXXXXXXXX"
+              className={`${adminInputCls} max-w-[240px] py-1.5 text-[13px]`}
+            />
+            <button
+              type="button"
+              data-testid="dashboard-save-number-btn"
+              disabled={savingCall}
+              onClick={() => updateCallSettings({ phone: callPhoneInput })}
+              className={`${adminBtnSecondaryCls} py-1.5 text-[12.5px]`}
+            >
+              {savingCall ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1677C8]" />
+              ) : (
+                <Save className="w-3.5 h-3.5 text-[#1677C8]" />
+              )}
+              <span>Save Number</span>
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-[#E4EAF1] bg-[#F8FAFD] p-3.5 space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="dashboard-call-disabled-title"
+                  className="block text-[11.5px] font-semibold text-[#172B42] mb-1"
+                >
+                  Disabled Call Popup Heading
+                </label>
+                <input
+                  id="dashboard-call-disabled-title"
+                  data-testid="dashboard-call-disabled-title"
+                  type="text"
+                  value={callDisabledTitleInput}
+                  onChange={(e) => setCallDisabledTitleInput(e.target.value)}
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle}
+                  className={`${adminInputCls} py-1.5 text-[13px] bg-white`}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="dashboard-call-disabled-message"
+                  className="block text-[11.5px] font-semibold text-[#172B42] mb-1"
+                >
+                  Disabled Call Popup Message
+                </label>
+                <input
+                  id="dashboard-call-disabled-message"
+                  data-testid="dashboard-call-disabled-message"
+                  type="text"
+                  value={callDisabledMessageInput}
+                  onChange={(e) => setCallDisabledMessageInput(e.target.value)}
+                  placeholder={DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage}
+                  className={`${adminInputCls} py-1.5 text-[13px] bg-white`}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <p className="text-[11.5px] text-[#708198]">
+                Shown when calling is disabled and a visitor taps any public <strong>Call</strong> button.
+              </p>
               <button
                 type="button"
+                data-testid="dashboard-save-call-text-btn"
                 disabled={savingCall}
-                onClick={() => updateCallSettings(callEnabled, callPhoneInput)}
+                onClick={() =>
+                  updateCallSettings({
+                    callDisabledTitle: callDisabledTitleInput,
+                    callDisabledMessage: callDisabledMessageInput,
+                  })
+                }
                 className={`${adminBtnSecondaryCls} py-1.5 text-[12.5px]`}
               >
-                <Save className="w-3.5 h-3.5 text-[#1677C8]" />
-                <span>Save Number</span>
+                {savingCall ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1677C8]" />
+                ) : (
+                  <Save className="w-3.5 h-3.5 text-[#1677C8]" />
+                )}
+                <span>Save Disabled Text</span>
               </button>
             </div>
-            <p className="text-[12px] text-[#708198]">
-              When disabled, clicking any public <strong>Call</strong> button shows:{' '}
-              <em>&ldquo;Sorry, phone calling is currently disabled. Please send us a WhatsApp message and we will respond as soon as possible.&rdquo;</em>
-            </p>
           </div>
         </div>
       </AdminSectionCard>

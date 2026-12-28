@@ -179,6 +179,8 @@ export interface WebsiteSettingsShape {
     officeLat?: number | null;
     officeLng?: number | null;
     callEnabled: boolean;
+    callDisabledTitle: string;
+    callDisabledMessage: string;
     socialLinks: {
       platform: 'LinkedIn' | 'Instagram' | 'Facebook' | 'YouTube';
       url: string | null;
@@ -773,6 +775,8 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettingsShape = {
     officeLat: DEFAULT_OFFICE_LAT,
     officeLng: DEFAULT_OFFICE_LNG,
     callEnabled: true,
+    callDisabledTitle: 'Sorry, phone calling is currently disabled.',
+    callDisabledMessage: 'Please send us a WhatsApp message and we will respond as soon as possible.',
     socialLinks: [
       { platform: 'LinkedIn', url: null },
       { platform: 'YouTube', url: null },
@@ -985,6 +989,10 @@ export function mergeWebsiteSettings(raw?: Partial<WebsiteSettingsShape> | null)
         typeof rc.callEnabled === 'boolean'
           ? rc.callEnabled
           : DEFAULT_WEBSITE_SETTINGS.contact.callEnabled,
+      callDisabledTitle:
+        rc.callDisabledTitle || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledTitle,
+      callDisabledMessage:
+        rc.callDisabledMessage || DEFAULT_WEBSITE_SETTINGS.contact.callDisabledMessage,
       socialLinks: socialPlatforms.map((platform) => ({
         platform,
         url: rawSocials.find((s) => s.platform === platform)?.url ?? null,
