@@ -4,7 +4,7 @@ export const DEFAULT_OFFICE_MAPS_URL =
   'https://www.google.com/maps?q=17.6807195,83.2067824&z=17&hl=en';
 export const DEFAULT_OFFICE_LAT = 17.6807195;
 export const DEFAULT_OFFICE_LNG = 83.2067824;
-export const DEFAULT_OFFICE_ZOOM = 15.8;
+export const DEFAULT_OFFICE_ZOOM = 19;
 
 const GOOGLE_MAPS_LAT_LNG_PATTERNS: RegExp[] = [
   /!3d([-+]?\d+(?:\.\d+)?)!4d([-+]?\d+(?:\.\d+)?)/i,
@@ -59,8 +59,9 @@ export function extractZoomFromGoogleMapsUrl(raw: string | null | undefined): nu
   const rawZoom = qZoom ? Number(qZoom[1]) : atZoom ? Number(atZoom[1]) : NaN;
   if (!Number.isFinite(rawZoom)) return DEFAULT_OFFICE_ZOOM;
 
-  // MapLibre 512px tiles read slightly closer than Google's 256px zoom scale
-  return Math.min(18, Math.max(10, Number((rawZoom - 1.2).toFixed(2))));
+  // Standard Google pin share URLs default to ?z=17; boost slightly so nearby building & street POI labels remain clear
+  if (qZoom && Math.round(rawZoom) === 17) return DEFAULT_OFFICE_ZOOM;
+  return Math.min(20, Math.max(11, Math.round(rawZoom)));
 }
 
 export function isApprovedGoogleMapsHost(urlStr: string): boolean {

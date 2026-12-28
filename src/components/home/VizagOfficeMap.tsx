@@ -1,16 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Map as MapLibreInstance, Marker, setWorkerUrl } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { Layers, Minus, Plus, RotateCcw } from 'lucide-react';
-import { buildMapLibreSatelliteStyle } from '../../gis/components/maplibreSatelliteStyle';
+import { useEffect, useMemo, useState } from 'react';
+import { Layers, Loader2, Minus, Plus, RotateCcw } from 'lucide-react';
 import {
   DEFAULT_OFFICE_LAT,
   DEFAULT_OFFICE_LNG,
   DEFAULT_OFFICE_ZOOM,
 } from '../../../lib/officeLocation';
-
-setWorkerUrl(maplibreWorkerUrl);
 
 interface VizagOfficeMapProps {
   lat?: number;
@@ -19,98 +13,82 @@ interface VizagOfficeMapProps {
   markerLabel?: string;
 }
 
-function createOfficePinElement(label: string) {
-  const wrap = document.createElement('div');
-  wrap.className = 'flex flex-col items-center select-none pointer-events-auto';
-  const badge = document.createElement('div');
-  badge.textContent = label;
-  badge.style.cssText =
-    'font-family:Manrope,Inter,system-ui,sans-serif;background:#173B70;color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;border:1.5px solid #20B7D5;box-shadow:0 4px 12px rgba(0,0,0,0.28);white-space:nowrap;margin-bottom:5px;';
-
-  const dot = document.createElement('div');
-  dot.style.cssText =
-    'width:16px;height:16px;border-radius:999px;background:#176BA0;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(32,183,213,0.4),0 3px 10px rgba(0,0,0,0.35);';
-
-  wrap.appendChild(badge);
-  wrap.appendChild(dot);
-  return wrap;
-}
-
+/**
+ * Renders the Visakhapatnam Office Location using an interactive Google Maps embed
+ * (Satellite Hybrid with nearby Google Maps POI labels by default, switchable to Street Map view).
+ */
 export default function VizagOfficeMap({
   lat = DEFAULT_OFFICE_LAT,
   lng = DEFAULT_OFFICE_LNG,
   zoom = DEFAULT_OFFICE_ZOOM,
   markerLabel = 'Grace SRK Builders & Developers',
 }: VizagOfficeMapProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<MapLibreInstance | null>(null);
-  const markerRef = useRef<Marker | null>(null);
+  const initialZoom = useMemo(() => {
+    const z = Number.isFinite(zoom) ? Math.round(zoom) : DEFAULT_OFFICE_ZOOM;
+    return Math.min(20, Math.max(11, z));
+  }, [zoom]);
+
+  const safeLat = Number.isFinite(lat) ? lat : DEFAULT_OFFICE_LAT;
+  const safeLng = Number.isFinite(lng) ? lng : DEFAULT_OFFICE_LNG;
+
   const [mapStyle, setMapStyle] = useState<'streets' | 'satellite'>('satellite');
-
-  const appliedStyleRef = useRef<'streets' | 'satellite'>('satellite');
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    appliedStyleRef.current = mapStyle;
-    const map = new MapLibreInstance({
-      container: el,
-      style: buildMapLibreSatelliteStyle(mapStyle),
-      center: [lng, lat],
-      zoom,
-      attributionControl: false,
-      scrollZoom: false,
-    });
-
-    const marker = new Marker({ element: createOfficePinElement(markerLabel), anchor: 'bottom' })
-      .setLngLat([lng, lat])
-      .addTo(map);
-
-    mapRef.current = map;
-    markerRef.current = marker;
-
-    const ro = new ResizeObserver(() => map.resize());
-    ro.observe(el);
-
-    return () => {
-      ro.disconnect();
-      marker.remove();
-      map.remove();
-      mapRef.current = null;
-      markerRef.current = null;
-    };
-    // Initial map mount; style switches handled below cleanly
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lat, lng, zoom, markerLabel]);
+  const [embedZoom, setEmbedZoom] = useState<number>(initialZoom);
+  const [resetNonce, setResetNonce] = useState(0);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || appliedStyleRef.current === mapStyle) return;
-    appliedStyleRef.current = mapStyle;
-    map.setStyle(buildMapLibreSatelliteStyle(mapStyle), { diff: false });
-  }, [mapStyle]);
+    setEmbedZoom(initialZoom);
+  }, [initialZoom, safeLat, safeLng]);
+
+  // Google Maps embed layer parameter: k = Satellite + Labels (Hybrid), m = Road/Street map
+  const googleLayerType = mapStyle === 'streets' ? 'm' : 'k';
+  const embedSrc = `https://www.google.com/maps?q=${safeLat},${safeLng}&t=${googleLayerType}&z=${embedZoom}&hl=en&output=embed`;
+
+  useEffect(() => {
+    setIframeLoaded(false);
+  }, [embedSrc, resetNonce]);
 
   return (
-    <div className="relative h-full min-h-[290px] sm:min-h-[340px] w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#EEF3F8]">
-      <div ref={containerRef} className="h-full min-h-[290px] sm:min-h-[340px] w-full" />
+    <div
+      data-testid="vizag-office-map"
+      className="relative h-full min-h-[290px] sm:min-h-[340px] w-full overflow-hidden rounded-xl border border-[#E2E8EF] bg-[#EEF3F8]"
+    >
+      {!iframeLoaded && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2 bg-[#EEF3F8]/90 text-[13px] font-medium text-[#173B70]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#176BA0]" />
+          <span>Loading Google Maps...</span>
+        </div>
+      )}
+
+      <iframe
+        key={`${resetNonce}:${embedSrc}`}
+        title={`${markerLabel} — Google Maps Location`}
+        src={embedSrc}
+        onLoad={() => setIframeLoaded(true)}
+        loading="eager"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+        className="block h-full min-h-[290px] sm:min-h-[340px] w-full border-0"
+      />
 
       {/* Top-right Layer Toggle */}
       <button
         type="button"
+        data-testid="office-map-style-toggle"
         onClick={() => setMapStyle((prev) => (prev === 'streets' ? 'satellite' : 'streets'))}
         aria-label={`Switch map view to ${mapStyle === 'streets' ? 'Satellite' : 'Street'}`}
-        className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-lg border border-[#CBD6E2] bg-white/95 px-3 py-1.5 font-heading text-[11.5px] font-semibold text-[#173B70] shadow-sm backdrop-blur-xs hover:bg-[#DDF5FA] transition-colors cursor-pointer"
+        className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 rounded-lg border border-[#CBD6E2] bg-white/95 px-3 py-1.5 font-heading text-[11.5px] font-semibold text-[#173B70] shadow-sm backdrop-blur-xs hover:bg-[#DDF5FA] transition-colors cursor-pointer"
       >
         <Layers className="h-3.5 w-3.5 text-[#176BA0]" />
         <span>{mapStyle === 'streets' ? 'Satellite View' : 'Street View'}</span>
       </button>
 
-      {/* Bottom-right Zoom Controls */}
-      <div className="absolute bottom-3 right-3 z-10 flex flex-col overflow-hidden rounded-lg border border-[#CBD6E2] bg-white/95 shadow-sm backdrop-blur-xs">
+      {/* Right Zoom & Recenter Controls positioned below layer button so Google footer/crosshair stay unobstructed */}
+      <div className="absolute top-14 right-3 z-20 flex flex-col overflow-hidden rounded-lg border border-[#CBD6E2] bg-white/95 shadow-sm backdrop-blur-xs">
         <button
           type="button"
-          onClick={() => mapRef.current?.zoomIn({ duration: 220 })}
+          data-testid="office-map-zoom-in"
+          onClick={() => setEmbedZoom((z) => Math.min(21, z + 1))}
           aria-label="Zoom in map"
           className="flex h-8 w-8 items-center justify-center border-b border-[#E2E8EF] text-[#173B70] hover:bg-[#F5F7FA] cursor-pointer"
         >
@@ -118,7 +96,8 @@ export default function VizagOfficeMap({
         </button>
         <button
           type="button"
-          onClick={() => mapRef.current?.zoomOut({ duration: 220 })}
+          data-testid="office-map-zoom-out"
+          onClick={() => setEmbedZoom((z) => Math.max(10, z - 1))}
           aria-label="Zoom out map"
           className="flex h-8 w-8 items-center justify-center border-b border-[#E2E8EF] text-[#173B70] hover:bg-[#F5F7FA] cursor-pointer"
         >
@@ -126,7 +105,12 @@ export default function VizagOfficeMap({
         </button>
         <button
           type="button"
-          onClick={() => mapRef.current?.flyTo({ center: [lng, lat], zoom, duration: 350 })}
+          data-testid="office-map-reset"
+          onClick={() => {
+            setMapStyle('satellite');
+            setEmbedZoom(initialZoom);
+            setResetNonce((n) => n + 1);
+          }}
           aria-label="Reset map center"
           className="flex h-8 w-8 items-center justify-center text-[#173B70] hover:bg-[#F5F7FA] cursor-pointer"
         >
