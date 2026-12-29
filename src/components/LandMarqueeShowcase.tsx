@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Layers, MapPin } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { ResponsivePicture } from './ResponsivePicture';
 import { CloudOfferTag } from './CloudOfferTag';
 import { hasPropertyOrPlotOffer, sortPropertiesOfferFirst } from '../../lib/propertyOrder';
 import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
+import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
 
 interface LandShowcaseItem {
   id: string;
   code: string;
+  locationLabel: string;
+  category: string;
   title: string;
   subtitle: string;
   tag: string;
@@ -48,7 +51,8 @@ export function LandMarqueeShowcase() {
   const items: LandShowcaseItem[] = useMemo(
     () =>
       sortPropertiesOfferFirst(properties).map((property, idx) => {
-        const locationLabel = property.location || property.corridorFilter || 'Visakhapatnam, AP';
+        const locationLabel = formatPropertyLocation(property);
+        const titleLabel = formatPropertyTitle(property);
         const subtitle = [locationLabel, property.category].filter(Boolean).join(' · ');
         const tag = property.developmentStatus || property.status || 'Planned Layout';
         const fallbackImg =
@@ -68,7 +72,9 @@ export function LandMarqueeShowcase() {
         return {
           id: property.id || property.slug || `land-${idx}`,
           code: String(idx + 1).padStart(2, '0'),
-          title: property.title,
+          locationLabel,
+          category: property.category || '',
+          title: titleLabel,
           subtitle,
           tag,
           offerTag,
@@ -378,19 +384,24 @@ export function LandMarqueeShowcase() {
                     )}
                   </div>
 
-                  {/* Bottom Architectural Caption Overlay */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D2B49]/95 via-[#164B78]/82 to-transparent p-3.5 pt-12 text-white sm:p-6 sm:pt-16">
-                    <div className="flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.11em] text-[#31C6E8] sm:text-[11px] sm:tracking-[0.12em]">
-                      <MapPin className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
-                      <span className="truncate">{item.subtitle}</span>
-                    </div>
-                    <div className="mt-1 flex items-end justify-between gap-2.5 sm:mt-1.5 sm:gap-3">
+                  {/* Bottom Architectural Caption Overlay — Location Highlighted First, Then Land */}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D2B49]/95 via-[#164B78]/86 to-transparent p-3.5 pt-14 text-white sm:p-6 sm:pt-18">
+                    <div className="flex items-start gap-1.5 text-white">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#31C6E8] sm:mt-1 sm:h-4 sm:w-4" />
                       <h3
                         style={{ color: '#FFFFFF' }}
-                        className="font-heading text-[17px] font-semibold leading-tight tracking-[-0.015em] text-white sm:text-2xl"
+                        className="line-clamp-2 font-heading text-[15px] font-bold leading-snug tracking-[-0.015em] text-white sm:text-xl"
                       >
-                        {item.title}
+                        {item.locationLabel}
                       </h3>
+                    </div>
+                    <div className="mt-2 flex items-end justify-between gap-2.5 sm:mt-2.5 sm:gap-3">
+                      <div className="min-w-0 inline-flex items-center gap-1.5 rounded-lg border-l-[3px] border-l-[#31C6E8] bg-white/15 px-2.5 py-1 backdrop-blur-xs">
+                        <Layers className="h-3 w-3 shrink-0 text-[#7DD3FC] sm:h-3.5 sm:w-3.5" />
+                        <span className="truncate font-heading text-[12px] font-bold text-white sm:text-[14px]">
+                          {item.title}
+                        </span>
+                      </div>
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1 text-[10.5px] font-semibold text-[#164B78] shadow-sm transition-colors group-hover:bg-[#31C6E8] group-hover:text-white sm:px-4 sm:py-2 sm:text-[12px]">
                         <span>Explore</span>
                         <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 sm:h-3.5 sm:w-3.5" />

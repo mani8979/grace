@@ -18,6 +18,7 @@ import {
 } from '../gis/utils/publicGisAdapter';
 import { GeoAnchor, VentureAmenity, VenturePark, VentureRoad } from '../gis/types';
 import { EnquiryForm, EnquiryType } from './EnquiryForm';
+import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
 
 const VenturePlotExplorer = lazy(() =>
   import('../gis/components/VenturePlotExplorer').then((m) => ({
@@ -134,9 +135,9 @@ export function PublicLayoutExplorerDrawer({
               Interactive Property Layout · {project.status}
             </p>
             <h2 className="font-heading text-sm sm:text-lg font-bold tracking-[-0.015em] text-white truncate">
-              {project.title}
-              <span className="hidden sm:inline ml-2 font-sans text-[12px] font-normal text-slate-300">
-                ({project.location})
+              {formatPropertyLocation(project)}
+              <span className="hidden sm:inline ml-2 font-sans text-[12px] font-semibold text-[#7DD3FC]">
+                · {formatPropertyTitle(project)}
               </span>
             </h2>
           </div>

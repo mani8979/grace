@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass } from 'lucide-react';
+import { ArrowRight, Compass, Layers, MapPin } from 'lucide-react';
 import { PropertyProject } from '../data/projects';
 import { useInView } from '../utils/useInView';
 import { ResponsivePicture } from './ResponsivePicture';
+import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
 
 interface ProjectCardProps {
   project: PropertyProject;
@@ -23,6 +24,8 @@ export function ProjectCard({
   onExploreLayout,
 }: ProjectCardProps) {
   const { ref, inView } = useInView<HTMLElement>();
+  const displayLocation = formatPropertyLocation(project);
+  const displayTitle = formatPropertyTitle(project);
 
   return (
     <article
@@ -53,7 +56,7 @@ export function ProjectCard({
           }`}
         />
         <span
-          className={`absolute top-3 left-3 px-3 py-1 rounded-full font-sans text-[11px] font-semibold uppercase tracking-[0.1em] ${statusStyles[project.status]}`}
+          className={`absolute top-3 left-3 z-20 px-3 py-1 rounded-full font-sans text-[11px] font-semibold uppercase tracking-[0.1em] ${statusStyles[project.status]}`}
         >
           {project.status}
         </span>
@@ -71,26 +74,42 @@ export function ProjectCard({
           </span>
         </div>
 
-        {/* 3. Project Title */}
-        <h3 className="font-heading font-semibold text-[21px] sm:text-[22px] leading-[1.3] tracking-[-0.015em] text-[#1C2733] mt-4 sm:min-h-[58px]">
-          <Link
-            to={`/properties/${project.slug}`}
-            className="hover:text-[#1264A0] transition-colors"
-          >
-            {project.title}
-          </Link>
-        </h3>
+        {/* 3. Location Highlighted First, Then Land Highlighted */}
+        <div className="mt-4 space-y-2">
+          <h3 className="flex items-start gap-1.5 font-heading font-semibold text-[19px] sm:text-[20px] leading-[1.28] tracking-[-0.015em] text-[#173B70]">
+            <MapPin className="mt-1 w-4 h-4 text-[#1264A0] shrink-0" />
+            <Link
+              to={`/properties/${project.slug}`}
+              className="hover:text-[#1264A0] transition-colors"
+            >
+              {displayLocation}
+            </Link>
+          </h3>
+          <div>
+            <Link
+              to={`/properties/${project.slug}`}
+              className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#176BA0]/20 border-l-[3px] border-l-[#20B7D5] bg-[#F4F9FD] px-3 py-1 font-heading text-[14px] font-bold text-[#1C2733] hover:bg-[#EAF4FD] transition-colors"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#1264A0] shrink-0" />
+              <span className="truncate">{displayTitle}</span>
+            </Link>
+          </div>
+        </div>
 
         {/* 4. Project Description */}
-        <p className="font-sans font-normal text-[14px] leading-[1.65] text-[#55565A] mt-3 flex-1 sm:min-h-[96px]">
+        <p className="font-sans font-normal text-[14px] leading-[1.65] text-[#55565A] mt-3 flex-1 sm:min-h-[84px]">
           {project.shortIntro}
         </p>
 
         {/* 5. Consistent Metadata Ledger */}
         <dl className="mt-5 border-t border-[#E2E8EF] divide-y divide-[#F0F4F8] font-sans font-normal text-[13px] leading-[1.45]">
           <div className="py-2.5 flex items-center justify-between gap-4">
+            <dt className="text-[#55565A] shrink-0">Land Name</dt>
+            <dd className="text-[#1C2733] font-medium text-right truncate">{displayTitle}</dd>
+          </div>
+          <div className="py-2.5 flex items-center justify-between gap-4">
             <dt className="text-[#55565A] shrink-0">Location</dt>
-            <dd className="text-[#1C2733] font-medium text-right truncate">{project.location}</dd>
+            <dd className="text-[#1C2733] font-medium text-right truncate">{displayLocation}</dd>
           </div>
           <div className="py-2.5 flex items-center justify-between gap-4">
             <dt className="text-[#55565A] shrink-0">Plot Dimensions</dt>

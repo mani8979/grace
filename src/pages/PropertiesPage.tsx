@@ -9,6 +9,7 @@ import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
 import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
+import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
 
 function normalizeDisplayText(raw: string): string {
   return raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
@@ -365,7 +366,10 @@ export function PropertiesPage() {
                     No developments match your selected search or filter criteria.
                   </div>
                 ) : (
-                  filteredProjects.map((p) => (
+                  filteredProjects.map((p) => {
+                    const loc = formatPropertyLocation(p);
+                    const title = formatPropertyTitle(p);
+                    return (
                     <div
                       key={p.id}
                       data-testid="spec-matrix-mobile-card"
@@ -377,12 +381,17 @@ export function PropertiesPage() {
                       className="p-4 space-y-3 hover:bg-[#F7F9FB]/60 transition-colors cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2.5">
-                        <Link
-                          to={`/properties/${p.slug}`}
-                          className="font-heading text-[15px] font-bold text-[#1C2733] hover:text-[#1264A0] hover:underline min-w-0"
-                        >
-                          {p.title}
-                        </Link>
+                        <div className="min-w-0 space-y-1.5">
+                          <Link
+                            to={`/properties/${p.slug}`}
+                            className="block font-heading text-[15px] font-bold text-[#173B70] hover:text-[#1264A0] hover:underline"
+                          >
+                            {loc}
+                          </Link>
+                          <span className="inline-block rounded-md border-l-2 border-l-[#20B7D5] bg-[#F4F9FD] px-2 py-0.5 font-heading text-[12.5px] font-semibold text-[#1C2733]">
+                            {title}
+                          </span>
+                        </div>
                         <span className="shrink-0 px-2.5 py-0.5 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
                           {p.status}
                         </span>
@@ -430,7 +439,8 @@ export function PropertiesPage() {
                         </Link>
                       </div>
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
 
@@ -438,8 +448,8 @@ export function PropertiesPage() {
               <table className="hidden md:table w-full text-left border-collapse text-[13px]">
                 <thead>
                   <tr className="bg-[#F7F9FB] border-b border-[#E2E8EF] text-[#1C2733]">
-                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Development Entry</th>
-                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Corridor</th>
+                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Location</th>
+                    <th className="py-3.5 px-3 lg:px-4 font-semibold">Land / Development</th>
                     <th className="py-3.5 px-3 lg:px-4 font-semibold">Type</th>
                     <th className="py-3.5 px-3 lg:px-4 font-semibold">Plot Dimensions</th>
                     <th className="py-3.5 px-3 lg:px-4 font-semibold">Status</th>
@@ -454,49 +464,60 @@ export function PropertiesPage() {
                       </td>
                     </tr>
                   ) : (
-                    filteredProjects.map((p) => (
-                    <tr
-                      key={p.id}
-                      onMouseEnter={() => preloadRouteForPath(`/properties/${p.slug}`, { includeGisExplorer: true })}
-                      onClick={(e) => {
-                        if ((e.target as HTMLElement).closest('a, button')) return;
-                        notifyRouteLeaving();
-                        navigate(`/properties/${p.slug}`);
-                      }}
-                      className="cursor-pointer hover:bg-[#F7F9FB]/60 transition-colors"
-                    >
-                      <td className="py-3.5 px-3 lg:px-4 font-medium text-[#1C2733]">
-                        <Link
-                          to={`/properties/${p.slug}`}
-                          className="hover:text-[#1264A0] hover:underline"
-                        >
-                          {p.title}
-                        </Link>
-                      </td>
-                      <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.corridorFilter}</td>
-                      <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.category}</td>
-                      <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.plotDimensionsSummary}</td>
-                      <td className="py-3.5 px-3 lg:px-4">
-                        <span className="px-2.5 py-1 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
-                          {p.status}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-3 lg:px-4 text-right space-x-3 whitespace-nowrap">
-                        <Link
-                          to={`/properties/${p.slug}#explore-layout`}
-                          className="font-semibold text-[#164B78] hover:text-[#1264A0] hover:underline"
-                        >
-                          Explore Layout
-                        </Link>
-                        <Link
-                          to={`/properties/${p.slug}`}
-                          className="font-semibold text-[#1264A0] hover:underline"
-                        >
-                          Inspect →
-                        </Link>
-                      </td>
-                    </tr>
-                    ))
+                    filteredProjects.map((p) => {
+                      const loc = formatPropertyLocation(p);
+                      const title = formatPropertyTitle(p);
+                      return (
+                      <tr
+                        key={p.id}
+                        onMouseEnter={() => preloadRouteForPath(`/properties/${p.slug}`, { includeGisExplorer: true })}
+                        onClick={(e) => {
+                          if ((e.target as HTMLElement).closest('a, button')) return;
+                          notifyRouteLeaving();
+                          navigate(`/properties/${p.slug}`);
+                        }}
+                        className="cursor-pointer hover:bg-[#F7F9FB]/60 transition-colors"
+                      >
+                        <td className="py-3.5 px-3 lg:px-4 font-semibold text-[#173B70]">
+                          <Link
+                            to={`/properties/${p.slug}`}
+                            className="hover:text-[#1264A0] hover:underline"
+                          >
+                            {loc}
+                          </Link>
+                        </td>
+                        <td className="py-3.5 px-3 lg:px-4 font-medium text-[#1C2733]">
+                          <Link
+                            to={`/properties/${p.slug}`}
+                            className="inline-block rounded-md border-l-2 border-l-[#20B7D5] bg-[#F4F9FD] px-2.5 py-0.5 hover:text-[#1264A0]"
+                          >
+                            {title}
+                          </Link>
+                        </td>
+                        <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.category}</td>
+                        <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.plotDimensionsSummary}</td>
+                        <td className="py-3.5 px-3 lg:px-4">
+                          <span className="px-2.5 py-1 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3 lg:px-4 text-right space-x-3 whitespace-nowrap">
+                          <Link
+                            to={`/properties/${p.slug}#explore-layout`}
+                            className="font-semibold text-[#164B78] hover:text-[#1264A0] hover:underline"
+                          >
+                            Explore Layout
+                          </Link>
+                          <Link
+                            to={`/properties/${p.slug}`}
+                            className="font-semibold text-[#1264A0] hover:underline"
+                          >
+                            Inspect →
+                          </Link>
+                        </td>
+                      </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>

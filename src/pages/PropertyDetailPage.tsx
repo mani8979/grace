@@ -23,6 +23,7 @@ import {
   Eye,
   Compass,
   Grid3X3,
+  Layers,
   X,
 } from 'lucide-react';
 import { BeforeAfterComparisonItem, PropertyProject } from '../data/projects';
@@ -68,6 +69,7 @@ import {
   isValidGoogleMapsUrl,
   parseYouTubeUrl,
 } from '../../lib/propertyMediaValidation';
+import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
 
 const PLOT_REGISTER_BATCH = 10;
 
@@ -212,9 +214,10 @@ function buildCorridorHighlights(
       !isPlaceholderCopy(loc.detail)
   );
   if (!hasRealCustomConnectivity) {
+    const formattedLoc = formatPropertyLocation(project);
     pushUnique(
-      `${project.location}`,
-      regionSummary !== project.location ? regionSummary : undefined
+      formattedLoc,
+      regionSummary !== formattedLoc ? regionSummary : undefined
     );
 
     const cleanStatus = cleanPublicText(project.approvalDetails?.verificationStatus);
@@ -444,9 +447,12 @@ export function PropertyDetailPage() {
     }
   };
 
+  const pageLocation = project ? formatPropertyLocation(project) : '';
+  const pageTitle = project ? formatPropertyTitle(project) : '';
+
   usePageMeta({
     title: project
-      ? project.seoTitle || `${project.title} | Grace SRK Builders & Developers`
+      ? project.seoTitle || `${pageLocation} — ${pageTitle} | Grace SRK Builders & Developers`
       : 'Property Not Found | Grace SRK Builders & Developers',
     description: project
       ? project.seoDescription || project.shortIntro
@@ -485,6 +491,9 @@ export function PropertyDetailPage() {
       </section>
     );
   }
+
+  const displayLocation = pageLocation || formatPropertyLocation(project);
+  const displayTitle = pageTitle || formatPropertyTitle(project) || project.title;
 
   // Deduplicated photos: Main Cover Image first, followed by admin-ordered gallery images
   const allPropertyPhotos = (() => {
@@ -759,7 +768,7 @@ export function PropertyDetailPage() {
       : cleanPublicOverview(project.overview);
   const cleanPriceDisplay = cleanPublicPrice(project.priceDisplay);
   const cleanRegionSummary =
-    cleanPublicText(project.mapIntegration.regionSummary) || `${project.location}`;
+    cleanPublicText(project.mapIntegration.regionSummary) || displayLocation;
   const realPlotRows = project.plots
     .filter((p) => !isPlaceholderPlotRow(p.plotNo))
     .slice()
@@ -1016,24 +1025,40 @@ export function PropertyDetailPage() {
             </div>
           </div>
 
-          {/* Property Title & Location (no action buttons above the image) */}
+          {/* Location-First Main Heading & Highlighted Land Title (no action buttons above the image) */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-2.5">
-              <h1 className="font-heading text-[24px] sm:text-4xl lg:text-[44px] font-bold tracking-[-0.025em] text-[#202A35] leading-[1.12]">
-                {project.title}
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] sm:gap-x-4 sm:gap-y-1.5 sm:text-[15px] text-[#55565A]">
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-[#176BA0] shrink-0" />
-                  <span>{project.location}</span>
+            <div className="space-y-3">
+              {/* 1. Location Highlighted First (Main Heading) */}
+              <div className="flex items-start sm:items-center gap-2.5 sm:gap-3.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-1 sm:mt-0 inline-flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF4FD] border border-[#20B7D5]/45 text-[#176BA0] shadow-xs"
+                >
+                  <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
+                <h1
+                  data-testid="property-location-heading"
+                  className="font-heading text-[24px] sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#173B70] leading-[1.14]"
+                >
+                  {displayLocation}
+                </h1>
+              </div>
+
+              {/* 2. Land Highlighted Second */}
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+                <div
+                  data-testid="property-land-highlight"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#176BA0]/25 border-l-4 border-l-[#20B7D5] bg-[#F4F9FD] px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-2xs"
+                >
+                  <Layers className="w-4 h-4 text-[#1264A0] shrink-0" aria-hidden="true" />
+                  <h2 className="font-heading text-[16px] sm:text-[20px] lg:text-[22px] font-bold tracking-[-0.015em] text-[#202A35] leading-snug">
+                    {displayTitle}
+                  </h2>
+                </div>
                 {cleanPriceDisplay && (
-                  <>
-                    <span className="hidden md:inline text-[#CBD6E2]" aria-hidden="true">|</span>
-                    <span className="font-heading text-[14px] font-semibold text-[#173B70] bg-[#DDF5FA]/70 px-3 py-0.5 rounded-full">
-                      {cleanPriceDisplay}
-                    </span>
-                  </>
+                  <span className="font-heading text-[13.5px] sm:text-[14px] font-semibold text-[#173B70] bg-[#DDF5FA]/80 border border-[#20B7D5]/30 px-3.5 py-1.5 rounded-full">
+                    {cleanPriceDisplay}
+                  </span>
                 )}
               </div>
             </div>
@@ -1408,10 +1433,10 @@ export function PropertyDetailPage() {
           <ScrollReveal>
             <div className="w-full rounded-2xl bg-white border border-[#E2E8EF] p-4 sm:p-8 space-y-3 sm:space-y-4 shadow-xs">
               <p className="font-heading text-[10.5px] sm:text-[12px] font-semibold uppercase tracking-[0.12em] text-[#176BA0]">
-                Project Overview
+                Project Overview · {displayLocation}
               </p>
               <h2 className="font-heading text-[20px] sm:text-[26px] font-bold tracking-[-0.018em] text-[#173B70]">
-                About {project.title}
+                About {displayTitle}
               </h2>
               <div className="space-y-3 sm:space-y-4 text-[13.5px] sm:text-[15px] leading-[1.65] sm:leading-[1.78] text-[#55565A]">
                 {(cleanOverviewParagraphs.length > 0
@@ -1800,7 +1825,7 @@ export function PropertyDetailPage() {
               </h2>
               <GraceSectionDivider />
               <p className="mt-2.5 sm:mt-4 text-[13px] sm:text-[14.5px] leading-relaxed text-[#55565A]">
-                Corridor advantages and regional connectivity surrounding {project.location}.
+                Corridor advantages and regional connectivity surrounding {displayLocation}.
               </p>
             </div>
           </ScrollReveal>

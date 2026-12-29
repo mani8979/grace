@@ -10,9 +10,11 @@ import {
   Globe,
   Loader2,
   Maximize2,
+  Layers,
 } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { PropertyProject } from '../data/projects';
+import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
 import type { CorridorMarkerItem, CorridorViewPreset } from '../gis/components/CorridorCesiumGlobe';
 import { resolveProjectCorridorLocation } from '../gis/utils/publicGisAdapter';
 import { SectionHeading } from './SectionHeading';
@@ -190,15 +192,20 @@ export function LocationExplorer() {
                   )}
                 </div>
 
-                <div>
+                <div className="space-y-2">
                   <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#1264A0] flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#20B7D5]" />
                     <span>{selectedProject.corridorFilter}</span>
                   </p>
-                  <h3 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#1C2733] mt-1.5">
-                    {selectedProject.title}
+                  <h3 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
+                    {formatPropertyLocation(selectedProject)}
                   </h3>
-                  <p className="text-[13px] text-[#55565A] mt-1">{selectedProject.location}</p>
+                  <div>
+                    <span className="inline-flex items-center gap-2 rounded-lg border border-[#176BA0]/25 border-l-4 border-l-[#20B7D5] bg-[#F4F9FD] px-3 py-1.5 font-heading text-[15px] font-bold text-[#1C2733]">
+                      <Layers className="w-3.5 h-3.5 text-[#1264A0] shrink-0" />
+                      <span>{formatPropertyTitle(selectedProject)}</span>
+                    </span>
+                  </div>
                 </div>
 
                 {/* Connectivity Points */}

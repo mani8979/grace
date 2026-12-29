@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, Compass, MapPin } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Compass, Layers, MapPin } from 'lucide-react';
 import type { PropertyProject } from '../../data/projects';
 import { ResponsivePicture } from '../ResponsivePicture';
 import { CloudOfferTag } from '../CloudOfferTag';
 import { notifyRouteLeaving, preloadRouteForPath } from '../../utils/routePreload';
+import { formatPropertyLocation, formatPropertyTitle } from '../../utils/propertyDisplay';
 
 interface PropertyPortfolioGalleryProps {
   properties: PropertyProject[];
@@ -459,6 +460,8 @@ export function PropertyPortfolioGallery({
   }
 
   const activeProperty = properties[activeIndex];
+  const activeLocation = formatPropertyLocation(activeProperty);
+  const activeTitle = formatPropertyTitle(activeProperty);
   const progressPct = count > 1 ? ((activeIndex + 1) / count) * 100 : 100;
 
   return (
@@ -493,6 +496,8 @@ export function PropertyPortfolioGallery({
           const isOuterWing = Math.abs(slot.offset) >= 2;
           const isSecondaryGalleryView = Boolean(slot.secondarySrc) && isOuterWing;
           const prop = slot.property;
+          const displayLocation = formatPropertyLocation(prop);
+          const displayTitle = formatPropertyTitle(prop);
           const startingPrice = getConfiguredStartingPrice(prop);
           const availability = getAvailabilityBadge(prop);
           const totalPlots = prop.plotStats?.totalCount ?? prop.totalPlots ?? 0;
@@ -536,7 +541,7 @@ export function PropertyPortfolioGallery({
             >
               {/* Top Editorial Info Panel (smoothly reveals when card settles into center slot 0) */}
               <div
-                className={`relative z-10 space-y-2.5 p-6 pb-4 transition-all duration-300 ease-out xl:p-7 xl:pb-4 ${
+                className={`relative z-10 space-y-2 p-5 pb-3 transition-all duration-300 ease-out xl:p-6 xl:pb-3.5 ${
                   isCenter
                     ? 'pointer-events-auto translate-y-0 opacity-100 delay-150'
                     : 'pointer-events-none -translate-y-2 opacity-0'
@@ -561,28 +566,35 @@ export function PropertyPortfolioGallery({
                   </span>
                 </div>
 
-                <div>
-                  <h3 className="font-heading text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1C2733] lg:text-[22px] xl:text-[25px]">
+                <div className="space-y-1.5">
+                  <h3 className="flex items-start gap-1.5 font-heading text-[17px] font-bold leading-[1.2] tracking-[-0.02em] text-[#173B70] lg:text-[18.5px] xl:text-[20px]">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1264A0] xl:h-[18px] xl:w-[18px]" />
                     <Link
                       to={`/properties/${prop.slug}`}
                       tabIndex={isCenter ? 0 : -1}
-                      className="transition-colors hover:text-[#1264A0]"
+                      className="line-clamp-2 transition-colors hover:text-[#1264A0]"
                     >
-                      {prop.title}
+                      {displayLocation}
                     </Link>
                   </h3>
-                  <p className="mt-1 flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-[#55565A]">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1264A0]" />
-                    <span className="truncate">{prop.location}</span>
-                  </p>
+                  <div>
+                    <Link
+                      to={`/properties/${prop.slug}`}
+                      tabIndex={-1}
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#176BA0]/20 border-l-[3px] border-l-[#20B7D5] bg-[#F4F9FD] px-2.5 py-1 font-heading text-[12.5px] font-bold text-[#1C2733] transition-colors hover:bg-[#EAF4FD] xl:text-[13.5px]"
+                    >
+                      <Layers className="h-3.5 w-3.5 shrink-0 text-[#1264A0]" />
+                      <span className="truncate">{displayTitle}</span>
+                    </Link>
+                  </div>
                 </div>
 
-                <p className="line-clamp-2 font-sans text-[12.5px] leading-[1.55] text-[#55565A] xl:text-[13px]">
+                <p className="line-clamp-1 font-sans text-[12px] leading-[1.45] text-[#55565A] xl:line-clamp-2 xl:text-[12.5px]">
                   {prop.shortIntro}
                 </p>
 
                 {(startingPrice || totalPlots > 0) && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF1F6] pt-2 text-[12px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF1F6] pt-1.5 text-[11.5px] xl:pt-2 xl:text-[12px]">
                     {startingPrice ? (
                       <span className="font-sans font-semibold text-[#164B78]">
                         From {startingPrice}
@@ -605,7 +617,7 @@ export function PropertyPortfolioGallery({
               <div
                 className={`gallery-deck-photo absolute overflow-hidden ${
                   isCenter
-                    ? 'inset-x-3 bottom-3 top-[44%] rounded-xl bg-[#E8EEF5] lg:top-[42%]'
+                    ? 'inset-x-3 bottom-3 top-[47%] rounded-xl bg-[#E8EEF5] lg:top-[45%] xl:top-[44%]'
                     : 'inset-0 rounded-2xl bg-[#E8EDF2]'
                 }`}
               >
@@ -640,18 +652,18 @@ export function PropertyPortfolioGallery({
                   />
                 )}
                 <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1C30]/75 via-[#0D1C30]/12 to-transparent"
+                  className="pointer-events-none absolute inset-0 z-[15] bg-gradient-to-t from-[#0D1C30]/85 via-[#0D1C30]/20 to-transparent"
                   aria-hidden="true"
                 />
 
                 {/* Center View Badges & Action Buttons */}
                 <div
-                  className={`transition-opacity duration-300 ${
+                  className={`absolute inset-0 z-20 transition-opacity duration-300 ${
                     isCenter ? 'pointer-events-auto opacity-100 delay-150' : 'pointer-events-none opacity-0'
                   }`}
                 >
                   <span
-                    className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] ${getStatusPillClass(prop.status)}`}
+                    className={`absolute top-3 left-3 z-20 rounded-full px-2.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] ${getStatusPillClass(prop.status)}`}
                   >
                     {prop.status}
                   </span>
@@ -661,13 +673,13 @@ export function PropertyPortfolioGallery({
                     </div>
                   )}
 
-                  <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+                  <div className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2">
                     {onExploreLayout ? (
                       <button
                         type="button"
                         tabIndex={isCenter ? 0 : -1}
                         onClick={() => onExploreLayout(prop)}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/35 bg-[#0D1C30]/55 px-2.5 py-2 font-sans text-[11px] font-semibold text-white backdrop-blur-sm transition hover:bg-[#0D1C30]/80"
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/45 bg-[#0D1C30]/80 px-3 py-2 font-sans text-[11.5px] font-semibold text-white shadow-sm backdrop-blur-sm transition hover:bg-[#1264A0]"
                       >
                         <Compass className="h-3.5 w-3.5 text-[#7DD3FC]" />
                         <span>Layout</span>
@@ -679,7 +691,7 @@ export function PropertyPortfolioGallery({
                         onMouseEnter={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
                         onTouchStart={() => preloadRouteForPath(`/properties/${prop.slug}`, { includeGisExplorer: true })}
                         onClick={() => notifyRouteLeaving()}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/35 bg-[#0D1C30]/55 px-2.5 py-2 font-sans text-[11px] font-semibold text-white backdrop-blur-sm transition hover:bg-[#0D1C30]/80"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/45 bg-[#0D1C30]/80 px-3 py-2 font-sans text-[11.5px] font-semibold text-white shadow-sm backdrop-blur-sm transition hover:bg-[#1264A0]"
                       >
                         <Compass className="h-3.5 w-3.5 text-[#7DD3FC]" />
                         <span>Layout</span>
@@ -702,7 +714,7 @@ export function PropertyPortfolioGallery({
                 {/* Flanking Card Caption Overlay (when offset !== 0) */}
                 {!isCenter && !isSecondaryGalleryView && (
                   <div
-                    className={`pointer-events-none absolute bottom-3.5 text-white transition-opacity duration-300 ${
+                    className={`pointer-events-none absolute bottom-3.5 z-20 text-white transition-opacity duration-300 ${
                       slot.offset > 0
                         ? 'left-12 right-3.5 text-right'
                         : 'left-3.5 right-12 text-left'
@@ -712,17 +724,17 @@ export function PropertyPortfolioGallery({
                       {prop.category}
                     </p>
                     <p className="mt-0.5 line-clamp-1 font-heading text-[13px] font-semibold leading-snug text-white">
-                      {prop.title}
+                      {displayLocation}
                     </p>
-                    <p className="truncate font-sans text-[11px] text-white/80">
-                      {prop.location}
+                    <p className="truncate font-sans text-[11px] font-medium text-[#BAE6FD]">
+                      {displayTitle}
                     </p>
                   </div>
                 )}
 
                 {!isCenter && isSecondaryGalleryView && (
                   <div
-                    className={`pointer-events-none absolute bottom-3 text-white/90 ${
+                    className={`pointer-events-none absolute bottom-3 z-20 text-white/90 ${
                       slot.offset > 0
                         ? 'left-10 right-3 text-right'
                         : 'left-3 right-10 text-left'
@@ -770,8 +782,8 @@ export function PropertyPortfolioGallery({
           >
             <ArrowRight className="h-4 w-4" />
           </button>
-          <span className="ml-2 font-sans text-[12px] font-medium text-white/80">
-            {activeProperty.title}
+          <span className="ml-2 font-sans text-[12px] font-medium text-white/85">
+            {activeLocation} · {activeTitle}
           </span>
         </div>
 
@@ -821,6 +833,8 @@ export function PropertyPortfolioGallery({
         >
           {properties.map((prop, idx) => {
             const isActive = idx === activeIndex;
+            const displayLocation = formatPropertyLocation(prop);
+            const displayTitle = formatPropertyTitle(prop);
             const startingPrice = getConfiguredStartingPrice(prop);
             const availability = getAvailabilityBadge(prop);
             const totalPlots = prop.plotStats?.totalCount ?? prop.totalPlots ?? 0;
@@ -873,7 +887,7 @@ export function PropertyPortfolioGallery({
                     }`}
                   />
                   <span
-                    className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] ${getStatusPillClass(prop.status)}`}
+                    className={`absolute top-3 left-3 z-20 rounded-full px-2.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] ${getStatusPillClass(prop.status)}`}
                   >
                     {prop.status}
                   </span>
@@ -897,19 +911,25 @@ export function PropertyPortfolioGallery({
                     </span>
                   </div>
 
-                  <h3 className="font-heading text-[19px] font-bold leading-[1.25] tracking-[-0.015em] text-[#1C2733]">
+                  <h3 className="flex items-start gap-1.5 font-heading text-[17.5px] font-bold leading-[1.25] tracking-[-0.015em] text-[#173B70]">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1264A0]" />
                     <Link
                       to={`/properties/${prop.slug}`}
-                      className="transition-colors hover:text-[#1264A0]"
+                      className="line-clamp-2 transition-colors hover:text-[#1264A0]"
                     >
-                      {prop.title}
+                      {displayLocation}
                     </Link>
                   </h3>
 
-                  <p className="flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-[#55565A]">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1264A0]" />
-                    <span className="truncate">{prop.location}</span>
-                  </p>
+                  <div>
+                    <Link
+                      to={`/properties/${prop.slug}`}
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#176BA0]/20 border-l-[3px] border-l-[#20B7D5] bg-[#F4F9FD] px-2.5 py-1 font-heading text-[13px] font-bold text-[#1C2733]"
+                    >
+                      <Layers className="h-3.5 w-3.5 shrink-0 text-[#1264A0]" />
+                      <span className="truncate">{displayTitle}</span>
+                    </Link>
+                  </div>
 
                   {(startingPrice || totalPlots > 0) && (
                     <p className="font-sans text-[12px] font-semibold text-[#164B78]">
