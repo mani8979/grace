@@ -69,7 +69,11 @@ import {
   isValidGoogleMapsUrl,
   parseYouTubeUrl,
 } from '../../lib/propertyMediaValidation';
-import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
+import {
+  formatPropertyLocation,
+  formatPropertyMainLocation,
+  formatPropertyTitle,
+} from '../utils/propertyDisplay';
 
 const PLOT_REGISTER_BATCH = 10;
 
@@ -448,11 +452,13 @@ export function PropertyDetailPage() {
   };
 
   const pageLocation = project ? formatPropertyLocation(project) : '';
+  const pageMainLocation = project ? formatPropertyMainLocation(project) : '';
   const pageTitle = project ? formatPropertyTitle(project) : '';
 
   usePageMeta({
     title: project
-      ? project.seoTitle || `${pageLocation} — ${pageTitle} | Grace SRK Builders & Developers`
+      ? project.seoTitle ||
+        `${pageMainLocation} — ${pageTitle} (${pageLocation}) | Grace SRK Builders & Developers`
       : 'Property Not Found | Grace SRK Builders & Developers',
     description: project
       ? project.seoDescription || project.shortIntro
@@ -493,6 +499,7 @@ export function PropertyDetailPage() {
   }
 
   const displayLocation = pageLocation || formatPropertyLocation(project);
+  const displayMainLocation = pageMainLocation || formatPropertyMainLocation(project);
   const displayTitle = pageTitle || formatPropertyTitle(project) || project.title;
 
   // Deduplicated photos: Main Cover Image first, followed by admin-ordered gallery images
@@ -1025,26 +1032,26 @@ export function PropertyDetailPage() {
             </div>
           </div>
 
-          {/* Location-First Main Heading & Highlighted Land Title (no action buttons above the image) */}
+          {/* 1. Main Location Name -> 2. Highlighted Land Name -> 3. Full Location in small */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-3">
-              {/* 1. Location Highlighted First (Main Heading) */}
-              <div className="flex items-start sm:items-center gap-2.5 sm:gap-3.5">
+            <div className="space-y-2.5 sm:space-y-3">
+              {/* 1. Main Location Name Highlighted First */}
+              <div className="flex items-center gap-2.5 sm:gap-3.5">
                 <span
                   aria-hidden="true"
-                  className="mt-1 sm:mt-0 inline-flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF4FD] border border-[#20B7D5]/45 text-[#176BA0] shadow-xs"
+                  className="inline-flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF4FD] border border-[#20B7D5]/45 text-[#176BA0] shadow-xs"
                 >
                   <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
                 <h1
                   data-testid="property-location-heading"
-                  className="font-heading text-[24px] sm:text-4xl lg:text-[42px] font-bold tracking-[-0.025em] text-[#173B70] leading-[1.14]"
+                  className="font-heading text-[26px] sm:text-4xl lg:text-[44px] font-bold tracking-[-0.025em] text-[#173B70] leading-[1.12]"
                 >
-                  {displayLocation}
+                  {displayMainLocation}
                 </h1>
               </div>
 
-              {/* 2. Land Highlighted Second */}
+              {/* 2. Name of the Land Highlighted Second */}
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
                 <div
                   data-testid="property-land-highlight"
@@ -1061,6 +1068,20 @@ export function PropertyDetailPage() {
                   </span>
                 )}
               </div>
+
+              {/* 3. Full Location in small below the land name */}
+              {displayLocation &&
+                displayLocation.toLowerCase() !== displayMainLocation.toLowerCase() && (
+                  <div
+                    data-testid="property-full-location"
+                    className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] sm:text-[14px] text-[#55565A]"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#176BA0] shrink-0" aria-hidden="true" />
+                      <span>{displayLocation}</span>
+                    </span>
+                  </div>
+                )}
             </div>
           </div>
 

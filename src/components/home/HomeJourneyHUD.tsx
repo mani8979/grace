@@ -220,12 +220,19 @@ export function HomeJourneyHUD({
                   </Link>
                 </div>
                 <h2 className="mt-1.5 truncate font-display text-lg font-semibold tracking-tight text-white sm:mt-2 sm:whitespace-normal sm:text-3xl">
-                  {selectedLocation.subtitle.normalize('NFKC')}
+                  {selectedLocation.name.normalize('NFKC')}
                 </h2>
                 <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg border-l-2 border-[#31C6E8] bg-white/10 px-2.5 py-0.5 text-xs font-bold text-[#BAE6FD]">
                   <Layers className="h-3 w-3 shrink-0 text-[#31C6E8]" />
                   <span className="truncate">{selectedLocation.ventureTitle}</span>
                 </p>
+                {selectedLocation.subtitle &&
+                  selectedLocation.subtitle.normalize('NFKC').toLowerCase() !==
+                    selectedLocation.name.normalize('NFKC').toLowerCase() && (
+                    <p className="hidden text-xs text-[#31C6E8]/90 sm:mt-1 sm:block">
+                      {selectedLocation.subtitle.normalize('NFKC')}
+                    </p>
+                  )}
                 {(selectedLocation.project?.offerTag || selectedLocation.project?.offerDetails) && (
                   <div className="mt-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] text-amber-100">
                     <div className="flex items-center gap-1.5 font-semibold text-amber-300">

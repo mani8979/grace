@@ -14,7 +14,11 @@ import {
 } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { PropertyProject } from '../data/projects';
-import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
+import {
+  formatPropertyLocation,
+  formatPropertyMainLocation,
+  formatPropertyTitle,
+} from '../utils/propertyDisplay';
 import type { CorridorMarkerItem, CorridorViewPreset } from '../gis/components/CorridorCesiumGlobe';
 import { resolveProjectCorridorLocation } from '../gis/utils/publicGisAdapter';
 import { SectionHeading } from './SectionHeading';
@@ -193,12 +197,9 @@ export function LocationExplorer() {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#1264A0] flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#20B7D5]" />
-                    <span>{selectedProject.corridorFilter}</span>
-                  </p>
-                  <h3 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#173B70]">
-                    {formatPropertyLocation(selectedProject)}
+                  <h3 className="font-heading text-2xl font-bold tracking-[-0.015em] text-[#173B70] flex items-center gap-2">
+                    <MapPin className="w-5 h-5 text-[#1264A0] shrink-0" />
+                    <span>{formatPropertyMainLocation(selectedProject)}</span>
                   </h3>
                   <div>
                     <span className="inline-flex items-center gap-2 rounded-lg border border-[#176BA0]/25 border-l-4 border-l-[#20B7D5] bg-[#F4F9FD] px-3 py-1.5 font-heading text-[15px] font-bold text-[#1C2733]">
@@ -206,6 +207,9 @@ export function LocationExplorer() {
                       <span>{formatPropertyTitle(selectedProject)}</span>
                     </span>
                   </div>
+                  <p className="text-[13px] text-[#55565A]">
+                    {formatPropertyLocation(selectedProject)}
+                  </p>
                 </div>
 
                 {/* Connectivity Points */}

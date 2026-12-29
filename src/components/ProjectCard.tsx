@@ -3,7 +3,11 @@ import { ArrowRight, Compass, Layers, MapPin } from 'lucide-react';
 import { PropertyProject } from '../data/projects';
 import { useInView } from '../utils/useInView';
 import { ResponsivePicture } from './ResponsivePicture';
-import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
+import {
+  formatPropertyLocation,
+  formatPropertyMainLocation,
+  formatPropertyTitle,
+} from '../utils/propertyDisplay';
 
 interface ProjectCardProps {
   project: PropertyProject;
@@ -25,6 +29,7 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const { ref, inView } = useInView<HTMLElement>();
   const displayLocation = formatPropertyLocation(project);
+  const displayMainLocation = formatPropertyMainLocation(project);
   const displayTitle = formatPropertyTitle(project);
 
   return (
@@ -74,15 +79,15 @@ export function ProjectCard({
           </span>
         </div>
 
-        {/* 3. Location Highlighted First, Then Land Highlighted */}
+        {/* 3. Main Location Highlighted First, Then Land, Then Full Location in small */}
         <div className="mt-4 space-y-2">
-          <h3 className="flex items-start gap-1.5 font-heading font-semibold text-[19px] sm:text-[20px] leading-[1.28] tracking-[-0.015em] text-[#173B70]">
-            <MapPin className="mt-1 w-4 h-4 text-[#1264A0] shrink-0" />
+          <h3 className="flex items-center gap-1.5 font-heading font-semibold text-[20px] sm:text-[21px] leading-[1.25] tracking-[-0.015em] text-[#173B70]">
+            <MapPin className="w-4 h-4 text-[#1264A0] shrink-0" />
             <Link
               to={`/properties/${project.slug}`}
-              className="hover:text-[#1264A0] transition-colors"
+              className="truncate hover:text-[#1264A0] transition-colors"
             >
-              {displayLocation}
+              {displayMainLocation}
             </Link>
           </h3>
           <div>
@@ -94,6 +99,13 @@ export function ProjectCard({
               <span className="truncate">{displayTitle}</span>
             </Link>
           </div>
+          {displayLocation &&
+            displayLocation.toLowerCase() !== displayMainLocation.toLowerCase() && (
+              <p className="flex items-center gap-1.5 font-sans text-[12px] text-[#55565A]">
+                <MapPin className="w-3.5 h-3.5 text-[#176BA0] shrink-0" />
+                <span className="truncate">{displayLocation}</span>
+              </p>
+            )}
         </div>
 
         {/* 4. Project Description */}

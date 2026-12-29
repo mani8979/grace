@@ -20,7 +20,11 @@ import {
   buildPropertyOfferWhatsAppMessage,
   formatOfferSummary,
 } from '../../utils/whatsappOfferMessage';
-import { formatPropertyLocation, formatPropertyTitle } from '../../utils/propertyDisplay';
+import {
+  formatPropertyLocation,
+  formatPropertyMainLocation,
+  formatPropertyTitle,
+} from '../../utils/propertyDisplay';
 
 interface PlotOfferItem {
   id: string;
@@ -48,6 +52,7 @@ interface OfferPropertyGroup {
   slug: string;
   title: string;
   shortIntro: string;
+  mainLocation: string;
   location: string;
   category: string;
   status: string;
@@ -394,6 +399,7 @@ export function OfferLandsSection() {
     properties.forEach((property, idx) => {
       const code = String(idx + 1).padStart(2, '0');
       const location = formatPropertyLocation(property);
+      const mainLocation = formatPropertyMainLocation(property);
       const displayTitle = formatPropertyTitle(property);
       const category = property.category || 'Plotted Development';
       const status = property.developmentStatus || property.status || 'Planned Layout';
@@ -503,10 +509,10 @@ export function OfferLandsSection() {
           ? firstPlot.offerSummary
           : `${plotOffers.length} Plots with Special Offers`;
       const cloudSubLabel = landOffer
-        ? `${code} · ${location} — ${displayTitle}`
+        ? `${code} · ${mainLocation} — ${displayTitle}`
         : plotOffers.length === 1
-          ? `Plot ${firstPlot.plotNo} · ${location} — ${displayTitle}`
-          : `${code} · ${location} — ${displayTitle}`;
+          ? `Plot ${firstPlot.plotNo} · ${mainLocation} — ${displayTitle}`
+          : `${code} · ${mainLocation} — ${displayTitle}`;
 
       const imageBadgeLabel = landOffer
         ? landOffer.badgeLabel
@@ -522,6 +528,7 @@ export function OfferLandsSection() {
         shortIntro:
           (property.shortIntro || property.description || '').trim() ||
           'Explore plot offers and layout infrastructure for this Visakhapatnam development.',
+        mainLocation,
         location,
         category,
         status,
@@ -843,9 +850,9 @@ export function OfferLandsSection() {
                           {group.category}
                         </span>
 
-                        <h3 className="flex items-start gap-2 font-heading text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#172B42] leading-snug">
-                          <MapPin className="mt-1 h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-[#1264A0]" />
-                          <span>{group.location}</span>
+                        <h3 className="flex items-center gap-2 font-heading text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#172B42] leading-snug">
+                          <MapPin className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-[#1264A0]" />
+                          <span>{group.mainLocation}</span>
                         </h3>
 
                         <div>
@@ -854,6 +861,14 @@ export function OfferLandsSection() {
                             <span>{group.title}</span>
                           </span>
                         </div>
+
+                        {group.location &&
+                          group.location.toLowerCase() !== group.mainLocation.toLowerCase() && (
+                            <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-[#55565A]">
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#176BA0]" />
+                              <span>{group.location}</span>
+                            </p>
+                          )}
 
                         {group.landOffer ? (
                           <div className="rounded-2xl border border-amber-200 bg-amber-50/75 p-4 space-y-1">
@@ -949,9 +964,9 @@ export function OfferLandsSection() {
                       {group.category}
                     </span>
 
-                    <h3 className="flex items-start gap-2 font-heading text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#172B42] leading-snug">
-                      <MapPin className="mt-1 h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-[#1264A0]" />
-                      <span>{group.location}</span>
+                    <h3 className="flex items-center gap-2 font-heading text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#172B42] leading-snug">
+                      <MapPin className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-[#1264A0]" />
+                      <span>{group.mainLocation}</span>
                     </h3>
 
                     <div>
@@ -960,6 +975,14 @@ export function OfferLandsSection() {
                         <span>{group.title}</span>
                       </span>
                     </div>
+
+                    {group.location &&
+                      group.location.toLowerCase() !== group.mainLocation.toLowerCase() && (
+                        <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-[#55565A]">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#176BA0]" />
+                          <span>{group.location}</span>
+                        </p>
+                      )}
 
                     <div className="rounded-2xl border border-amber-200 bg-amber-50/75 p-4 space-y-1.5">
                       <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-amber-900">

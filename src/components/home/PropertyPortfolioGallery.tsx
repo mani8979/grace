@@ -5,7 +5,11 @@ import type { PropertyProject } from '../../data/projects';
 import { ResponsivePicture } from '../ResponsivePicture';
 import { CloudOfferTag } from '../CloudOfferTag';
 import { notifyRouteLeaving, preloadRouteForPath } from '../../utils/routePreload';
-import { formatPropertyLocation, formatPropertyTitle } from '../../utils/propertyDisplay';
+import {
+  formatPropertyLocation,
+  formatPropertyMainLocation,
+  formatPropertyTitle,
+} from '../../utils/propertyDisplay';
 
 interface PropertyPortfolioGalleryProps {
   properties: PropertyProject[];
@@ -460,7 +464,7 @@ export function PropertyPortfolioGallery({
   }
 
   const activeProperty = properties[activeIndex];
-  const activeLocation = formatPropertyLocation(activeProperty);
+  const activeMainLocation = formatPropertyMainLocation(activeProperty);
   const activeTitle = formatPropertyTitle(activeProperty);
   const progressPct = count > 1 ? ((activeIndex + 1) / count) * 100 : 100;
 
@@ -497,6 +501,7 @@ export function PropertyPortfolioGallery({
           const isSecondaryGalleryView = Boolean(slot.secondarySrc) && isOuterWing;
           const prop = slot.property;
           const displayLocation = formatPropertyLocation(prop);
+          const displayMainLocation = formatPropertyMainLocation(prop);
           const displayTitle = formatPropertyTitle(prop);
           const startingPrice = getConfiguredStartingPrice(prop);
           const availability = getAvailabilityBadge(prop);
@@ -567,14 +572,14 @@ export function PropertyPortfolioGallery({
                 </div>
 
                 <div className="space-y-1.5">
-                  <h3 className="flex items-start gap-1.5 font-heading text-[17px] font-bold leading-[1.2] tracking-[-0.02em] text-[#173B70] lg:text-[18.5px] xl:text-[20px]">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1264A0] xl:h-[18px] xl:w-[18px]" />
+                  <h3 className="flex items-center gap-1.5 font-heading text-[19px] font-bold leading-[1.2] tracking-[-0.02em] text-[#173B70] lg:text-[20px] xl:text-[22px]">
+                    <MapPin className="h-4 w-4 shrink-0 text-[#1264A0] xl:h-[18px] xl:w-[18px]" />
                     <Link
                       to={`/properties/${prop.slug}`}
                       tabIndex={isCenter ? 0 : -1}
-                      className="line-clamp-2 transition-colors hover:text-[#1264A0]"
+                      className="truncate transition-colors hover:text-[#1264A0]"
                     >
-                      {displayLocation}
+                      {displayMainLocation}
                     </Link>
                   </h3>
                   <div>
@@ -587,9 +592,16 @@ export function PropertyPortfolioGallery({
                       <span className="truncate">{displayTitle}</span>
                     </Link>
                   </div>
+                  {displayLocation &&
+                    displayLocation.toLowerCase() !== displayMainLocation.toLowerCase() && (
+                      <p className="flex items-center gap-1 font-sans text-[11px] font-medium text-[#55565A] xl:text-[11.5px]">
+                        <MapPin className="h-3 w-3 shrink-0 text-[#176BA0]" />
+                        <span className="truncate">{displayLocation}</span>
+                      </p>
+                    )}
                 </div>
 
-                <p className="line-clamp-1 font-sans text-[12px] leading-[1.45] text-[#55565A] xl:line-clamp-2 xl:text-[12.5px]">
+                <p className="line-clamp-1 font-sans text-[12px] leading-[1.45] text-[#55565A] xl:text-[12.5px]">
                   {prop.shortIntro}
                 </p>
 
@@ -723,8 +735,8 @@ export function PropertyPortfolioGallery({
                     <p className="truncate font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7DD3FC]">
                       {prop.category}
                     </p>
-                    <p className="mt-0.5 line-clamp-1 font-heading text-[13px] font-semibold leading-snug text-white">
-                      {displayLocation}
+                    <p className="mt-0.5 line-clamp-1 font-heading text-[13.5px] font-semibold leading-snug text-white">
+                      {displayMainLocation}
                     </p>
                     <p className="truncate font-sans text-[11px] font-medium text-[#BAE6FD]">
                       {displayTitle}
@@ -783,7 +795,7 @@ export function PropertyPortfolioGallery({
             <ArrowRight className="h-4 w-4" />
           </button>
           <span className="ml-2 font-sans text-[12px] font-medium text-white/85">
-            {activeLocation} · {activeTitle}
+            {activeMainLocation} · {activeTitle}
           </span>
         </div>
 
@@ -834,6 +846,7 @@ export function PropertyPortfolioGallery({
           {properties.map((prop, idx) => {
             const isActive = idx === activeIndex;
             const displayLocation = formatPropertyLocation(prop);
+            const displayMainLocation = formatPropertyMainLocation(prop);
             const displayTitle = formatPropertyTitle(prop);
             const startingPrice = getConfiguredStartingPrice(prop);
             const availability = getAvailabilityBadge(prop);
@@ -911,13 +924,13 @@ export function PropertyPortfolioGallery({
                     </span>
                   </div>
 
-                  <h3 className="flex items-start gap-1.5 font-heading text-[17.5px] font-bold leading-[1.25] tracking-[-0.015em] text-[#173B70]">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1264A0]" />
+                  <h3 className="flex items-center gap-1.5 font-heading text-[18px] font-bold leading-[1.25] tracking-[-0.015em] text-[#173B70]">
+                    <MapPin className="h-4 w-4 shrink-0 text-[#1264A0]" />
                     <Link
                       to={`/properties/${prop.slug}`}
-                      className="line-clamp-2 transition-colors hover:text-[#1264A0]"
+                      className="truncate transition-colors hover:text-[#1264A0]"
                     >
-                      {displayLocation}
+                      {displayMainLocation}
                     </Link>
                   </h3>
 
@@ -930,6 +943,14 @@ export function PropertyPortfolioGallery({
                       <span className="truncate">{displayTitle}</span>
                     </Link>
                   </div>
+
+                  {displayLocation &&
+                    displayLocation.toLowerCase() !== displayMainLocation.toLowerCase() && (
+                      <p className="flex items-center gap-1 font-sans text-[11.5px] font-medium text-[#55565A]">
+                        <MapPin className="h-3 w-3 shrink-0 text-[#176BA0]" />
+                        <span className="truncate">{displayLocation}</span>
+                      </p>
+                    )}
 
                   {(startingPrice || totalPlots > 0) && (
                     <p className="font-sans text-[12px] font-semibold text-[#164B78]">

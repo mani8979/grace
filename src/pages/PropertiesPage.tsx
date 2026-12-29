@@ -9,7 +9,11 @@ import { ScrollReveal } from '../components/ScrollReveal';
 import { CtaBand } from '../components/CtaBand';
 import { usePageMeta } from '../utils/usePageMeta';
 import { notifyRouteLeaving, preloadRouteForPath } from '../utils/routePreload';
-import { formatPropertyLocation, formatPropertyTitle } from '../utils/propertyDisplay';
+import {
+  formatPropertyLocation,
+  formatPropertyMainLocation,
+  formatPropertyTitle,
+} from '../utils/propertyDisplay';
 
 function normalizeDisplayText(raw: string): string {
   return raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
@@ -368,6 +372,7 @@ export function PropertiesPage() {
                 ) : (
                   filteredProjects.map((p) => {
                     const loc = formatPropertyLocation(p);
+                    const mainLoc = formatPropertyMainLocation(p);
                     const title = formatPropertyTitle(p);
                     return (
                     <div
@@ -384,13 +389,18 @@ export function PropertiesPage() {
                         <div className="min-w-0 space-y-1.5">
                           <Link
                             to={`/properties/${p.slug}`}
-                            className="block font-heading text-[15px] font-bold text-[#173B70] hover:text-[#1264A0] hover:underline"
+                            className="block font-heading text-[16px] font-bold text-[#173B70] hover:text-[#1264A0] hover:underline"
                           >
-                            {loc}
+                            {mainLoc}
                           </Link>
                           <span className="inline-block rounded-md border-l-2 border-l-[#20B7D5] bg-[#F4F9FD] px-2 py-0.5 font-heading text-[12.5px] font-semibold text-[#1C2733]">
                             {title}
                           </span>
+                          {loc && loc.toLowerCase() !== mainLoc.toLowerCase() && (
+                            <span className="block text-[11.5px] text-[#55565A]">
+                              {loc}
+                            </span>
+                          )}
                         </div>
                         <span className="shrink-0 px-2.5 py-0.5 bg-[#F7F9FB] border border-[#E2E8EF] text-[11px] font-semibold text-[#1264A0]">
                           {p.status}
@@ -466,6 +476,7 @@ export function PropertiesPage() {
                   ) : (
                     filteredProjects.map((p) => {
                       const loc = formatPropertyLocation(p);
+                      const mainLoc = formatPropertyMainLocation(p);
                       const title = formatPropertyTitle(p);
                       return (
                       <tr
@@ -483,7 +494,7 @@ export function PropertiesPage() {
                             to={`/properties/${p.slug}`}
                             className="hover:text-[#1264A0] hover:underline"
                           >
-                            {loc}
+                            {mainLoc}
                           </Link>
                         </td>
                         <td className="py-3.5 px-3 lg:px-4 font-medium text-[#1C2733]">
@@ -493,6 +504,11 @@ export function PropertiesPage() {
                           >
                             {title}
                           </Link>
+                          {loc && loc.toLowerCase() !== mainLoc.toLowerCase() && (
+                            <span className="mt-1 block text-[11.5px] font-normal text-[#55565A]">
+                              {loc}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.category}</td>
                         <td className="py-3.5 px-3 lg:px-4 text-[#55565A]">{p.plotDimensionsSummary}</td>
